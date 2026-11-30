@@ -3407,6 +3407,12 @@ async function rescheduleAppointment(forcedTime, opts = {}) {
     }
     const current = allAppointments.find((a) => a.id === selectedEventId);
     const wasBucket = current && isUnscheduled(current);
+    const nextTime = time.length === 5 ? time : time.slice(0, 5);
+    const currentTime = String(current && current.start_time || '').slice(0, 5);
+    if (current && !wasBucket && !waitlistNeedsTime(current) && currentTime && date === String(current.date || '') && nextTime === currentTime) {
+      showToast('Αυτή είναι ήδη η ώρα του ραντεβού.', true);
+      return;
+    }
     const revive = current && (current.status === 'CANCELLED' || current.status === 'REJECTED');
     const immediate = opts.immediate === true
       || revive
@@ -3418,7 +3424,7 @@ async function rescheduleAppointment(forcedTime, opts = {}) {
       const payload = {
         id: selectedEventId,
         date,
-        time: time.length === 5 ? time : time.slice(0, 5),
+        time: nextTime,
         immediate
       };
       if (wasBucket && bucketEmail) payload.email = bucketEmail;
@@ -3462,6 +3468,8 @@ async function rescheduleAppointment(forcedTime, opts = {}) {
           } else {
             showToast('Μπήκε στο πρόγραμμα.');
           }
+        } else if (immediate) {
+          showToast('Εφαρμόστηκε άμεσα. Το ραντεβού είναι εγκεκριμένο.');
         } else {
           showToast('Η ώρα ενημερώθηκε.');
         }
