@@ -1798,13 +1798,13 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 .notes-float { display: none; }
 .notes-modal-content {
   max-width: min(56rem, 96vw);
-  background: #e6e1d6;
-  color: #1c1917;
+  background: #d9c3a2;
+  color: #3a2e24;
   border-color: rgba(40, 32, 16, 0.12);
 }
 [data-theme="dark"] .notes-modal-content {
-  background: #23211e;
-  color: #f5f5f4;
+  background: #3a3128;
+  color: #f3eadc;
   border-color: rgba(255, 255, 255, 0.08);
 }
 .notes-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
@@ -1817,10 +1817,11 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   justify-content: space-between;
   gap: 0.65rem;
 }
-.notes-compose-hint { font-size: 0.8rem; opacity: 0.7; }
+.notes-compose-hint { font-size: 0.8rem; opacity: 0.75; }
+.notes-compose-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .note-compose-paper {
-  background: #f7f3ea !important;
-  color: #1c1917 !important;
+  background: #f0e0c4 !important;
+  color: #3a2e24 !important;
   border-color: rgba(40, 32, 16, 0.16) !important;
   font-family: Georgia, "Palatino Linotype", Palatino, serif;
   box-shadow: 0 8px 16px rgba(40, 32, 16, 0.08);
@@ -1874,12 +1875,12 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   padding: 0.85rem 0.8rem 0.65rem;
   border-radius: 2px;
   border: 1px solid rgba(60, 50, 30, 0.12);
-  background-color: #f4f0e6;
+  background-color: #e7d2b0;
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 2rem),
-    radial-gradient(rgba(90, 80, 60, 0.055) 0.6px, transparent 0.7px);
+    linear-gradient(180deg, rgba(255, 248, 236, 0.55), rgba(255, 248, 236, 0) 2rem),
+    radial-gradient(rgba(120, 80, 40, 0.08) 0.6px, transparent 0.7px);
   background-size: auto, 3px 3px;
-  color: #1c1917;
+  color: #3a2e24;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.65) inset,
     0 1px 2px rgba(40, 32, 16, 0.06),
@@ -1931,9 +1932,9 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   padding: 0.1rem;
   line-height: 1;
 }
-.sticky-note-pin { display: inline-flex; }
+.sticky-note-pin { display: inline-flex; margin-left: auto; }
 .sticky-note-pin svg { width: 0.95rem; height: 0.95rem; }
-.sticky-note-pin.is-on { color: #1c1917; }
+.sticky-note-pin.is-on { color: #3a2e24; }
 .sticky-note.is-pinned .sticky-note-pin { transform: rotate(-35deg); }
 .sticky-note-del,
 .sticky-note-alarm-clear { font-size: 1.15rem; }
@@ -1944,7 +1945,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   resize: vertical;
   border: 0;
   background: transparent;
-  color: #1c1917;
+  color: #3a2e24;
   font-family: Georgia, "Palatino Linotype", Palatino, serif;
   font-size: 0.98rem;
   line-height: 1.45;
@@ -1953,6 +1954,23 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 }
 .sticky-note-body:focus { outline: none; }
 .sticky-note.is-done .sticky-note-body { text-decoration: line-through; }
+.todo-list { display: flex; flex-direction: column; gap: 0.4rem; flex: 1; min-height: 6.2rem; }
+.todo-item { display: flex; align-items: flex-start; gap: 0.4rem; }
+.todo-item input[type="checkbox"] { margin-top: 0.28rem; flex: none; accent-color: #6b5344; }
+.todo-item-text {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(90, 60, 30, 0.16);
+  background: transparent;
+  color: #3a2e24;
+  font-family: Georgia, "Palatino Linotype", Palatino, serif;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  padding: 0.1rem 0 0.15rem;
+}
+.todo-item-text:focus { outline: none; border-bottom-color: rgba(58, 46, 36, 0.45); }
+.todo-item.is-done .todo-item-text { text-decoration: line-through; opacity: 0.6; }
 .sticky-note-alarm-row {
   display: flex;
   align-items: center;
@@ -2006,8 +2024,8 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     border: 1px solid rgba(40, 32, 16, 0.18);
     border-right: 0;
     border-radius: 0.9rem 0 0 0.9rem;
-    background: #f4f0e6;
-    color: #1c1917;
+    background: #e7d2b0;
+    color: #3a2e24;
     box-shadow: -6px 8px 18px rgba(40, 32, 16, 0.18);
     cursor: pointer;
   }

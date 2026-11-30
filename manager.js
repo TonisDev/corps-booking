@@ -5031,6 +5031,8 @@ function showToast(text, isError = false, undoable = false) {
 // [SECTION: JS-NOTES] — sticky notes board ανά επιχείρηση
 let shopNotesCache = [];
 let pendingNoteFocus = '';
+let pendingTodoCursor = -1;
+let todoSaving = false;
 
 function foldNoteSearch(value) {
   return String(value || '')
@@ -5053,10 +5055,37 @@ function noteRemindValue(note) {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? value : '';
 }
 
+const TODO_MARK = '§todo';
+
+function isTodoNote(note) {
+  return String(note && note.color || '') === 'todo' || String(note && note.body || '').startsWith(TODO_MARK + '\n');
+}
+
+function parseTodoItems(body) {
+  let text = String(body || '');
+  if (text.startsWith(TODO_MARK + '\n')) text = text.slice(TODO_MARK.length + 1);
+  const lines = text.split('\n');
+  const items = lines.map((line) => {
+    const marked = line.match(/^([01])\t(.*)$/);
+    if (marked) return { done: marked[1] === '1', text: marked[2] };
+    return { done: false, text: line };
+  });
+  return items.length ? items : [{ done: false, text: '' }];
+}
+
+function serializeTodoItems(items) {
+  const list = items.length ? items : [{ done: false, text: '' }];
+  const lines = list.map((item) => `${item.done ? '1' : '0'}\t${String(item.text || '').replace(/[\t\n\r]/g, ' ')}`).join('\n');
+  return `${TODO_MARK}\n${lines}`;
+}
+
+function noteSearchText(note) {
+  if (!isTodoNote(note)) return String(note && note.body || '');
+  return parseTodoItems(note.body).map((item) => item.text).join('\n');
+}
+
 function sortedShopNotes(list) {
   return list.slice().sort((a, b) => {
-    const doneDelta = (a.done ? 1 : 0) - (b.done ? 1 : 0);
-    if (doneDelta) return doneDelta;
     const pinDelta = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
     if (pinDelta) return pinDelta;
     return String(b.created_at || '').localeCompare(String(a.created_at || ''));
@@ -5096,7 +5125,7 @@ function renderStickyNotes() {
   const query = foldNoteSearch(document.getElementById('notesSearch')?.value || '').trim();
   const notes = sortedShopNotes(shopNotesCache).filter((note) => {
     if (!query) return true;
-    return foldNoteSearch(note.body).includes(query);
+    return foldNoteSearch(noteSearchText(note)).includes(query);
   });
   const scroll = board.scrollTop;
   if (!shopNotesCache.length) {
@@ -5107,30 +5136,31 @@ function renderStickyNotes() {
     board.innerHTML = '<p class="notes-empty">Καμία σημείωση δεν ταιριάζει.</p>';
     return;
   }
-  let seenDone = false;
   board.innerHTML = notes.map((note) => {
     const id = jsString(note.id);
     const remind = noteRemindValue(note);
-    let divider = '';
-    if (note.done && !seenDone) {
-      seenDone = true;
-      divider = '<h4 class="notes-done-label">Έγιναν</h4>';
-    }
-    return `${divider}
-    <article class="sticky-note${note.done ? ' is-done' : ''}${note.pinned ? ' is-pinned' : ''}" data-id="${escapeHtml(note.id)}"
+    const todo = isTodoNote(note);
+    const content = todo
+      ? `<div class="todo-list" onclick="event.stopPropagation()">${parseTodoItems(note.body).map((item, index) => `
+          <div class="todo-item${item.done ? ' is-done' : ''}">
+            <input type="checkbox" ${item.done ? 'checked' : ''} aria-label="Έγινε" onchange="toggleTodoItem('${id}', ${index}, this.checked)">
+            <input class="todo-item-text" data-index="${index}" type="text" maxlength="240" value="${escapeHtml(item.text)}"
+              placeholder="Νέο to-do"
+              onkeydown="todoItemKeydown(event, '${id}', ${index})"
+              onblur="saveTodoFromDom('${id}')">
+          </div>`).join('')}</div>`
+      : `<textarea class="sticky-note-body" maxlength="800"
+        onclick="event.stopPropagation()"
+        onfocus="this.dataset.orig = this.value"
+        onblur="saveStickyNoteBody('${id}', this.value)">${escapeHtml(note.body || '')}</textarea>`;
+    return `
+    <article class="sticky-note${todo ? ' is-todo' : ''}${note.pinned ? ' is-pinned' : ''}" data-id="${escapeHtml(note.id)}"
       onclick="focusStickyNote(event, '${id}')">
       <div class="sticky-note-top">
-        <label class="sticky-note-done" onclick="event.stopPropagation()">
-          <input type="checkbox" ${note.done ? 'checked' : ''} onchange="toggleStickyNoteDone('${id}', this.checked)">
-          <span>${note.done ? 'Έγινε' : 'To-do'}</span>
-        </label>
         <button type="button" class="sticky-note-pin${note.pinned ? ' is-on' : ''}" title="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-label="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-pressed="${note.pinned ? 'true' : 'false'}" onclick="event.stopPropagation(); toggleStickyNotePin('${id}', ${note.pinned ? 'false' : 'true'})"><i data-lucide="pin"></i></button>
         <button type="button" class="sticky-note-del" onclick="event.stopPropagation(); deleteStickyNote('${id}')" title="Διαγραφή" aria-label="Διαγραφή">×</button>
       </div>
-      <textarea class="sticky-note-body" maxlength="800"
-        onclick="event.stopPropagation()"
-        onfocus="this.dataset.orig = this.value"
-        onblur="saveStickyNoteBody('${id}', this.value)">${escapeHtml(note.body || '')}</textarea>
+      ${content}
       <div class="sticky-note-alarm-row" onclick="event.stopPropagation()">
         <label class="sticky-note-alarm">
           <i data-lucide="bell"></i>
@@ -5144,10 +5174,14 @@ function renderStickyNotes() {
   if (pendingNoteFocus) {
     const target = board.querySelector(`.sticky-note[data-id="${CSS.escape(pendingNoteFocus)}"]`);
     pendingNoteFocus = '';
+    const cursor = pendingTodoCursor;
+    pendingTodoCursor = -1;
     if (target) {
       target.classList.add('is-target');
       target.scrollIntoView({ block: 'center' });
-      const area = target.querySelector('.sticky-note-body');
+      const area = cursor >= 0
+        ? target.querySelector(`.todo-item-text[data-index="${cursor}"]`)
+        : target.querySelector('.sticky-note-body, .todo-item-text');
       if (area) area.focus({ preventScroll: true });
     }
   } else {
@@ -5157,13 +5191,80 @@ function renderStickyNotes() {
 }
 
 function focusStickyNote(event, id) {
-  if (event.target.closest('textarea, button, label, input, .sticky-note-colors')) return;
-  const note = document.querySelector(`.sticky-note[data-id="${CSS.escape(id)}"] .sticky-note-body`);
+  if (event.target.closest('textarea, button, label, input, .todo-list')) return;
+  const note = document.querySelector(`.sticky-note[data-id="${CSS.escape(id)}"] .sticky-note-body, .sticky-note[data-id="${CSS.escape(id)}"] .todo-item-text`);
   if (note) {
     note.focus();
     const len = note.value.length;
     try { note.setSelectionRange(len, len); } catch (_) { /* ignore */ }
   }
+}
+
+function readTodoDom(id) {
+  const root = document.querySelector(`.sticky-note[data-id="${CSS.escape(id)}"] .todo-list`);
+  if (!root) return null;
+  return [...root.querySelectorAll('.todo-item')].map((row) => ({
+    done: !!row.querySelector('input[type="checkbox"]')?.checked,
+    text: row.querySelector('.todo-item-text')?.value || ''
+  }));
+}
+
+async function commitTodo(id, items, focusIndex) {
+  const row = shopNotesCache.find((note) => note.id === id);
+  if (!row) return;
+  row.body = serializeTodoItems(items).slice(0, 800);
+  row.color = 'todo';
+  if (focusIndex >= 0) {
+    pendingNoteFocus = id;
+    pendingTodoCursor = focusIndex;
+  }
+  todoSaving = true;
+  renderStickyNotes();
+  todoSaving = false;
+  try {
+    await patchStickyNote(id, { body: row.body, color: 'todo' });
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
+  }
+}
+
+function todoItemKeydown(event, id, index) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    const items = readTodoDom(id);
+    if (!items) return;
+    items.splice(index + 1, 0, { done: false, text: '' });
+    commitTodo(id, items, index + 1);
+    return;
+  }
+  if (event.key === 'Backspace' && !event.target.value && index > 0) {
+    event.preventDefault();
+    const items = readTodoDom(id);
+    if (!items || items.length < 2) return;
+    items.splice(index, 1);
+    commitTodo(id, items, index - 1);
+  }
+}
+
+function toggleTodoItem(id, index, done) {
+  const items = readTodoDom(id);
+  if (!items || !items[index]) return;
+  items[index].done = !!done;
+  commitTodo(id, items, -1);
+}
+
+function saveTodoFromDom(id) {
+  if (todoSaving) return;
+  const items = readTodoDom(id);
+  if (!items) return;
+  const row = shopNotesCache.find((note) => note.id === id);
+  if (!row) return;
+  const body = serializeTodoItems(items).slice(0, 800);
+  if (body === row.body) return;
+  row.body = body;
+  patchStickyNote(id, { body, color: 'todo' }).catch((err) => {
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
+  });
 }
 
 async function patchStickyNote(id, payload) {
@@ -5218,15 +5319,30 @@ async function saveStickyNoteBody(id, body) {
   }
 }
 
-async function toggleStickyNoteDone(id, done) {
+async function createTodoNote() {
+  const input = document.getElementById('noteBody');
+  const raw = String(input?.value || '').trim();
+  const lines = raw ? raw.split(/\n/).map((line) => line.trim()).filter(Boolean) : [''];
+  const body = serializeTodoItems(lines.map((text) => ({ done: false, text }))).slice(0, 800);
   try {
-    await patchStickyNote(id, { done: !!done });
-    const row = shopNotesCache.find((n) => n.id === id);
-    if (row) row.done = done ? 1 : 0;
-    renderStickyNotes();
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν ενημερώθηκε.'), true);
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body, color: 'todo' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Το to-do δεν αποθηκεύτηκε.');
+    if (input) input.value = '';
+    const search = document.getElementById('notesSearch');
+    if (search) search.value = '';
+    pendingNoteFocus = data.id || '';
+    pendingTodoCursor = Math.max(0, lines.length - 1);
     await loadStickyNotes();
+    const board = document.getElementById('notesBoard');
+    if (board) board.scrollTop = 0;
+    showToast('Κολλήθηκε to-do.');
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
   }
 }
 

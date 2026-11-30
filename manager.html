@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261130c">
+    <link rel="stylesheet" href="manager_style.css?v=20261130d">
 </head>
 <body data-theme="light">
 
@@ -1073,8 +1073,11 @@
       <form class="notes-compose" onsubmit="createStickyNote(event)">
         <textarea class="field note-compose-paper" id="noteBody" rows="3" maxlength="800" placeholder="π.χ. Να πάρω σαμπουάν · Να καλέσω τον Γιώργο για Τρίτη" required></textarea>
         <div class="notes-compose-row">
-          <span class="notes-compose-hint">Γράψε και κόλλησε.</span>
-          <button type="submit" class="btn"><i data-lucide="plus" size="16"></i> Κόλλησε</button>
+          <span class="notes-compose-hint">Το To-do είναι λίστα. Enter ανοίγει το επόμενο κουτάκι.</span>
+          <div class="notes-compose-actions">
+            <button type="button" class="btn btn-outline" onclick="createTodoNote()">To-do</button>
+            <button type="submit" class="btn"><i data-lucide="plus" size="16"></i> Κόλλησε</button>
+          </div>
         </div>
       </form>
       <label class="notes-search-wrap">
@@ -1095,7 +1098,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261130c"></script>
+<script src="manager.js?v=20261130d"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
