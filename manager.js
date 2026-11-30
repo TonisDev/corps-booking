@@ -12,6 +12,18 @@ function optionalPriceInputValue(price) {
   return n === null ? '' : String(n);
 }
 
+const CUSTOM_SESSION_NAME = 'Custom συνεδρία';
+
+function isCustomSession(name) {
+  return String(name || '').trim() === CUSTOM_SESSION_NAME;
+}
+
+function sessionMinutes(value) {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n) || n < 15 || n > 480) return 0;
+  return n;
+}
+
 function formatServiceLabel(service) {
   const duration = service.duration || 60;
   const price = parseOptionalPrice(service && service.price);
@@ -894,43 +906,78 @@ function populateServicesDropdown() {
   const modalOpen = document.getElementById('bookingModal')?.style.display === 'flex';
   const previous = modalOpen ? serviceSelect.value : '';
   serviceSelect.innerHTML = '';
+  let hasCustom = false;
   services.forEach(s => {
     const opt = document.createElement('option');
     opt.value = s.name;
-    opt.textContent = formatServiceLabel(s);
+    if (isCustomSession(s.name)) {
+      hasCustom = true;
+      opt.setAttribute('data-custom', '1');
+      opt.textContent = CUSTOM_SESSION_NAME;
+    } else {
+      opt.textContent = formatServiceLabel(s);
+    }
     opt.setAttribute('data-duration', s.duration);
     serviceSelect.appendChild(opt);
   });
+  if (!hasCustom) {
+    const custom = document.createElement('option');
+    custom.value = CUSTOM_SESSION_NAME;
+    custom.textContent = CUSTOM_SESSION_NAME;
+    custom.setAttribute('data-custom', '1');
+    custom.setAttribute('data-duration', '60');
+    serviceSelect.appendChild(custom);
+  }
 
-  serviceSelect.onchange = (e) => {
-    const selectedOpt = e.target.options[e.target.selectedIndex];
-    document.getElementById('bookDuration').value = selectedOpt.getAttribute('data-duration') || 60;
-  };
+  serviceSelect.onchange = () => syncBookDurationField();
   if (previous && [...serviceSelect.options].some((opt) => opt.value === previous)) {
     serviceSelect.value = previous;
   }
-  const selected = serviceSelect.selectedOptions[0];
-  const duration = document.getElementById('bookDuration');
-  if (duration && selected) duration.value = selected.getAttribute('data-duration') || 60;
+  syncBookDurationField();
+}
+
+function syncBookDurationField() {
+  const sel = document.getElementById('bookingService');
+  const group = document.getElementById('bookDurationGroup');
+  const input = document.getElementById('bookDuration');
+  if (!sel || !group || !input) return;
+  const opt = sel.selectedOptions[0];
+  const custom = !!(opt && opt.getAttribute('data-custom') === '1');
+  const wasCustom = !group.hidden;
+  group.hidden = !custom;
+  input.required = custom;
+  if (!custom && opt) input.value = opt.getAttribute('data-duration') || 60;
+  else if (custom && !wasCustom) input.value = '60';
 }
 
 function bucketServiceOptionsHtml(currentName, currentDuration) {
   const services = (currentTenantData && currentTenantData.services) || [];
   const current = String(currentName || '').trim();
   const opts = [];
-  let matched = false;
+  let matched = isCustomSession(current);
+  let hasCustom = false;
   services.forEach((s) => {
     const name = String(s.name || '').trim();
     if (!name) return;
     const selected = name === current;
     if (selected) matched = true;
+    if (isCustomSession(name)) hasCustom = true;
+    const customAttr = isCustomSession(name) ? ' data-custom="1"' : '';
+    const label = isCustomSession(name) ? CUSTOM_SESSION_NAME : formatServiceLabel(s);
     opts.push(
-      `<option value="${escapeHtml(name)}" data-duration="${Number(s.duration) || 60}"${selected ? ' selected' : ''}>${escapeHtml(formatServiceLabel(s))}</option>`
+      `<option value="${escapeHtml(name)}" data-duration="${Number(s.duration) || 60}"${customAttr}${selected ? ' selected' : ''}>${escapeHtml(label)}</option>`
     );
   });
   if (current && !matched) {
     opts.unshift(
       `<option value="${escapeHtml(current)}" data-duration="${Number(currentDuration) || 60}" selected>${escapeHtml(current)}</option>`
+    );
+  }
+  if (!hasCustom) {
+    const selected = isCustomSession(current);
+    const minutes = selected ? (Number(currentDuration) || 60) : 60;
+    opts.push(
+      `<option value="${escapeHtml(CUSTOM_SESSION_NAME)}" data-custom="1" data-duration="${minutes}"${selected ? ' selected' : ''}>${escapeHtml(CUSTOM_SESSION_NAME)}</option>`
     );
   }
   if (!opts.length) {
@@ -939,14 +986,26 @@ function bucketServiceOptionsHtml(currentName, currentDuration) {
   return opts.join('');
 }
 
+function syncBucketCustomDuration() {
+  const sel = document.getElementById('bucketServiceSelect');
+  const group = document.getElementById('bucketDurationGroup');
+  if (!sel || !group) return;
+  const opt = sel.options[sel.selectedIndex];
+  group.hidden = !(opt && opt.getAttribute('data-custom') === '1');
+}
+
 function selectedBucketService() {
   const sel = document.getElementById('bucketServiceSelect');
   if (!sel) return null;
   const opt = sel.options[sel.selectedIndex];
   if (!opt) return null;
+  const custom = opt.getAttribute('data-custom') === '1';
+  const duration = custom
+    ? sessionMinutes(document.getElementById('bucketCustomDuration')?.value)
+    : (Number(opt.getAttribute('data-duration')) || 60);
   return {
     service_name: String(opt.value || '').trim(),
-    duration: Number(opt.getAttribute('data-duration')) || 60
+    duration
   };
 }
 
@@ -2486,7 +2545,11 @@ function openAppointmentDetails(item) {
         <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
         <div class="form-group" style="margin:0.55rem 0 0;">
           <label for="bucketServiceSelect">Υπηρεσία</label>
-          <select class="field" id="bucketServiceSelect">${bucketServiceOptionsHtml(item.service_name, item.duration)}</select>
+          <select class="field" id="bucketServiceSelect" onchange="syncBucketCustomDuration()">${bucketServiceOptionsHtml(item.service_name, item.duration)}</select>
+          <div class="form-group" id="bucketDurationGroup" style="margin:0.55rem 0 0;" ${isCustomSession(item.service_name) ? '' : 'hidden'}>
+            <label for="bucketCustomDuration">Διάρκεια (λεπτά)</label>
+            <input class="field" type="number" id="bucketCustomDuration" min="15" max="480" step="5" inputmode="numeric" value="${isCustomSession(item.service_name) ? (Number(item.duration) || 60) : 60}">
+          </div>
           <p class="muted" style="margin:0.35rem 0 0;">Μπορείς να την αλλάξεις πριν το βάλεις σε μέρα.</p>
         </div>
         <div class="form-group" style="margin:0.75rem 0 0;">
@@ -3102,6 +3165,10 @@ async function rescheduleAppointment(forcedTime, opts = {}) {
       };
       if (wasBucket && bucketEmail) payload.email = bucketEmail;
       if (bucketService && bucketService.service_name) {
+        if (!bucketService.duration) {
+          showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
+          return;
+        }
         payload.service_name = bucketService.service_name;
         payload.duration = bucketService.duration;
       }
@@ -3220,7 +3287,15 @@ async function restoreAppointments(snapshots, message) {
 async function handleManualBooking(e) {
   e.preventDefault();
   const selectedOpt = document.getElementById('bookingService').selectedOptions[0];
-  const duration = parseInt(selectedOpt.getAttribute('data-duration')) || 60;
+  const custom = !!(selectedOpt && selectedOpt.getAttribute('data-custom') === '1');
+  let duration = parseInt(selectedOpt && selectedOpt.getAttribute('data-duration'), 10) || 60;
+  if (custom) {
+    duration = sessionMinutes(document.getElementById('bookDuration').value);
+    if (!duration) {
+      showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
+      return;
+    }
+  }
   const unscheduled = !!document.getElementById('bookUnscheduled')?.checked;
   if (unscheduled && !featureOn('bucket')) {
     showToast('Το bucket είναι απενεργοποιημένο στις ρυθμίσεις.', true);

@@ -137,8 +137,14 @@ html[data-mode="home"] .page-bg::before {
 }
 .home-mark {
   display: block;
-  height: 48px;
+  height: 76px;
   width: auto;
+  max-width: min(19rem, 58vw);
+  object-fit: contain;
+  object-position: left center;
+  filter:
+    drop-shadow(0 1px 0 rgba(15, 23, 42, 0.85))
+    drop-shadow(0 2px 4px rgba(15, 23, 42, 0.45));
 }
 .home-nav-actions {
   display: flex;
@@ -1729,6 +1735,7 @@ body.shop-info-open { overflow: hidden; }
   }
   .booking-card:hover { box-shadow: none; }
   .home { padding-inline: 1rem; padding-block: 1.1rem 2.4rem; }
+  .home-mark { height: 64px; max-width: 54vw; }
   .home-nav { margin-bottom: 1.85rem; }
   .home-hero h1 { font-size: clamp(1.65rem, 7.2vw, 2rem); }
   .home-hero-lead,

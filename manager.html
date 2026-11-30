@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261128j">
+    <link rel="stylesheet" href="manager_style.css?v=20261130b">
 </head>
 <body data-theme="light">
 
@@ -730,6 +730,10 @@
           <label>Υπηρεσία</label>
           <select class="field" id="bookingService" required></select>
         </div>
+        <div class="form-group" id="bookDurationGroup" hidden>
+          <label for="bookDuration">Διάρκεια (λεπτά)</label>
+          <input class="field" type="number" id="bookDuration" min="15" max="480" step="5" value="60" inputmode="numeric">
+        </div>
         <label class="remember-me" style="margin:0 0 0.75rem;">
           <input type="checkbox" id="bookUnscheduled" onchange="syncBookUnscheduledFields()">
           Χωρίς μέρα ακόμα — μπαίνει στο bucket
@@ -755,10 +759,6 @@
             <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Εκτός ωραρίου</button>
             <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;">Διαθέσιμες οι ώρες λειτουργίας του καταστήματος.</p>
           </div>
-        </div>
-        <div class="form-group">
-          <label>Διάρκεια (λεπτά)</label>
-          <input class="field" type="number" id="bookDuration" value="60" required readonly>
         </div>
         </div>
         <div class="modal-form-actions">
@@ -912,6 +912,7 @@
         <h3 id="actTitle">Διαχείριση Ραντεβού</h3>
         <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('actionModal')">Κλείσιμο</button>
       </div>
+      <div class="modal-scroll">
       <div id="actDetails" style="margin-bottom: 1rem;"></div>
       <div id="overlapBox" class="overlap-box" style="display:none;">
         <p id="overlapText" style="margin:0 0 0.6rem;"></p>
@@ -964,6 +965,7 @@
         <label for="actReason">Μήνυμα προς τον πελάτη</label>
         <textarea class="field" id="actReason" rows="2" maxlength="400" placeholder="Προαιρετικό — φαίνεται στο email του πελάτη"></textarea>
       </div>
+      </div>
       <div class="sheet-actions">
         <div class="action-bar-main">
           <button type="button" class="btn" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
@@ -982,13 +984,14 @@
 
   <div class="modal" id="homeGuideModal">
     <div class="modal-content home-guide">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+      <div class="modal-head">
         <div>
           <h2 style="margin:0;">Πρόσθεσε το panel στην αρχική</h2>
           <p class="settings-hint">Άνοιξε αυτό το panel στο κινητό, στον browser, και ακολούθησε τα βήματα.</p>
         </div>
         <button type="button" class="btn btn-outline" onclick="closeModal('homeGuideModal')">Κλείσιμο</button>
       </div>
+      <div class="modal-scroll">
       <div class="home-guide-group">
         <h3>iPhone</h3>
         <div class="home-guide-steps">
@@ -1010,6 +1013,7 @@
             <figcaption>Πάτησε τις τρεις τελείες, μετά Προσθήκη στην αρχική οθόνη</figcaption>
           </figure>
         </div>
+      </div>
       </div>
     </div>
   </div>
@@ -1081,7 +1085,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261130a"></script>
+<script src="manager.js?v=20261130b"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
