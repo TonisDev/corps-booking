@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261130d">
+    <link rel="stylesheet" href="manager_style.css?v=20261130e">
 </head>
 <body data-theme="light">
 
@@ -156,6 +156,7 @@
     <aside class="manager-side" aria-label="Μενού">
       <button type="button" class="manager-side-btn" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
+      <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
@@ -280,6 +281,7 @@
       <div class="mobile-more-sheet" role="dialog" aria-label="Άλλες ενέργειες">
         <div class="mobile-more-grab" aria-hidden="true"></div>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span></button>
         <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
@@ -719,7 +721,7 @@
   <div class="modal" id="bookingModal">
     <div class="modal-content">
       <div class="modal-head">
-        <h3>Νέο Ραντεβού</h3>
+        <h3 id="bookingModalTitle">Νέο Ραντεβού</h3>
         <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('bookingModal')">Κλείσιμο</button>
       </div>
       <form onsubmit="handleManualBooking(event)">
@@ -728,22 +730,27 @@
           <label>Όνομα Πελάτη</label>
           <input class="field" type="text" id="custName" required placeholder="Ονοματεπώνυμο">
         </div>
-        <div class="form-group">
+        <div class="form-group" id="bookPhoneGroup">
           <label>Τηλέφωνο (προαιρετικό)</label>
           <input class="field" type="tel" id="custPhone" placeholder="69XXXXXXXX">
         </div>
-        <div class="form-group">
+        <div class="form-group" id="bookServiceGroup">
           <label>Υπηρεσία</label>
           <select class="field" id="bookingService" required></select>
         </div>
         <div class="form-group" id="bookDurationGroup" hidden>
-          <label for="bookDuration">Διάρκεια (λεπτά)</label>
-          <input class="field" type="number" id="bookDuration" min="15" max="480" step="5" value="60" inputmode="numeric">
+          <label>Διάρκεια</label>
+          <div id="bookDurationPicker" class="book-time-picker"></div>
+          <input type="hidden" id="bookDuration" value="60">
         </div>
-        <label class="remember-me" style="margin:0 0 0.75rem;">
+        <label class="remember-me" id="bookUnscheduledLabel" style="margin:0 0 0.75rem;">
           <input type="checkbox" id="bookUnscheduled" onchange="syncBookUnscheduledFields()">
-          Χωρίς μέρα ακόμα — μπαίνει στο bucket
+          Στο bucket
         </label>
+        <div id="bookBucketDayChoice" class="span-choices" hidden>
+          <button type="button" class="btn btn-outline span-btn is-on" data-bucket-day="0" onclick="setBucketDayMode(false)">Χωρίς μέρα</button>
+          <button type="button" class="btn btn-outline span-btn" data-bucket-day="1" onclick="setBucketDayMode(true)">Με μέρα</button>
+        </div>
         <div class="form-grid" id="bookWhenFields">
           <div class="form-group">
             <label>Ημερομηνία</label>
@@ -753,7 +760,7 @@
               <span>Αυτή η μέρα έχει περάσει.</span>
             </p>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="bookTimeGroup">
             <label>Ώρα Έναρξης</label>
             <div id="bookTimePicker" class="book-time-picker"></div>
             <p class="book-past-warn" id="bookTimeWarn" role="status" hidden>
@@ -864,15 +871,21 @@
             <span class="search-mode-tip">Πιο χαλαρή αναζήτηση, αν δεν θυμάσαι ακριβώς το όνομα ή το τηλέφωνο.</span>
           </button>
         </div>
-        <select class="field" id="listStatusFilter" onchange="renderAppointmentList()">
-          <option value="">Όλες οι καταστάσεις</option>
-          <option value="PENDING">Εκκρεμή</option>
-          <option value="WAITLIST">Ουρά</option>
-          <option value="BOOKED">Εγκεκριμένα</option>
-          <option value="REJECTED">Απορριφθέντα</option>
-          <option value="CANCELLED">Ακυρωμένα</option>
-          <option value="BLOCKED">Κλειστά slots</option>
-        </select>
+        <div class="filter-pop" id="listFilterPop">
+          <button type="button" class="icon-filter" id="listFilterBtn" aria-label="Φίλτρο κατάστασης" aria-expanded="false" onclick="toggleListFilter()">
+            <i data-lucide="filter" size="16"></i>
+          </button>
+          <div class="filter-menu" id="listFilterMenu" hidden></div>
+          <select class="filter-native" id="listStatusFilter" hidden onchange="renderAppointmentList()">
+            <option value="">Όλες οι καταστάσεις</option>
+            <option value="PENDING">Εκκρεμή</option>
+            <option value="WAITLIST">Ουρά</option>
+            <option value="BOOKED">Εγκεκριμένα</option>
+            <option value="REJECTED">Απορριφθέντα</option>
+            <option value="CANCELLED">Ακυρωμένα</option>
+            <option value="BLOCKED">Κλειστά slots</option>
+          </select>
+        </div>
       </div>
       <div id="bulkBar" class="bulk-bar" style="display:none;">
         <label class="select-all"><input type="checkbox" id="selectAllApts" onchange="toggleSelectAllApts(this.checked)"> Επιλογή όλων</label>
@@ -892,16 +905,22 @@
         </div>
         <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('paymentsModal')">Κλείσιμο</button>
       </div>
-      <div class="list-filters" style="margin-top:0.85rem; flex-wrap:wrap; gap:0.5rem;">
-        <select class="field" id="paymentsFilter" onchange="renderPaymentsList()">
-          <option value="all">Όλες (λίστα)</option>
-          <option value="authorized">Δεσμεύσεις</option>
-          <option value="captured">Χρεωμένες</option>
-          <option value="refunded">Επιστροφές</option>
-          <option value="released">Αποδεσμευμένες</option>
-        </select>
-        <input class="field" type="date" id="paymentsExportFrom" title="Από" style="max-width:10rem;" onchange="loadShopNet()">
-        <input class="field" type="date" id="paymentsExportTo" title="Έως" style="max-width:10rem;" onchange="loadShopNet()">
+      <div class="list-filters pay-filters" style="margin-top:0.85rem;">
+        <div class="filter-pop" id="payFilterPop">
+          <button type="button" class="icon-filter" id="payFilterBtn" aria-label="Φίλτρο πληρωμών" aria-expanded="false" onclick="togglePayFilter()">
+            <i data-lucide="filter" size="16"></i>
+          </button>
+          <div class="filter-menu" id="payFilterMenu" hidden></div>
+          <select class="filter-native" id="paymentsFilter" hidden onchange="renderPaymentsList()">
+            <option value="all">Όλες</option>
+            <option value="authorized">Δεσμεύσεις</option>
+            <option value="captured">Χρεωμένες</option>
+            <option value="refunded">Επιστροφές</option>
+            <option value="released">Αποδεσμευμένες</option>
+          </select>
+        </div>
+        <label class="date-quiet">από<input class="field" type="date" id="paymentsExportFrom" aria-label="Από" onchange="loadShopNet()"></label>
+        <label class="date-quiet">έως<input class="field" type="date" id="paymentsExportTo" aria-label="Έως" onchange="loadShopNet()"></label>
         <button type="button" class="btn btn-outline" onclick="exportPaymentsCsv()">Εξαγωγή CSV</button>
         <button type="button" class="btn" onclick="exportAccountantNote()">Σημείωμα λογιστή</button>
       </div>
@@ -926,7 +945,8 @@
         <button type="button" class="btn btn-outline" onclick="forceApprove()">Έγκριση έτσι κι αλλιώς</button>
       </div>
       <div class="form-grid" id="rescheduleGroup" style="display:none;">
-        <p id="rescheduleHint" class="guide-note">Άλλαξε ώρα και πάτα «Αποθήκευση ώρας». Η «Έγκριση» (όταν φαίνεται) κρατά την τρέχουσα ώρα χωρίς αλλαγή.</p>
+        <button type="button" class="btn btn-outline" id="btnRescheduleBack" onclick="backFromReschedule()">Πίσω</button>
+        <p id="rescheduleHint" class="guide-note">Πρότεινε νέα ώρα στον πελάτη. Μπαίνει στο πρόγραμμα ως εκκρεμές. Ο πελάτης πρέπει να αποδεχτεί τη νέα ώρα στο email που θα του σταλεί για να γίνει εγκεκριμένη.</p>
         <div class="form-group">
           <label for="rescheduleDate">Νέα ημερομηνία</label>
           <input class="field" type="date" id="rescheduleDate">
@@ -956,7 +976,7 @@
           </div>
         </div>
         <label class="remember-me" style="grid-column:1/-1;margin:0;">
-          <input type="checkbox" id="rescheduleImmediate">
+          <input type="checkbox" id="rescheduleImmediate" onchange="syncRescheduleProposeCopy()">
           Εφαρμογή άμεσα (συμφωνήσατε στο τηλέφωνο)
         </label>
       </div>
@@ -985,6 +1005,17 @@
         </div>
         <button type="button" class="btn btn-quiet-danger" id="btnDeleteAppt" onclick="deleteAppointment()"><i data-lucide="trash-2" size="16"></i> Διαγραφή οριστικά</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="questionsModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3 style="margin:0;">Μηνύματα πελατών</h3>
+        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('questionsModal')">Κλείσιμο</button>
+      </div>
+      <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Η απάντηση φεύγει με email στον πελάτη.</p>
+      <div id="questionsList" class="apt-list"></div>
     </div>
   </div>
 
@@ -1098,7 +1129,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261130d"></script>
+<script src="manager.js?v=20261130e"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

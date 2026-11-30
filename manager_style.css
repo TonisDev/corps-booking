@@ -337,7 +337,40 @@ button, input, select, textarea { font-family: inherit; }
   max-width: min(820px, calc(100vw - 2rem));
   overflow-x: hidden;
 }
-.list-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 180px); gap: 0.75rem; margin: 1rem 0; align-items: center; }
+.list-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.55rem; margin: 1rem 0; align-items: center; }
+.pay-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.filter-pop { position: relative; }
+.icon-filter {
+  width: 2.35rem; height: 2.35rem; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: transparent;
+  color: var(--text-muted, #64748b);
+}
+.icon-filter.is-on { color: var(--text-color, #0f172a); border-color: color-mix(in srgb, #4f46e5 45%, var(--border-color, #e2e8f0)); }
+.filter-menu {
+  position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 5;
+  min-width: 11rem; padding: 0.35rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--card-bg, #fff);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  display: flex; flex-direction: column; gap: 0.15rem;
+}
+.filter-menu[hidden] { display: none; }
+.filter-menu button {
+  text-align: left; border: 0; background: transparent;
+  border-radius: 0.5rem; padding: 0.45rem 0.6rem;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.filter-menu button.is-on { background: color-mix(in srgb, #4f46e5 12%, transparent); font-weight: 700; }
+.date-quiet {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  color: var(--text-muted, #64748b); font-size: 0.75rem;
+}
+.date-quiet .field { width: 8.1rem; max-width: 38vw; padding: 0.28rem 0.35rem; font-size: 0.75rem; color: var(--text-muted, #64748b); }
+.filter-native { display: none !important; }
 .apt-list { display: flex; flex-direction: column; gap: 0.85rem; max-height: 55vh; overflow-x: hidden; overflow-y: auto; }
 .apt-day-group { display: flex; flex-direction: column; gap: 0.4rem; }
 .apt-day {
@@ -1529,7 +1562,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .stat-pending-row { gap: 0.25rem; }
   .stat-wait { font-size: 0.72rem; }
   .today-card { margin-bottom: 0.75rem; }
-  .list-filters { grid-template-columns: 1fr; }
+  .list-filters { grid-template-columns: minmax(0, 1fr) auto; }
   .apt-list .apt-row { grid-template-columns: auto auto minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem; }
   .apt-list .apt-row.apt-row-bucket { grid-template-columns: auto minmax(0, 1fr) auto; }
   .apt-list .apt-badges { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
