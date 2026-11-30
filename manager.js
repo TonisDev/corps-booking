@@ -73,6 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsForm.addEventListener('click', () => setTimeout(syncSettingsSaveState, 0));
   }
 
+  pendingNav = navFromHash(location.hash);
+  document.getElementById('newToast')?.addEventListener('click', () => openFreshRequests());
   if (currentBusinessCode && currentSessionToken && !new URLSearchParams(location.search).get('reset')) {
     loadDashboard(currentBusinessCode);
   } else {
@@ -92,6 +94,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   }
+});
+
+window.addEventListener('message', (event) => {
+  if (event.origin && event.origin !== location.origin) return;
+  const data = event.data;
+  if (!data || data.type !== 'qb-open') return;
+  const nav = navFromOpen(data.open);
+  if (!nav) return;
+  pendingNav = nav;
+  applyPendingNav();
 });
 
 window.addEventListener('popstate', () => {
@@ -704,17 +716,29 @@ async function loadDashboard(code) {
   }
 
   if (!calendar) initCalendar();
-  fetchAppointments().then(() => {
-    lastPendingCount = Number(document.getElementById('statPending').dataset.open) || 0;
-    markDashFresh();
-  });
+  fetchAppointments().then(() => markDashFresh());
   startDashAutoRefresh();
+  warmManagerWorker().then(() => {
+    const shopOff = currentTenantData && currentTenantData.features && currentTenantData.features.push === false;
+    const canAsk = !shopOff && !pushOptedOut() && !iosNeedsHomeScreen()
+      && window.Notification && Notification.permission === 'default'
+      && !sessionStorage.getItem('qb_push_asked');
+    if (!canAsk) return ensureAdminPush();
+    sessionStorage.setItem('qb_push_asked', '1');
+    return primePushPermission().then(() => ensureAdminPush());
+  });
   renderAdminQr();
   lucide.createIcons();
 }
 
-let lastPendingCount = null;
 let dashTimer = 0;
+let knownOpenIds = null;
+let freshOpenIds = [];
+let appointmentsLoaded = false;
+let pendingNav = null;
+let dashNotedFresh = false;
+let pushAskArmed = false;
+const LIST_KINDS = ['all', 'pending', 'booked', 'history', 'unscheduled'];
 
 function markDashFresh() {
   const el = document.getElementById('dashFresh');
@@ -749,14 +773,8 @@ async function refreshDashboard(silent) {
       applyFeatureUi();
     }
     await fetchAppointments();
-    const pending = Number(document.getElementById('statPending').dataset.open) || 0;
-    const pill = document.getElementById('pendingNew');
-    const arrived = lastPendingCount !== null && pending > lastPendingCount;
-    if (pill) pill.hidden = !arrived;
-    lastPendingCount = pending;
     markDashFresh();
-    if (arrived) showNewNotice();
-    else if (!silent) showToast('Ενημερώθηκε.');
+    if (!dashNotedFresh && !silent) showToast('Ενημερώθηκε.');
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast('Η ανανέωση δεν ολοκληρώθηκε.', true);
   } finally {
@@ -2072,6 +2090,9 @@ async function fetchAppointments() {
     applyCalendarEventTitles();
     syncPhoneWeekBoard();
     renderHoldRiskBanner();
+    appointmentsLoaded = true;
+    noteOpenRequests();
+    applyPendingNav();
     if (document.getElementById('listModal').style.display === 'flex') {
       renderAppointmentList();
     }
@@ -2304,10 +2325,7 @@ function toggleSearchMode() {
 }
 
 function openAppointmentList(kind) {
-  if (kind === 'pending') {
-    const pill = document.getElementById('pendingNew');
-    if (pill) pill.hidden = true;
-  }
+  if (kind === 'pending') clearFreshRequests();
   currentListKind = kind;
   const titles = {
     all: 'Σήμερα',
@@ -3681,6 +3699,8 @@ async function refreshPushUi() {
   if (!shopOn) status.textContent = 'Κλειστές για το κατάστημα. Άνοιξέ τις και πάτα Αποθήκευση.';
   else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
     status.textContent = 'Ο browser τις έχει μπλοκάρει. Πάτα Ενεργοποίηση για τα βήματα.';
+  } else if (typeof Notification !== 'undefined' && Notification.permission === 'default' && !pushOptedOut()) {
+    status.textContent = 'Ανοίγουν μόνες τους με το επόμενο πάτημα.';
   } else status.textContent = on ? 'Ενεργές σε αυτή τη συσκευή.' : 'Κλειστές σε αυτή τη συσκευή.';
 }
 
@@ -3708,52 +3728,127 @@ function requestNotificationPermission() {
   });
 }
 
-async function enableAdminPush() {
-  if (!currentBusinessCode || !currentTenantData || !currentTenantData.push_public_key) {
-    showToast('Οι ειδοποιήσεις δεν είναι έτοιμες στον server.', true);
+function pushOffKey(code) {
+  return `qb_push_off_${code || currentBusinessCode || ''}`;
+}
+
+function pushOptedOut(code) {
+  return localStorage.getItem(pushOffKey(code)) === '1';
+}
+
+function setPushOptOut(code, off) {
+  const key = pushOffKey(code);
+  if (off) localStorage.setItem(key, '1');
+  else localStorage.removeItem(key);
+}
+
+function primePushPermission() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return Promise.resolve();
+  }
+  if (Notification.permission !== 'default') return Promise.resolve();
+  return requestNotificationPermission();
+}
+
+async function warmManagerWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('manager-sw.js');
+  } catch (err) {}
+}
+
+function armPushAsk() {
+  if (pushAskArmed || pushOptedOut() || iosNeedsHomeScreen()) return;
+  if (!window.Notification || Notification.permission !== 'default') return;
+  if (currentTenantData && currentTenantData.features && currentTenantData.features.push === false) return;
+  pushAskArmed = true;
+  const once = () => {
+    document.removeEventListener('pointerdown', once, true);
+    subscribeAdminPush({ ask: true, toast: false }).catch(() => {});
+  };
+  document.addEventListener('pointerdown', once, true);
+}
+
+async function ensureAdminPush() {
+  if (!currentBusinessCode || !currentTenantData) return;
+  if (currentTenantData.features && currentTenantData.features.push === false) return;
+  if (pushOptedOut() || iosNeedsHomeScreen()) return;
+  if (!window.Notification) return;
+  if (Notification.permission === 'granted') {
+    await subscribeAdminPush({ ask: false, toast: false });
     return;
   }
+  if (Notification.permission === 'default') armPushAsk();
+}
+
+async function subscribeAdminPush(options = {}) {
+  const ask = options.ask === true;
+  const toast = options.toast === true;
+  if (!currentBusinessCode || !currentTenantData || !currentTenantData.push_public_key) {
+    if (toast) showToast('Οι ειδοποιήσεις δεν είναι έτοιμες στον server.', true);
+    return false;
+  }
+  if (currentTenantData.features && currentTenantData.features.push === false) {
+    if (toast) showToast('Οι ειδοποιήσεις είναι κλειστές για το κατάστημα.', true);
+    return false;
+  }
+  if (pushOptedOut()) return false;
   if (iosNeedsHomeScreen()) {
-    showToast('Στο iPhone πρόσθεσε πρώτα το panel στην αρχική οθόνη.', true);
-    return;
+    if (toast) showToast('Στο iPhone πρόσθεσε πρώτα το panel στην αρχική οθόνη.', true);
+    return false;
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    showToast('Αυτός ο browser δεν δέχεται ειδοποιήσεις.', true);
-    return;
+    if (toast) showToast('Αυτός ο browser δεν δέχεται ειδοποιήσεις.', true);
+    return false;
   }
   if (Notification.permission === 'denied') {
-    explainPushBlocked();
-    return;
+    if (toast) explainPushBlocked();
+    return false;
   }
-  const perm = Notification.permission === 'granted' ? 'granted' : await requestNotificationPermission();
+  let perm = Notification.permission;
   if (perm !== 'granted') {
-    explainPushBlocked();
-    return;
+    if (!ask) return false;
+    perm = await requestNotificationPermission();
   }
-  try {
-    const reg = await navigator.serviceWorker.register('manager-sw.js');
-    await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: pushKeyBytes(currentTenantData.push_public_key)
-      });
-    }
-    const json = sub.toJSON();
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/push/subscribe`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        endpoint: json.endpoint,
-        p256dh: json.keys && json.keys.p256dh,
-        auth: json.keys && json.keys.auth
-      })
+  if (perm !== 'granted') {
+    if (toast) explainPushBlocked();
+    return false;
+  }
+  const reg = await navigator.serviceWorker.register('manager-sw.js');
+  await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  const created = !sub;
+  if (!sub) {
+    sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: pushKeyBytes(currentTenantData.push_public_key)
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Η εγγραφή δεν ολοκληρώθηκε.');
-    showToast('Οι ειδοποιήσεις ενεργοποιήθηκαν σε αυτή τη συσκευή.');
-    refreshPushUi();
+  }
+  const json = sub.toJSON();
+  const res = await adminFetch(`/api/${currentBusinessCode}/admin/push/subscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      endpoint: json.endpoint,
+      p256dh: json.keys && json.keys.p256dh,
+      auth: json.keys && json.keys.auth
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Η εγγραφή δεν ολοκληρώθηκε.');
+  const announced = `qb_push_announced_${currentBusinessCode}`;
+  if (toast || (created && !localStorage.getItem(announced))) {
+    localStorage.setItem(announced, '1');
+    showToast('Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.');
+  }
+  refreshPushUi();
+  return true;
+}
+
+async function enableAdminPush() {
+  setPushOptOut(currentBusinessCode, false);
+  try {
+    await subscribeAdminPush({ ask: true, toast: true });
   } catch (err) {
     if (err && (err.name === 'NotAllowedError' || /denied|not allowed/i.test(err.message || ''))) {
       explainPushBlocked();
@@ -3765,6 +3860,7 @@ async function enableAdminPush() {
 
 async function disableAdminPush() {
   if (!currentBusinessCode) return;
+  setPushOptOut(currentBusinessCode, true);
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
@@ -4603,6 +4699,8 @@ let newNoticeTimer;
 function showNewNotice() {
   const el = document.getElementById('newToast');
   if (!el) return;
+  const many = freshOpenIds.length > 1;
+  el.textContent = many ? `${freshOpenIds.length} νέα αιτήματα` : 'Νέο αίτημα';
   document.body.appendChild(el);
   el.hidden = false;
   el.style.position = 'fixed';
@@ -4612,6 +4710,111 @@ function showNewNotice() {
   el.style.zIndex = '100000';
   clearTimeout(newNoticeTimer);
   newNoticeTimer = setTimeout(() => { el.hidden = true; }, 7000);
+}
+
+function clearFreshRequests() {
+  freshOpenIds = [];
+  const pill = document.getElementById('pendingNew');
+  if (pill) pill.hidden = true;
+  const el = document.getElementById('newToast');
+  if (el) el.hidden = true;
+  clearTimeout(newNoticeTimer);
+}
+
+function noteOpenRequests() {
+  dashNotedFresh = false;
+  const ids = (allAppointments || [])
+    .filter((item) => !isUnscheduled(item) && (item.status === 'PENDING' || item.status === 'WAITLIST'))
+    .map((item) => item.id);
+  if (knownOpenIds) {
+    const arrived = ids.filter((id) => !knownOpenIds.has(id));
+    freshOpenIds = freshOpenIds.filter((id) => ids.includes(id));
+    arrived.forEach((id) => {
+      if (!freshOpenIds.includes(id)) freshOpenIds.push(id);
+    });
+    if (arrived.length) {
+      dashNotedFresh = true;
+      showNewNotice();
+    }
+  }
+  knownOpenIds = new Set(ids);
+  const pill = document.getElementById('pendingNew');
+  if (pill) {
+    pill.hidden = freshOpenIds.length < 1;
+    pill.textContent = freshOpenIds.length > 1 ? `${freshOpenIds.length} νέα` : 'Νέο';
+  }
+}
+
+function openPendingCard(event) {
+  const onPill = event && event.target && event.target.closest && event.target.closest('#pendingNew');
+  if (onPill && freshOpenIds.length) {
+    openFreshRequests();
+    return;
+  }
+  openAppointmentList('pending');
+}
+
+function openFreshRequests() {
+  const ids = freshOpenIds.slice();
+  clearFreshRequests();
+  if (ids.length === 1) {
+    const item = allAppointments.find((row) => row.id === ids[0]);
+    if (item) {
+      openAppointmentDetails(item);
+      return;
+    }
+  }
+  openAppointmentList('pending');
+}
+
+function navFromParts(parts) {
+  const kind = parts[0];
+  if (kind === 'list' && LIST_KINDS.includes(parts[1])) return { t: 'list', list: parts[1] };
+  if (kind === 'pay') return { t: 'pay' };
+  if (kind === 'apt' && /^apt_[A-Za-z0-9]+$/.test(parts[1] || '')) {
+    const list = LIST_KINDS.includes(parts[2]) ? parts[2] : 'pending';
+    return { t: 'apt', id: parts[1], list };
+  }
+  return null;
+}
+
+function navFromOpen(open) {
+  if (!open || typeof open !== 'object') return null;
+  return navFromParts([open.t, open.id || open.list, open.list]);
+}
+
+function navFromHash(hash) {
+  const raw = String(hash || '').replace(/^#/, '');
+  if (!raw.startsWith('qb=')) return null;
+  try {
+    return navFromParts(decodeURIComponent(raw.slice(3)).split(':'));
+  } catch (err) {
+    return null;
+  }
+}
+
+async function applyPendingNav() {
+  if (!pendingNav || !currentBusinessCode || !appointmentsLoaded) return;
+  const nav = pendingNav;
+  pendingNav = null;
+  if (String(location.hash || '').startsWith('#qb=')) {
+    history.replaceState({}, '', `${location.pathname}${location.search}`);
+  }
+  if (nav.t === 'pay') {
+    openPaymentsModal();
+    return;
+  }
+  if (nav.t === 'list') {
+    openAppointmentList(nav.list);
+    return;
+  }
+  let item = allAppointments.find((row) => row.id === nav.id);
+  if (!item) {
+    await fetchAppointments();
+    item = allAppointments.find((row) => row.id === nav.id);
+  }
+  if (item) openAppointmentDetails(item);
+  else openAppointmentList(nav.list || 'pending');
 }
 
 // [SECTION: JS-TOAST] — αναίρεση επαναφέρει previous_status
