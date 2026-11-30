@@ -306,10 +306,11 @@
             document.getElementById('timeMinuteCol').innerHTML = mins.map((m) => item(timeMinuteSelect.value === m, 'm', m, takenSlots.includes(`${hour}:${m}`))).join('') || '—';
             timeBtn.disabled = timeHourSelect.disabled;
             const first = timeHourSelect.options[0];
+            const browsingTakenHour = timeHourSelect.value && hourIsTaken(timeHourSelect.value);
             timeBtn.textContent = notifyTakenTime
                 || selectedTimeValue()
                 || (timeHourSelect.disabled && first && first.textContent !== 'Ώρα' && first.textContent)
-                || (timeHourSelect.value ? `${timeHourSelect.value}:—` : 'Επιλέξτε ώρα');
+                || (!browsingTakenHour && timeHourSelect.value ? `${timeHourSelect.value}:—` : 'Επιλέξτε ώρα');
             if (!timePanel.classList.contains('hidden')) {
                 timePanel.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
             }
@@ -771,6 +772,10 @@
             const hour = event.target.getAttribute('data-h');
             const min = event.target.getAttribute('data-m');
             if (hour) {
+                if (notifyTakenTime && !notifyTakenTime.startsWith(`${hour}:`)) {
+                    notifyTakenTime = '';
+                    waitlistMode = false;
+                }
                 timeHourSelect.value = hour;
                 refreshMinuteOptions();
             }

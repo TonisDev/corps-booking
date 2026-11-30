@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261130b">
+    <link rel="stylesheet" href="manager_style.css?v=20261130c">
 </head>
 <body data-theme="light">
 
@@ -73,8 +73,10 @@
       <button class="btn" type="submit" style="width:100%; justify-content:center;">Αποθήκευση κωδικού</button>
     </form>
     <p style="color: var(--text-muted); font-size: 0.8rem; margin: 1.1rem 0 0; line-height: 1.45;">
-      Από κινητό: άνοιξε αυτό το link, συνδέσου μία φορά, και μετά
-      <strong>Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας</strong>.
+      Από κινητό, άνοιξε αυτό το link στο Chrome και συνδέσου μία φορά.
+      Μετά πάτα τις <strong>τρεις τελείες</strong> και <strong>Εγκατάσταση εφαρμογής</strong>.
+      Αν δεν τη βλέπεις, διάλεξε <strong>Προσθήκη στην αρχική οθόνη</strong>.
+      Στο iPhone (Safari): <strong>Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας</strong>.
     </p>
     <p style="color: var(--text-muted); font-size: 0.72rem; margin: 0.85rem 0 0; opacity: 0.8;">
       <a href="oroi.html" target="_blank" rel="noopener" style="color: inherit;">Όροι</a>
@@ -157,7 +159,7 @@
       <button type="button" class="manager-side-btn" onclick="openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
-      <button type="button" class="manager-side-btn" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Πρόσθεσε στην αρχική</span></button>
+      <button type="button" class="manager-side-btn" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
       <button type="button" class="manager-side-btn manager-side-btn-bottom" id="supportSideBtn" onclick="openSupportModal()" title="Chat με τον δημιουργό του QuickBook"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="supportUnreadDot" class="side-unread-dot" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openPublicPage()" title="Προβολή δημόσιας σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα Πελάτη</span></button>
     </aside>
@@ -280,13 +282,17 @@
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
-        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Πρόσθεσε στην αρχική</span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
         <button type="button" class="mobile-more-action" id="mobileSupportBtn" onclick="closeMobileMore(); openSupportModal()"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="mobileSupportDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openPublicPage()"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
         <button type="button" class="mobile-more-action" data-feature="bucket" onclick="closeMobileMore(); openBookingToBucket()"><i data-lucide="inbox" size="18"></i><span>Στο bucket</span></button>
         <button type="button" class="btn btn-outline mobile-more-close" onclick="closeMobileMore()">Κλείσιμο</button>
       </div>
     </div>
+
+    <button type="button" id="notesFloatBtn" class="notes-float" data-feature="notes" onclick="openStickyBoard()" aria-label="Σημειώσεις" title="Σημειώσεις">
+      <i data-lucide="sticky-note" size="18"></i>
+    </button>
   </div>
 
   <!-- Settings Modal -->
@@ -986,14 +992,15 @@
     <div class="modal-content home-guide">
       <div class="modal-head">
         <div>
-          <h2 style="margin:0;">Πρόσθεσε το panel στην αρχική</h2>
-          <p class="settings-hint">Άνοιξε αυτό το panel στο κινητό, στον browser, και ακολούθησε τα βήματα.</p>
+          <h2 style="margin:0;">Εγκατάσταση στο κινητό</h2>
+          <p class="settings-hint">Άνοιξε αυτό το panel στον browser του κινητού, συνδέσου μία φορά, και ακολούθησε τα βήματα. Προτίμησε την εγκατάσταση, όχι μόνο το εικονίδιο.</p>
         </div>
         <button type="button" class="btn btn-outline" onclick="closeModal('homeGuideModal')">Κλείσιμο</button>
       </div>
       <div class="modal-scroll">
       <div class="home-guide-group">
-        <h3>iPhone</h3>
+        <h3>iPhone (Safari)</h3>
+        <p class="settings-hint">Το iPhone δεν έχει «Εγκατάσταση». Μπαίνει μόνο από την κοινοποίηση.</p>
         <div class="home-guide-steps">
           <figure>
             <img src="help/home-iphone-share.jpg" alt="iPhone: το κουμπί κοινοποίησης στο κάτω μέρος του Safari">
@@ -1006,11 +1013,16 @@
         </div>
       </div>
       <div class="home-guide-group">
-        <h3>Android</h3>
+        <h3>Android (Chrome)</h3>
+        <ol class="home-guide-list">
+          <li>Πάτα τις <strong>τρεις τελείες</strong> πάνω δεξιά.</li>
+          <li>Πάτα <strong>Εγκατάσταση εφαρμογής</strong> (ή Install app) και επιβεβαίωσε.</li>
+          <li>Αν δεν υπάρχει εγκατάσταση, πάτα <strong>Προσθήκη στην αρχική οθόνη</strong>.</li>
+        </ol>
         <div class="home-guide-steps">
           <figure>
-            <img src="help/home-android-add.jpg" alt="Android: Προσθήκη στην αρχική οθόνη">
-            <figcaption>Πάτησε τις τρεις τελείες, μετά Προσθήκη στην αρχική οθόνη</figcaption>
+            <img src="help/home-android-add.jpg" alt="Android: μενού Chrome με εγκατάσταση και προσθήκη στην αρχική">
+            <figcaption>Πρώτα «Εγκατάσταση εφαρμογής». Αν λείπει, «Προσθήκη στην αρχική οθόνη».</figcaption>
           </figure>
         </div>
       </div>
@@ -1051,26 +1063,24 @@
   <!-- Sticky notes board -->
   <div class="modal" id="notesModal">
     <div class="modal-content notes-modal-content">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+      <div class="notes-head">
         <div>
-          <h3 style="margin:0;">Πίνακας σημειώσεων</h3>
-          <p style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;">Sticky notes για υπενθυμίσεις και to-do — μόνο για εσένα σε αυτή την επιχείρηση.</p>
+          <h3 style="margin:0;">Σημειώσεις</h3>
+          <p class="notes-lead">Χαρτάκια μόνο για εσένα. Τα νέα μπαίνουν πάνω. Καρφίτσωμα, αναζήτηση, υπενθύμιση στο κινητό και στο email.</p>
         </div>
         <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('notesModal')">Κλείσιμο</button>
       </div>
       <form class="notes-compose" onsubmit="createStickyNote(event)">
-        <textarea class="field" id="noteBody" rows="3" maxlength="800" placeholder="π.χ. Να πάρω σαμπουάν · Να καλέσω τον Γιώργο για Τρίτη" required></textarea>
+        <textarea class="field note-compose-paper" id="noteBody" rows="3" maxlength="800" placeholder="π.χ. Να πάρω σαμπουάν · Να καλέσω τον Γιώργο για Τρίτη" required></textarea>
         <div class="notes-compose-row">
-          <div class="note-colors" id="noteColorPicker" role="group" aria-label="Χρώμα">
-            <button type="button" class="note-color is-on" data-color="yellow" title="Κίτρινο" aria-pressed="true"></button>
-            <button type="button" class="note-color" data-color="pink" title="Ροζ" aria-pressed="false"></button>
-            <button type="button" class="note-color" data-color="mint" title="Μέντα" aria-pressed="false"></button>
-            <button type="button" class="note-color" data-color="blue" title="Μπλε" aria-pressed="false"></button>
-            <button type="button" class="note-color" data-color="lavender" title="Λιλά" aria-pressed="false"></button>
-          </div>
+          <span class="notes-compose-hint">Γράψε και κόλλησε.</span>
           <button type="submit" class="btn"><i data-lucide="plus" size="16"></i> Κόλλησε</button>
         </div>
       </form>
+      <label class="notes-search-wrap">
+        <i data-lucide="search" size="16"></i>
+        <input class="notes-search" id="notesSearch" type="search" placeholder="Αναζήτηση σημειώσεων" autocomplete="off" oninput="renderStickyNotes()">
+      </label>
       <div id="notesBoard" class="notes-board"></div>
     </div>
   </div>
@@ -1085,7 +1095,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261130b"></script>
+<script src="manager.js?v=20261130c"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

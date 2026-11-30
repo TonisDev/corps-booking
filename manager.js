@@ -4846,6 +4846,7 @@ function navFromParts(parts) {
   const kind = parts[0];
   if (kind === 'list' && LIST_KINDS.includes(parts[1])) return { t: 'list', list: parts[1] };
   if (kind === 'pay') return { t: 'pay' };
+  if (kind === 'note' && /^note_[A-Za-z0-9]+$/.test(parts[1] || '')) return { t: 'note', id: parts[1] };
   if (kind === 'apt' && /^apt_[A-Za-z0-9]+$/.test(parts[1] || '')) {
     const list = LIST_KINDS.includes(parts[2]) ? parts[2] : 'pending';
     return { t: 'apt', id: parts[1], list };
@@ -4877,6 +4878,10 @@ async function applyPendingNav() {
   }
   if (nav.t === 'pay') {
     openPaymentsModal();
+    return;
+  }
+  if (nav.t === 'note') {
+    openStickyBoard(nav.id);
     return;
   }
   if (nav.t === 'list') {
@@ -5024,38 +5029,55 @@ function showToast(text, isError = false, undoable = false) {
 }
 
 // [SECTION: JS-NOTES] — sticky notes board ανά επιχείρηση
-let selectedNoteColor = 'yellow';
 let shopNotesCache = [];
+let pendingNoteFocus = '';
 
-function openStickyBoard() {
-  selectedNoteColor = 'yellow';
-  syncNoteColorPicker();
+function foldNoteSearch(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ς/g, 'σ');
+}
+
+function noteFetchMessage(err, fallback) {
+  const msg = err && err.message ? String(err.message) : '';
+  if (!msg || msg === 'Failed to fetch' || msg === 'Load failed') {
+    return fallback || 'Δεν έγινε η επικοινωνία. Δοκίμασε ξανά.';
+  }
+  return msg;
+}
+
+function noteRemindValue(note) {
+  const value = String(note && note.remind_at || '');
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? value : '';
+}
+
+function sortedShopNotes(list) {
+  return list.slice().sort((a, b) => {
+    const doneDelta = (a.done ? 1 : 0) - (b.done ? 1 : 0);
+    if (doneDelta) return doneDelta;
+    const pinDelta = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+    if (pinDelta) return pinDelta;
+    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+  });
+}
+
+function openStickyBoard(noteId) {
+  pendingNoteFocus = typeof noteId === 'string' ? noteId : '';
+  const search = document.getElementById('notesSearch');
+  if (search && pendingNoteFocus) search.value = '';
   const body = document.getElementById('noteBody');
-  if (body) body.value = '';
+  if (body && !pendingNoteFocus) body.value = '';
   openModal('notesModal');
   loadStickyNotes();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
-function syncNoteColorPicker() {
-  document.querySelectorAll('#noteColorPicker .note-color').forEach((btn) => {
-    const on = btn.getAttribute('data-color') === selectedNoteColor;
-    btn.classList.toggle('is-on', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-}
-
-document.getElementById('noteColorPicker')?.addEventListener('click', (event) => {
-  const btn = event.target.closest('.note-color');
-  if (!btn) return;
-  selectedNoteColor = btn.getAttribute('data-color') || 'yellow';
-  syncNoteColorPicker();
-});
-
 async function loadStickyNotes() {
   const board = document.getElementById('notesBoard');
   if (!board || !currentBusinessCode) return;
-  board.innerHTML = '<p class="muted" style="margin:0;">Φόρτωση…</p>';
+  board.innerHTML = '<p class="notes-empty">Φόρτωση…</p>';
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`);
     const data = await res.json().catch(() => ({}));
@@ -5063,43 +5085,75 @@ async function loadStickyNotes() {
     shopNotesCache = data.notes || [];
     renderStickyNotes();
   } catch (err) {
-    board.innerHTML = `<p class="error-text" style="margin:0;">${escapeHtml(err.message || 'Σφάλμα')}</p>`;
+    if (err.message === 'Unauthorized') return;
+    board.innerHTML = `<p class="error-text" style="margin:0;">${escapeHtml(noteFetchMessage(err, 'Οι σημειώσεις δεν φορτώθηκαν.'))}</p>`;
   }
 }
-
-const NOTE_COLORS = ['yellow', 'pink', 'mint', 'blue', 'lavender'];
 
 function renderStickyNotes() {
   const board = document.getElementById('notesBoard');
   if (!board) return;
+  const query = foldNoteSearch(document.getElementById('notesSearch')?.value || '').trim();
+  const notes = sortedShopNotes(shopNotesCache).filter((note) => {
+    if (!query) return true;
+    return foldNoteSearch(note.body).includes(query);
+  });
+  const scroll = board.scrollTop;
   if (!shopNotesCache.length) {
-    board.innerHTML = '<p class="muted" style="margin:0;">Δεν έχεις κολλήσει ακόμα σημείωση. Γράψε κάτι πάνω και πάτα «Κόλλησε».</p>';
+    board.innerHTML = '<p class="notes-empty">Δεν έχεις κολλήσει ακόμα σημείωση. Γράψε κάτι πάνω και πάτα «Κόλλησε».</p>';
     return;
   }
-  board.innerHTML = shopNotesCache.map((note) => {
-    const color = note.color || 'yellow';
-    const colors = NOTE_COLORS.map((c) => `
-      <button type="button" class="note-color${c === color ? ' is-on' : ''}" data-color="${c}"
-        title="Χρώμα" aria-pressed="${c === color ? 'true' : 'false'}"
-        onclick="event.stopPropagation(); saveStickyNoteColor('${jsString(note.id)}', '${c}')"></button>
-    `).join('');
-    return `
-    <article class="sticky-note color-${escapeHtml(color)}${note.done ? ' is-done' : ''}" data-id="${escapeHtml(note.id)}"
-      onclick="focusStickyNote(event, '${jsString(note.id)}')">
+  if (!notes.length) {
+    board.innerHTML = '<p class="notes-empty">Καμία σημείωση δεν ταιριάζει.</p>';
+    return;
+  }
+  let seenDone = false;
+  board.innerHTML = notes.map((note) => {
+    const id = jsString(note.id);
+    const remind = noteRemindValue(note);
+    let divider = '';
+    if (note.done && !seenDone) {
+      seenDone = true;
+      divider = '<h4 class="notes-done-label">Έγιναν</h4>';
+    }
+    return `${divider}
+    <article class="sticky-note${note.done ? ' is-done' : ''}${note.pinned ? ' is-pinned' : ''}" data-id="${escapeHtml(note.id)}"
+      onclick="focusStickyNote(event, '${id}')">
       <div class="sticky-note-top">
         <label class="sticky-note-done" onclick="event.stopPropagation()">
-          <input type="checkbox" ${note.done ? 'checked' : ''} onchange="toggleStickyNoteDone('${jsString(note.id)}', this.checked)">
+          <input type="checkbox" ${note.done ? 'checked' : ''} onchange="toggleStickyNoteDone('${id}', this.checked)">
           <span>${note.done ? 'Έγινε' : 'To-do'}</span>
         </label>
-        <button type="button" class="sticky-note-del" onclick="event.stopPropagation(); deleteStickyNote('${jsString(note.id)}')" title="Διαγραφή" aria-label="Διαγραφή">×</button>
+        <button type="button" class="sticky-note-pin${note.pinned ? ' is-on' : ''}" title="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-label="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-pressed="${note.pinned ? 'true' : 'false'}" onclick="event.stopPropagation(); toggleStickyNotePin('${id}', ${note.pinned ? 'false' : 'true'})"><i data-lucide="pin"></i></button>
+        <button type="button" class="sticky-note-del" onclick="event.stopPropagation(); deleteStickyNote('${id}')" title="Διαγραφή" aria-label="Διαγραφή">×</button>
       </div>
-      <div class="sticky-note-colors" onclick="event.stopPropagation()">${colors}</div>
       <textarea class="sticky-note-body" maxlength="800"
         onclick="event.stopPropagation()"
         onfocus="this.dataset.orig = this.value"
-        onblur="saveStickyNoteBody('${jsString(note.id)}', this.value)">${escapeHtml(note.body || '')}</textarea>
+        onblur="saveStickyNoteBody('${id}', this.value)">${escapeHtml(note.body || '')}</textarea>
+      <div class="sticky-note-alarm-row" onclick="event.stopPropagation()">
+        <label class="sticky-note-alarm">
+          <i data-lucide="bell"></i>
+          <input type="datetime-local" value="${escapeHtml(remind)}" aria-label="Υπενθύμιση" onchange="saveStickyNoteRemind('${id}', this.value)">
+        </label>
+        ${remind ? `<button type="button" class="sticky-note-alarm-clear" onclick="saveStickyNoteRemind('${id}', '')" title="Χωρίς υπενθύμιση" aria-label="Χωρίς υπενθύμιση">×</button>` : ''}
+        ${note.remind_sent && remind ? '<span class="sticky-note-alarm-sent">Στάλθηκε</span>' : ''}
+      </div>
     </article>`;
   }).join('');
+  if (pendingNoteFocus) {
+    const target = board.querySelector(`.sticky-note[data-id="${CSS.escape(pendingNoteFocus)}"]`);
+    pendingNoteFocus = '';
+    if (target) {
+      target.classList.add('is-target');
+      target.scrollIntoView({ block: 'center' });
+      const area = target.querySelector('.sticky-note-body');
+      if (area) area.focus({ preventScroll: true });
+    }
+  } else {
+    board.scrollTop = scroll;
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function focusStickyNote(event, id) {
@@ -5112,22 +5166,15 @@ function focusStickyNote(event, id) {
   }
 }
 
-async function saveStickyNoteColor(id, color) {
-  const next = NOTE_COLORS.includes(color) ? color : 'yellow';
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, color: next })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Δεν ενημερώθηκε το χρώμα.');
-    const row = shopNotesCache.find((n) => n.id === id);
-    if (row) row.color = next;
-    renderStickyNotes();
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
-  }
+async function patchStickyNote(id, payload) {
+  const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(Object.assign({ id }, payload))
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Δεν αποθηκεύτηκε.');
+  return data;
 }
 
 async function createStickyNote(event) {
@@ -5139,15 +5186,19 @@ async function createStickyNote(event) {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body, color: selectedNoteColor })
+      body: JSON.stringify({ body })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Η σημείωση δεν αποθηκεύτηκε.');
     input.value = '';
+    const search = document.getElementById('notesSearch');
+    if (search) search.value = '';
     await loadStickyNotes();
+    const board = document.getElementById('notesBoard');
+    if (board) board.scrollTop = 0;
     showToast('Κολλήθηκε σημείωση.');
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η σημείωση δεν αποθηκεύτηκε.'), true);
   }
 }
 
@@ -5159,32 +5210,50 @@ async function saveStickyNoteBody(id, body) {
     return;
   }
   try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, body: text })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Δεν αποθηκεύτηκε.');
+    await patchStickyNote(id, { body: text });
     const row = shopNotesCache.find((n) => n.id === id);
     if (row) row.body = text;
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err), true);
   }
 }
 
 async function toggleStickyNoteDone(id, done) {
   try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, done: !!done })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Δεν ενημερώθηκε.');
-    await loadStickyNotes();
+    await patchStickyNote(id, { done: !!done });
+    const row = shopNotesCache.find((n) => n.id === id);
+    if (row) row.done = done ? 1 : 0;
+    renderStickyNotes();
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν ενημερώθηκε.'), true);
+    await loadStickyNotes();
+  }
+}
+
+async function toggleStickyNotePin(id, pinned) {
+  try {
+    await patchStickyNote(id, { pinned: !!pinned });
+    const row = shopNotesCache.find((n) => n.id === id);
+    if (row) row.pinned = pinned ? 1 : 0;
+    renderStickyNotes();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το καρφίτσωμα δεν αποθηκεύτηκε.'), true);
+  }
+}
+
+async function saveStickyNoteRemind(id, value) {
+  const remindAt = String(value || '').slice(0, 16);
+  try {
+    await patchStickyNote(id, { remind_at: remindAt });
+    const row = shopNotesCache.find((n) => n.id === id);
+    if (row) {
+      row.remind_at = remindAt;
+      row.remind_sent = 0;
+    }
+    renderStickyNotes();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η υπενθύμιση δεν αποθηκεύτηκε.'), true);
+    await loadStickyNotes();
   }
 }
 
@@ -5203,7 +5272,7 @@ async function deleteStickyNote(id) {
     await loadStickyNotes();
     showToast('Η σημείωση διαγράφηκε.', false, true);
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Δεν διαγράφηκε.'), true);
   }
 }
 
@@ -5215,7 +5284,11 @@ async function restoreStickyNote(snapshot) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         body: snapshot.body || '',
-        color: snapshot.color || 'yellow'
+        color: snapshot.color || 'yellow',
+        done: !!snapshot.done,
+        pinned: !!snapshot.pinned,
+        remind_at: noteRemindValue(snapshot),
+        remind_sent: snapshot.remind_sent ? 1 : 0
       })
     });
     const data = await res.json().catch(() => ({}));
@@ -5223,7 +5296,7 @@ async function restoreStickyNote(snapshot) {
     await loadStickyNotes();
     showToast('Η σημείωση επαναφέρθηκε.');
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα', true);
+    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η αναίρεση απέτυχε.'), true);
   }
 }
 
