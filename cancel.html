@@ -54,15 +54,42 @@
         root.innerHTML = `<h1>Ακύρωση</h1><p class="err">${esc(data.message || 'Ο σύνδεσμος δεν ισχύει.')}</p>`;
         return;
       }
-      const policy = (data.policy || []).map((line) => `<p>${esc(line)}</p>`).join('');
+      const money = data.money_note ? `<p>${esc(data.money_note)}</p>` : '';
+      const same = data.same_day_note ? `<p>${esc(data.same_day_note)}</p>` : '';
+      const rebookNote = data.rebook_note ? `<p>${esc(data.rebook_note)}</p>` : '';
+      const day = data.day || 'αυτή τη μέρα';
+      const slots = Array.isArray(data.slots) ? data.slots : [];
+      const slotButtons = slots.map((slot) => `<button type="button" data-time="${esc(slot)}">${esc(slot)}</button>`).join('');
+      const cancelBtn = data.can_cancel ? '<button type="button" class="alt" id="go">Ναι, ακύρωση</button>' : '';
       root.innerHTML = `
         <h1>Ακύρωση κράτησης</h1>
+        <p>Είστε σίγουροι ότι θέλετε να ακυρώσετε την κράτησή σας;</p>
         <p>${esc(data.service_name || 'Ραντεβού')} · ${esc(data.when || '')} · ${esc(data.shop || '')}</p>
-        ${policy}
-        <button type="button" id="go">Ακύρωση κράτησης</button>
+        ${money}
+        ${data.can_cancel ? '' : '<p>Η online ακύρωση δεν είναι διαθέσιμη πλέον. Μπορείτε να ζητήσετε άλλη ώρα ή να κλείσετε νέα κράτηση.</p>'}
+        ${same}
+        <h2>Άλλη ώρα για ${esc(day)}</h2>
+        ${slots.length ? '' : '<p>Δεν υπάρχουν άλλες διαθέσιμες ώρες για αυτή τη μέρα.</p>'}
+        <div class="slots" id="slots">${slotButtons}</div>
+        <div class="choice">
+          ${cancelBtn}
+          <button type="button" class="ok" id="send" disabled>Αποστολή αιτήματος</button>
+        </div>
+        ${rebookNote}
+        ${data.booking_url ? `<a class="btn alt" href="${esc(data.booking_url)}">Κράτηση εκ νέου</a>` : ''}
         ${data.phone ? `<p class="muted">Τηλέφωνο: ${esc(data.phone)}</p>` : ''}
       `;
-      document.getElementById('go').onclick = confirmCancel;
+      root.querySelectorAll('#slots button').forEach((button) => {
+        button.onclick = () => {
+          chosen = button.getAttribute('data-time') || '';
+          root.querySelectorAll('#slots button').forEach((item) => item.classList.toggle('on', item === button));
+          const sendBtn = document.getElementById('send');
+          if (sendBtn) sendBtn.disabled = !chosen;
+        };
+      });
+      const go = document.getElementById('go');
+      if (go) go.onclick = confirmCancel;
+      document.getElementById('send').onclick = sendTimeRequest;
     } catch (err) {
       root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Αποτυχία φόρτωσης. Δοκίμασε ξανά.</p>';
     }
@@ -143,6 +170,27 @@
       root.innerHTML = `<h1>Η ώρα ενημερώθηκε</h1><p>Το ραντεβού σου μεταφέρθηκε στις <strong>${esc(data.when)}</strong>.</p>`;
     } catch (err) {
       root.innerHTML = '<h1>Νέα ώρα</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
+    }
+  }
+
+  async function sendTimeRequest() {
+    if (!chosen) return;
+    const buttons = root.querySelectorAll('button');
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'reschedule', time: chosen })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        root.innerHTML = `<h1>Νέο αίτημα</h1><p class="err">${esc(data.message || 'Η ώρα δεν στάλθηκε.')}</p>`;
+        return;
+      }
+      root.innerHTML = `<h1>Νέο αίτημα</h1><p>${esc(data.message || ('Το αίτημα στάλθηκε για τις ' + (data.when || '') + '.'))}</p>`;
+    } catch (err) {
+      root.innerHTML = '<h1>Νέο αίτημα</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
     }
   }
 

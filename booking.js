@@ -477,7 +477,8 @@
                     ? (notesVal && !notesVal.includes(waitlistNote) ? `${notesVal}\n${waitlistNote}` : (notesVal || waitlistNote))
                     : notesVal,
                 waitlist: queued,
-                pay_mode: payMode || ''
+                pay_mode: payMode || '',
+                rebook: !queued && /^[a-f0-9]{32}$/.test(urlParams.get('rebook') || '') ? urlParams.get('rebook') : ''
             };
         }
 
@@ -552,13 +553,21 @@
                 showSuccessDialog('Η εγγύηση ακυρώθηκε. Δεν κρατήθηκε κάρτα.');
             } else if (hold === 'ok') {
                 const mode = urlParams.get('mode');
-                showSuccessDialog(mode === 'online'
+                const later = urlParams.get('rebook') === 'later';
+                const base = mode === 'online'
                     ? 'Η online πληρωμή καταχωρήθηκε.'
-                    : 'Εγγύηση Κράτησης καταχωρήθηκε. Μηδενική χρέωση σήμερα! Η κάρτα χρεώνεται μόνο σε ακύρωση τελευταίας στιγμής ή απουσία χωρίς προειδοποίηση.');
+                    : 'Εγγύηση Κράτησης καταχωρήθηκε. Μηδενική χρέωση σήμερα! Η κάρτα χρεώνεται μόνο σε ακύρωση τελευταίας στιγμής ή απουσία χωρίς προειδοποίηση.';
+                const extra = later
+                    ? (mode === 'online'
+                        ? ' Η προηγούμενη πληρωμή επιστράφηκε.'
+                        : ' Η προηγούμενη δέσμευση αποδεσμεύτηκε. Νέα δέσμευση θα γίνει κοντά στη νέα ημερομηνία.')
+                    : '';
+                showSuccessDialog(base + extra);
             }
             urlParams.delete('hold');
             urlParams.delete('apt');
             urlParams.delete('mode');
+            urlParams.delete('rebook');
             const query = urlParams.toString();
             history.replaceState({}, '', `${location.pathname}${query ? `?${query}` : ''}`);
         }
