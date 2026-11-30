@@ -13,6 +13,9 @@
     p { line-height: 1.5; }
     button, a.btn { display: block; box-sizing: border-box; width: 100%; text-align: center; background: #0f766e; color: #fff; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; margin-top: 8px; }
     button.alt, a.alt { background: #334155; }
+    .choice .alt { background: #dc2626; }
+    .choice { display: flex; gap: 8px; margin-top: 8px; }
+    .choice button, .choice a.btn { flex: 1; width: auto; margin-top: 0; }
     button:disabled { opacity: .45; cursor: not-allowed; }
     .slots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
     .slots button { width: auto; min-width: 4.6rem; background: #e2e8f0; color: #0f172a; margin: 0; }
@@ -66,8 +69,10 @@
       <h1>${esc(title)}</h1>
       <p>${esc(data.service_name || 'Ραντεβού')} · ${esc(data.shop || '')}</p>
       ${lead}
-      <button type="button" id="go">${esc(btn)}</button>
-      ${decline}
+      <div class="choice">
+        ${decline}
+        <button type="button" id="go">${esc(btn)}</button>
+      </div>
       ${data.phone ? `<p class="muted">Τηλέφωνο: ${esc(data.phone)}</p>` : ''}
     `;
     document.getElementById('go').onclick = accept;

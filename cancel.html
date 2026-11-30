@@ -15,6 +15,9 @@
     button, a.btn { display: block; box-sizing: border-box; width: 100%; text-align: center; background: #b45309; color: #fff; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; margin-top: 8px; }
     button.ok { background: #0f766e; }
     button.alt, a.alt { background: #334155; }
+    .choice .alt { background: #dc2626; }
+    .choice { display: flex; gap: 8px; margin-top: 8px; }
+    .choice button, .choice a.btn { flex: 1; width: auto; margin-top: 0; }
     button:disabled { opacity: .45; cursor: not-allowed; }
     .slots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
     .slots button { width: auto; min-width: 4.6rem; background: #e2e8f0; color: #0f172a; margin: 0; }
@@ -77,8 +80,10 @@
       <p>Ο διαχειριστής των κρατήσεων σας πρότεινε νέα ώρα.</p>
       <p>Τώρα: <strong>${esc(data.current_when || '')}</strong></p>
       <p>Νέα πρόταση: <strong>${esc(data.proposed_when || '')}</strong></p>
-      <button type="button" class="ok" id="accept">Αποδοχή νέας ώρας</button>
-      <button type="button" class="alt" id="decline">Αδυναμία αποδοχής</button>
+      <div class="choice">
+        <button type="button" class="alt" id="decline">Αδυναμία αποδοχής</button>
+        <button type="button" class="ok" id="accept">Αποδοχή νέας ώρας</button>
+      </div>
       <h2 id="dayHead">Δείτε τις διαθέσιμες ώρες για ${esc(day)}</h2>
       ${slots.length ? '' : '<p>Δεν υπάρχουν άλλες διαθέσιμες ώρες για αυτή τη μέρα.</p>'}
       <div class="slots" id="slots">${buttons}</div>

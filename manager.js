@@ -4922,8 +4922,8 @@ function renderBulkActions(ids) {
   const removable = selected.filter((item) => canDeleteAppointment(item));
   const buttons = [];
   if (currentListKind === 'pending' || currentListKind === 'all') {
+    if (rejectable.length) buttons.push(`<button type="button" class="btn btn-danger" onclick="bulkSetStatus('REJECTED')">Απόρριψη (${rejectable.length})</button>`);
     if (pending.length) buttons.push(`<button type="button" class="btn" onclick="bulkSetStatus('BOOKED')">Έγκριση (${pending.length})</button>`);
-    if (rejectable.length) buttons.push(`<button type="button" class="btn btn-outline" onclick="bulkSetStatus('REJECTED')">Απόρριψη (${rejectable.length})</button>`);
   }
   if ((currentListKind === 'booked' || currentListKind === 'all' || currentListKind === 'history') && cancellable.length) {
     buttons.push(`<button type="button" class="btn btn-warning" onclick="bulkCancelSelected()">Ακύρωση (${cancellable.length})</button>`);
