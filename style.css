@@ -137,14 +137,11 @@ html[data-mode="home"] .page-bg::before {
 }
 .home-mark {
   display: block;
-  height: 76px;
+  height: 120px;
   width: auto;
-  max-width: min(19rem, 58vw);
+  max-width: 100%;
   object-fit: contain;
   object-position: left center;
-  filter:
-    drop-shadow(0 1px 0 rgba(15, 23, 42, 0.85))
-    drop-shadow(0 2px 4px rgba(15, 23, 42, 0.45));
 }
 .home-nav-actions {
   display: flex;
@@ -1364,6 +1361,44 @@ select:disabled, .time-dropdown-btn:disabled {
   background: color-mix(in srgb, var(--brand-color) 16%, var(--field-bg));
   color: var(--brand-color);
 }
+.time-item.is-taken {
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--text-muted) 16%, var(--field-bg));
+  opacity: 0.72;
+  text-decoration: line-through;
+  cursor: pointer;
+}
+.time-item.is-taken:hover {
+  opacity: 0.9;
+  background: color-mix(in srgb, var(--text-muted) 24%, var(--field-bg));
+}
+.taken-actions {
+  display: flex;
+  gap: 0.55rem;
+}
+.taken-actions button {
+  flex: 1;
+  min-height: 2.75rem;
+  border-radius: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+#takenYes {
+  border: 0;
+  background: var(--brand-color);
+  color: #fff;
+}
+#takenNo {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-color);
+}
+#takenAsk {
+  margin: 0 0 1.1rem;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--text-color);
+}
 
 /* [SECTION: CSS-SUBMIT] */
 #submitBtn, .shot-submit {
@@ -1735,7 +1770,9 @@ body.shop-info-open { overflow: hidden; }
   }
   .booking-card:hover { box-shadow: none; }
   .home { padding-inline: 1rem; padding-block: 1.1rem 2.4rem; }
-  .home-mark { height: 64px; max-width: 54vw; }
+  .home-nav { flex-wrap: wrap; row-gap: 0.65rem; }
+  .home-mark { height: 104px; max-width: 100%; }
+  .home-nav-actions { margin-left: auto; }
   .home-nav { margin-bottom: 1.85rem; }
   .home-hero h1 { font-size: clamp(1.65rem, 7.2vw, 2rem); }
   .home-hero-lead,

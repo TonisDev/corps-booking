@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261130b">
+    <link rel="stylesheet" href="style.css?v=20261130c">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -383,6 +383,16 @@
             <button type="button" class="pay-cancel" id="payCancel">Πίσω</button>
         </div>
     </div>
+    <div id="takenModal" class="success-modal hidden">
+        <div class="success-card" role="dialog" aria-modal="true" aria-labelledby="takenTitle">
+            <h2 id="takenTitle">Δεσμευμένη ώρα</h2>
+            <p id="takenAsk">Η ώρα είναι δεσμευμένη. Θα θέλατε να ενημερωθείτε σε περίπτωση ακύρωσης;</p>
+            <div class="taken-actions">
+                <button type="button" id="takenYes">Ναι</button>
+                <button type="button" id="takenNo">Άκυρο</button>
+            </div>
+        </div>
+    </div>
     <div id="successModal" class="success-modal hidden">
         <div class="success-card" role="dialog" aria-modal="true" aria-labelledby="successTitle">
             <h2 id="successTitle">Επιτυχία</h2>
@@ -400,6 +410,6 @@
             <button type="button" class="shop-info-close">Κλείσιμο</button>
         </div>
     </div>
-    <script src="booking.js?v=20261130a"></script>
+    <script src="booking.js?v=20261130c"></script>
 </body>
 </html>

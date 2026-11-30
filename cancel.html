@@ -8,11 +8,17 @@
   <meta name="robots" content="noindex">
   <style>
     body { margin: 0; background: #f8fafc; color: #0f172a; font-family: Arial, Helvetica, sans-serif; }
-    main { max-width: 420px; margin: 48px auto; padding: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; }
+    main { max-width: 440px; margin: 48px auto; padding: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; }
     h1 { font-size: 20px; margin: 0 0 12px; }
+    h2 { font-size: 16px; margin: 18px 0 8px; }
     p { line-height: 1.5; }
-    button { background: #b45309; color: #fff; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 16px; cursor: pointer; width: 100%; }
+    button, a.btn { display: block; box-sizing: border-box; width: 100%; text-align: center; background: #b45309; color: #fff; border: 0; border-radius: 10px; padding: 12px 16px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; margin-top: 8px; }
+    button.ok { background: #0f766e; }
+    button.alt, a.alt { background: #334155; }
     button:disabled { opacity: .6; cursor: wait; }
+    .slots { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .slots button { width: auto; min-width: 4.6rem; background: #e2e8f0; color: #0f172a; margin: 0; }
+    .slots button.on { background: #0f766e; color: #fff; }
     .muted { color: #64748b; font-size: 14px; }
     .err { color: #b91c1c; }
   </style>
@@ -31,13 +37,18 @@
     return;
   }
   const endpoint = `${API}/api/${encodeURIComponent(b)}/cancel/${encodeURIComponent(t)}?json=1`;
+  let chosen = '';
 
   async function load() {
     try {
       const res = await fetch(endpoint, { headers: { Accept: 'application/json' }, cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
+      if (data.proposal_pending) {
+        renderProposal(data);
+        return;
+      }
       if (!res.ok || !data.ok) {
-        root.innerHTML = `<h1>Ακύρωση</h1><p class="err">${esc(data.error || 'Ο σύνδεσμος δεν ισχύει.')}</p>`;
+        root.innerHTML = `<h1>Ακύρωση</h1><p class="err">${esc(data.message || 'Ο σύνδεσμος δεν ισχύει.')}</p>`;
         return;
       }
       const policy = (data.policy || []).map((line) => `<p>${esc(line)}</p>`).join('');
@@ -54,6 +65,80 @@
     }
   }
 
+  function renderProposal(data) {
+    const day = data.original_day || 'αρχική ημέρα';
+    const slots = Array.isArray(data.slots) ? data.slots : [];
+    const buttons = slots.map((slot) => `<button type="button" data-time="${esc(slot)}">${esc(slot)}</button>`).join('');
+    const propose = data.propose_token && /^[a-f0-9]{32}$/.test(data.propose_token)
+      ? `${API}/api/${encodeURIComponent(b)}/propose/${encodeURIComponent(data.propose_token)}?json=1`
+      : '';
+    root.innerHTML = `
+      <h1>Νέα ώρα</h1>
+      <p>Ο διαχειριστής των κρατήσεων σας πρότεινε νέα ώρα.</p>
+      <p>Τώρα: <strong>${esc(data.current_when || '')}</strong></p>
+      <p>Νέα πρόταση: <strong>${esc(data.proposed_when || '')}</strong></p>
+      <button type="button" class="ok" id="accept">Αποδοχή νέας ώρας</button>
+      <button type="button" class="alt" id="decline">Αδυναμία αποδοχής</button>
+      <h2 id="dayHead">Δείτε τις διαθέσιμες ώρες για ${esc(day)}</h2>
+      ${slots.length ? '' : '<p>Δεν υπάρχουν άλλες διαθέσιμες ώρες για αυτή τη μέρα.</p>'}
+      <div class="slots" id="slots">${buttons}</div>
+      <button type="button" id="send" ${slots.length ? '' : 'disabled'}>Αποστολή νέου αιτήματος</button>
+      ${data.booking_url ? `<a class="btn alt" href="${esc(data.booking_url)}">Κράτηση εκ νέου</a>` : ''}
+      ${data.phone ? `<p class="muted">Τηλέφωνο: ${esc(data.phone)}</p>` : ''}
+    `;
+    root.querySelectorAll('#slots button').forEach((button) => {
+      button.onclick = () => {
+        chosen = button.getAttribute('data-time') || '';
+        root.querySelectorAll('#slots button').forEach((item) => item.classList.toggle('on', item === button));
+      };
+    });
+    document.getElementById('decline').onclick = () => {
+      document.getElementById('dayHead').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.getElementById('accept').onclick = () => postPropose(propose, {});
+    document.getElementById('send').onclick = () => {
+      if (!chosen) {
+        if (!document.getElementById('need')) {
+          const note = document.createElement('p');
+          note.id = 'need';
+          note.className = 'err';
+          note.textContent = 'Διάλεξε πρώτα μια ώρα.';
+          document.getElementById('send').before(note);
+        }
+        return;
+      }
+      postPropose(propose, { action: 'decline', time: chosen });
+    };
+  }
+
+  async function postPropose(url, body) {
+    if (!url) {
+      root.innerHTML = '<h1>Νέα ώρα</h1><p class="err">Η πρόταση δεν είναι πια διαθέσιμη.</p>';
+      return;
+    }
+    const buttons = root.querySelectorAll('button');
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        root.innerHTML = `<h1>Νέα ώρα</h1><p class="err">${esc(data.message || 'Η ενέργεια απέτυχε.')}</p>`;
+        return;
+      }
+      if (body.action === 'decline') {
+        root.innerHTML = `<h1>Νέο αίτημα</h1><p>Το νέο αίτημα στάλθηκε για τις <strong>${esc(data.when)}</strong>. Θα ενημερωθείτε για την έγκριση.</p>`;
+        return;
+      }
+      root.innerHTML = `<h1>Η ώρα ενημερώθηκε</h1><p>Το ραντεβού σου μεταφέρθηκε στις <strong>${esc(data.when)}</strong>.</p>`;
+    } catch (err) {
+      root.innerHTML = '<h1>Νέα ώρα</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
+    }
+  }
+
   async function confirmCancel() {
     const btn = document.getElementById('go');
     if (btn) btn.disabled = true;
@@ -64,8 +149,12 @@
         body: '{}'
       });
       const data = await res.json().catch(() => ({}));
+      if (data.proposal_pending) {
+        renderProposal(data);
+        return;
+      }
       if (!res.ok || !data.ok) {
-        root.innerHTML = `<h1>Ακύρωση</h1><p class="err">${esc(data.error || 'Η ακύρωση απέτυχε.')}</p>`;
+        root.innerHTML = `<h1>Ακύρωση</h1><p class="err">${esc(data.message || 'Η ακύρωση απέτυχε.')}</p>`;
         return;
       }
       root.innerHTML = `<h1>Η κράτηση ακυρώθηκε</h1><p>${data.freed ? 'Η κράτηση ακυρώθηκε και η κάρτα ελευθερώθηκε.' : 'Η κράτηση ακυρώθηκε.'}</p>`;
