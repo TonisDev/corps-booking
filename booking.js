@@ -4,6 +4,18 @@
         const urlParams = new URLSearchParams(window.location.search);
         const business_code = urlParams.get('business_code');
 
+        if (!business_code && urlParams.get('embed') !== '1') {
+            fetch(`${API_BASE_URL}/api/landing/visit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    path: location.pathname || '/',
+                    referrer: document.referrer || ''
+                }),
+                keepalive: true
+            }).catch(() => {});
+        }
+
         function parseOptionalPrice(raw) {
             if (raw === null || raw === undefined || raw === '') return null;
             const n = Number(raw);
