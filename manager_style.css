@@ -241,6 +241,7 @@ button, input, select, textarea { font-family: inherit; }
 .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
 .card { background: var(--card-bg); border-radius: 0.75rem; padding: 1.5rem; box-shadow: 0 2px 10px rgba(0,0,0,0.03); margin-bottom: 1.5rem; border: 1px solid var(--border-color); }
 .btn { padding: 0.6rem 1rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; border: none; background: #4f46e5; color: white; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; }
 .btn:hover { background: #4338ca; }
 .btn-danger { background: #ef4444; color: white; }
 .btn-danger:hover { background: #dc2626; }
@@ -1175,6 +1176,23 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   padding: 0 0.15rem;
   background-image: none;
 }
+.field-optional { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; }
+.book-save-actions { flex-direction: column; align-items: flex-end; gap: 0.35rem; }
+.book-bucket-btn {
+  margin-right: 1.4rem;
+  border: 1px solid color-mix(in srgb, #4f46e5 48%, var(--field-border));
+  background: color-mix(in srgb, #4f46e5 10%, transparent);
+  color: #4f46e5;
+  border-radius: 999px;
+  padding: 0.28rem 0.72rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.book-bucket-btn:hover { background: color-mix(in srgb, #4f46e5 18%, transparent); }
+[data-theme="dark"] .book-bucket-btn { color: #c7d2fe; }
 .book-time-picker { display: block; }
 .book-clock {
   display: grid;
@@ -1660,9 +1678,17 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   }
   #bookingModal .modal-form-actions {
     flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
     margin-top: 0;
     padding-top: 0.75rem;
     background: var(--card-bg);
+  }
+  #bookingModal .book-bucket-btn {
+    align-self: flex-start;
+    width: auto;
+    min-height: 0;
+    margin-right: 0;
   }
   #bookingModal .book-clock { max-width: none; }
   .settings-save-bar { flex-direction: column-reverse; }

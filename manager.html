@@ -144,7 +144,6 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn btn-outline header-desk-only" onclick="openBookingToBucket()" title="Προσθήκη χωρίς μέρα — μπαίνει στο bucket"><i data-lucide="inbox" size="16"></i> <span class="btn-label">Στο bucket</span></button>
         <button class="btn header-desk-only" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
         <button class="btn header-desk-only" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
@@ -200,9 +199,9 @@
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
         </button>
-        <button type="button" class="stat-card clickable" onclick="openAppointmentList('unscheduled')" title="Ραντεβού που δεν έχουν μπει ακόμα σε μέρα">
+        <button type="button" class="stat-card clickable" onclick="openAppointmentList('unscheduled')" title="Πελάτες που θέλουν ραντεβού και δεν έχει κλειδώσει ακόμα η ώρα">
           <div>
-            <div class="stat-label">Χωρίς μέρα</div>
+            <div class="stat-label">Bucket List</div>
             <div class="stat-value" id="statUnscheduled" style="color: #0ea5e9;">0</div>
           </div>
           <div style="color: #0ea5e9;"><i data-lucide="inbox" size="24"></i></div>
@@ -287,7 +286,6 @@
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
         <button type="button" class="mobile-more-action" id="mobileSupportBtn" onclick="closeMobileMore(); openSupportModal()"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="mobileSupportDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openPublicPage()"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
-        <button type="button" class="mobile-more-action" data-feature="bucket" onclick="closeMobileMore(); openBookingToBucket()"><i data-lucide="inbox" size="18"></i><span>Στο bucket</span></button>
         <button type="button" class="btn btn-outline mobile-more-close" onclick="closeMobileMore()">Κλείσιμο</button>
       </div>
     </div>
@@ -571,12 +569,11 @@
 
           <div class="settings-panel" id="settingsPanel-features">
             <h3 class="settings-panel-title">Λειτουργίες</h3>
-            <label class="remember-me with-tip">
+            <label class="remember-me">
               <input type="checkbox" id="featBucket" checked>
-              Bucket «Χωρίς μέρα»
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Γρήγορη καταχώρηση από τηλέφωνο χωρίς ημερομηνία. Ισχύει μετά την αποθήκευση.</span>
+              Bucket List
             </label>
+            <p class="settings-hint" style="margin:0.35rem 0 0;">Γρήγορη καταχώρηση χωρίς ημερομηνία, ώστε να μην ξεχάσεις κάποιον πελάτη που θέλει ραντεβού και ακόμα δεν έχετε βρει την κατάλληλη ώρα.</p>
             <label class="remember-me with-tip" style="margin-top:0.65rem;">
               <input type="checkbox" id="featWaitlist" checked>
               Λίστα αναμονής
@@ -743,18 +740,10 @@
           <div id="bookDurationPicker" class="book-time-picker"></div>
           <input type="hidden" id="bookDuration" value="60">
         </div>
-        <label class="remember-me" id="bookUnscheduledLabel" style="margin:0 0 0.75rem;">
-          <input type="checkbox" id="bookUnscheduled" onchange="syncBookUnscheduledFields()">
-          Στο bucket
-        </label>
-        <div id="bookBucketDayChoice" class="span-choices" hidden>
-          <button type="button" class="btn btn-outline span-btn is-on" data-bucket-day="0" onclick="setBucketDayMode(false)">Χωρίς μέρα</button>
-          <button type="button" class="btn btn-outline span-btn" data-bucket-day="1" onclick="setBucketDayMode(true)">Με μέρα</button>
-        </div>
         <div class="form-grid" id="bookWhenFields">
           <div class="form-group">
-            <label>Ημερομηνία</label>
-            <input class="field" type="date" id="bookDate" required>
+            <label>Ημερομηνία <span class="field-optional">προαιρετική</span></label>
+            <input class="field" type="date" id="bookDate">
             <p class="book-past-warn" id="bookDateWarn" role="status" hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3.2 1.8 21h20.4L12 3.2zm0 6.2c.4 0 .7.3.7.7v4.6c0 .4-.3.7-.7.7s-.7-.3-.7-.7V10.1c0-.4.3-.7.7-.7zm0 8.1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8z"/></svg>
               <span>Αυτή η μέρα έχει περάσει.</span>
@@ -767,15 +756,16 @@
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3.2 1.8 21h20.4L12 3.2zm0 6.2c.4 0 .7.3.7.7v4.6c0 .4-.3.7-.7.7s-.7-.3-.7-.7V10.1c0-.4.3-.7.7-.7zm0 8.1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8z"/></svg>
               <span>Αυτή η ώρα έχει περάσει.</span>
             </p>
-            <input type="hidden" id="bookHour" value="" required>
-            <input type="hidden" id="bookMinute" value="" required>
+            <input type="hidden" id="bookHour" value="">
+            <input type="hidden" id="bookMinute" value="">
             <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Εκτός ωραρίου</button>
             <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;">Διαθέσιμες οι ώρες λειτουργίας του καταστήματος.</p>
           </div>
         </div>
         </div>
-        <div class="modal-form-actions">
-          <button type="submit" class="btn">Αποθήκευση</button>
+        <div class="modal-form-actions book-save-actions">
+          <button type="button" class="book-bucket-btn" id="bookBucketBtn" onclick="saveBookingToBucket()">Bucket List +</button>
+          <button type="submit" class="btn" id="bookSaveBtn" disabled>Αποθήκευση</button>
         </div>
       </form>
     </div>
@@ -797,48 +787,23 @@
         <div class="form-grid" id="blockTimeGrid">
           <div class="form-group" id="blockStartFields">
             <label>Από</label>
-            <div class="time-picker-wrapper">
-              <select id="blockStartHour" required>
-                <option value="" disabled selected>Ώρα</option>
-                <option value="08">08</option><option value="09">09</option><option value="10">10</option>
-                <option value="11">11</option><option value="12">12</option><option value="13">13</option>
-                <option value="14">14</option><option value="15">15</option><option value="16">16</option>
-                <option value="17">17</option><option value="18">18</option><option value="19">19</option>
-                <option value="20">20</option><option value="21">21</option>
-              </select>
-              <span>:</span>
-              <select id="blockStartMin" required>
-                <option value="00" selected>00</option>
-                <option value="15">15</option>
-                <option value="30">30</option>
-                <option value="45">45</option>
-              </select>
-            </div>
+            <div id="blockStartPicker" class="book-time-picker"></div>
+            <input type="hidden" id="blockStartHour" value="">
+            <input type="hidden" id="blockStartMin" value="">
           </div>
           <div class="form-group" id="blockEndFields">
             <label>Έως</label>
             <select id="blockEndAt" class="field" hidden></select>
-            <div id="blockEndClocks" class="time-picker-wrapper">
-              <select id="blockEndHour" required>
-                <option value="" disabled selected>Ώρα</option>
-                <option value="08">08</option><option value="09">09</option><option value="10">10</option>
-                <option value="11">11</option><option value="12">12</option><option value="13">13</option>
-                <option value="14">14</option><option value="15">15</option><option value="16">16</option>
-                <option value="17">17</option><option value="18">18</option><option value="19">19</option>
-                <option value="20">20</option><option value="21">21</option>
-                <option value="22">22</option>
-              </select>
-              <span>:</span>
-              <select id="blockEndMin" required>
-                <option value="00" selected>00</option>
-                <option value="15">15</option>
-                <option value="30">30</option>
-                <option value="45">45</option>
-              </select>
+            <div id="blockEndClocks">
+              <div id="blockEndPicker" class="book-time-picker"></div>
+              <input type="hidden" id="blockEndHour" value="">
+              <input type="hidden" id="blockEndMin" value="">
             </div>
             <div id="blockSpanChoices" class="span-choices" hidden></div>
           </div>
         </div>
+        <button type="button" class="book-outside-toggle" id="blockOutsideToggle">Εκτός ωραρίου</button>
+        <p class="muted" id="blockTimeHint" style="margin:0.35rem 0 0;"></p>
         <div class="form-group">
           <label>Αιτιολογία</label>
           <input class="field" type="text" id="blockReason" placeholder="π.χ. Διάλειμμα">
@@ -859,7 +824,7 @@
           <p id="listSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
         </div>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()"><i data-lucide="inbox" size="16"></i> Προσθήκη στο bucket</button>
+          <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">Bucket List +</button>
           <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('listModal')">Κλείσιμο</button>
         </div>
       </div>
@@ -952,28 +917,12 @@
           <input class="field" type="date" id="rescheduleDate">
         </div>
         <div class="form-group">
-          <label>Νέα ώρα (24ωρη)</label>
-          <div class="time-picker-wrapper">
-            <select id="rescheduleHour">
-              <option value="" disabled selected>Ώρα</option>
-              <option value="00">00</option><option value="01">01</option><option value="02">02</option>
-              <option value="03">03</option><option value="04">04</option><option value="05">05</option>
-              <option value="06">06</option><option value="07">07</option>
-              <option value="08">08</option><option value="09">09</option><option value="10">10</option>
-              <option value="11">11</option><option value="12">12</option><option value="13">13</option>
-              <option value="14">14</option><option value="15">15</option><option value="16">16</option>
-              <option value="17">17</option><option value="18">18</option><option value="19">19</option>
-              <option value="20">20</option><option value="21">21</option><option value="22">22</option>
-              <option value="23">23</option>
-            </select>
-            <span>:</span>
-            <select id="rescheduleMinute">
-              <option value="00" selected>00</option>
-              <option value="15">15</option>
-              <option value="30">30</option>
-              <option value="45">45</option>
-            </select>
-          </div>
+          <label>Νέα ώρα</label>
+          <div id="rescheduleTimePicker" class="book-time-picker"></div>
+          <input type="hidden" id="rescheduleHour" value="">
+          <input type="hidden" id="rescheduleMinute" value="">
+          <button type="button" class="book-outside-toggle" id="rescheduleOutsideToggle">Εκτός ωραρίου</button>
+          <p class="muted" id="rescheduleTimeHint" style="margin:0.35rem 0 0;"></p>
         </div>
         <label class="remember-me" style="grid-column:1/-1;margin:0;">
           <input type="checkbox" id="rescheduleImmediate" onchange="syncRescheduleProposeCopy()">
