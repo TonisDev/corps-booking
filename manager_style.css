@@ -422,6 +422,18 @@ button, input, select, textarea { font-family: inherit; }
 }
 .apt-badges { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; max-width: 9rem; }
 .apt-row:hover { border-color: #4f46e5; }
+.question-card.is-focus { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+.question-email {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4f46e5;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .apt-row-meta { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.2rem; overflow-wrap: anywhere; }
 .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 0.15rem 0.55rem; font-size: 0.7rem; font-weight: 700; }
 .badge-past { background: #e2e8f0; color: #334155; }
@@ -1501,6 +1513,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .mobile-more-action:active { background: var(--bg-color); }
   .mobile-more-action svg { flex: none; width: 1.15rem; height: 1.15rem; }
   .mobile-more-action .side-unread-dot { top: 0.85rem; right: 0.75rem; }
+  .mobile-more-action.has-unread { background: #fffbeb; color: #9a3412; }
   .mobile-more-close { width: 100%; justify-content: center; min-height: 44px; margin-top: 0.35rem; }
   .home-guide-steps { grid-template-columns: 1fr; }
   .settings-shell {

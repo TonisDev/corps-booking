@@ -280,7 +280,7 @@
       <div class="mobile-more-sheet" role="dialog" aria-label="Άλλες ενέργειες">
         <div class="mobile-more-grab" aria-hidden="true"></div>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
-        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span></button>
+        <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
@@ -978,7 +978,7 @@
         <h3 style="margin:0;">Μηνύματα πελατών</h3>
         <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('questionsModal')">Κλείσιμο</button>
       </div>
-      <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Η απάντηση φεύγει με email στον πελάτη.</p>
+      <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Πάτα το email του πελάτη για να του στείλεις μήνυμα, και ξανά όποτε θέλεις.</p>
       <div id="questionsList" class="apt-list"></div>
     </div>
   </div>
@@ -1093,7 +1093,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261201a"></script>
+<script src="manager.js?v=20261201c"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

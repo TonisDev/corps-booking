@@ -442,14 +442,11 @@ function updateSupportUnreadBadge(count) {
       ? `Υποστήριξη · ${n} νέ${n === 1 ? 'α απάντηση' : 'ες απαντήσεις'}`
       : 'Chat με τον δημιουργό του QuickBook';
   }
-  const moreDot = document.getElementById('mobileMoreDot');
-  const moreBtn = document.getElementById('mobileMoreBtn');
   const supportDot = document.getElementById('mobileSupportDot');
   const supportBtn = document.getElementById('mobileSupportBtn');
-  if (moreDot) moreDot.hidden = n <= 0;
   if (supportDot) supportDot.hidden = n <= 0;
-  if (moreBtn) moreBtn.classList.toggle('has-unread', n > 0);
   if (supportBtn) supportBtn.classList.toggle('has-unread', n > 0);
+  syncMobileMoreMarks();
   const banner = document.getElementById('supportUnreadBanner');
   const bannerText = document.getElementById('supportUnreadBannerText');
   const noticeVisible = !!(currentTenantData && currentTenantData.admin_notice && currentTenantData.admin_notice.body);
@@ -3084,19 +3081,33 @@ async function refreshQuestionBadge() {
     const data = await res.json().catch(() => ({}));
     const rows = Array.isArray(data.questions) ? data.questions : [];
     window.__qbQuestions = rows;
-    const open = rows.filter((row) => !row.replied_at).length;
     const dot = document.getElementById('questionUnreadDot');
+    const open = rows.filter((row) => !row.replied_at).length;
     if (dot) dot.hidden = open < 1;
-    const more = document.getElementById('mobileMoreDot');
-    if (more && open > 0) more.hidden = false;
+    syncMobileMoreMarks();
     if (document.getElementById('questionsModal')?.style.display === 'flex') renderQuestions();
   } catch (err) {}
 }
 
-function openQuestionsModal() {
+function syncMobileMoreMarks() {
+  const questions = (window.__qbQuestions || []).filter((row) => !row.replied_at).length;
+  const support = Number(currentTenantData && currentTenantData.support_unread) || 0;
+  const qDot = document.getElementById('mobileQuestionDot');
+  const qBtn = document.getElementById('mobileQuestionsBtn');
+  if (qDot) qDot.hidden = questions < 1;
+  if (qBtn) qBtn.classList.toggle('has-unread', questions > 0);
+  const moreDot = document.getElementById('mobileMoreDot');
+  const moreBtn = document.getElementById('mobileMoreBtn');
+  const any = questions > 0 || support > 0;
+  if (moreDot) moreDot.hidden = !any;
+  if (moreBtn) moreBtn.classList.toggle('has-unread', any);
+}
+
+function openQuestionsModal(focusId) {
+  window.__qbQuestionFocus = /^q_[0-9]+$/.test(String(focusId || '')) ? String(focusId) : '';
   openModal('questionsModal');
   const list = document.getElementById('questionsList');
-  if (list) list.innerHTML = '<p class="muted">Φόρτωση…</p>';
+  if (list && !(window.__qbQuestions || []).length) list.innerHTML = '<p class="muted">Φόρτωση…</p>';
   refreshQuestionBadge();
 }
 
@@ -3108,24 +3119,72 @@ function renderQuestions() {
     list.innerHTML = '<p class="muted">Δεν έχει έρθει μήνυμα από τη φόρμα.</p>';
     return;
   }
+  const focus = window.__qbQuestionFocus || '';
   list.innerHTML = rows.map((row) => {
     const when = row.created_at ? new Date(row.created_at).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const id = escapeHtml(row.id);
+    const email = escapeHtml(row.customer_email || '');
     const replied = row.replied_at
-      ? `<p class="muted" style="margin:0.45rem 0 0;">Απάντηση: ${escapeHtml(row.reply_body || '')}</p>`
-      : `<div class="support-reply" style="margin-top:0.55rem;">
-          <textarea class="field" rows="2" maxlength="4000" data-reply-for="${escapeHtml(row.id)}" placeholder="Απάντηση στον πελάτη"></textarea>
-          <button type="button" class="btn" data-send-question="${escapeHtml(row.id)}">Αποστολή</button>
-        </div>`;
-    return `<article class="apt-row" style="display:block;">
-      <div style="font-weight:700;">${escapeHtml(row.customer_email || '')}${row.customer_phone ? ' · ' + escapeHtml(row.customer_phone) : ''}</div>
+      ? `<p class="muted" style="margin:0.45rem 0 0;">Τελευταίο email: ${escapeHtml(row.reply_body || '')}</p>`
+      : '';
+    const mailOpen = focus === row.id ? '' : 'hidden';
+    return `<article class="apt-row question-card${focus === row.id ? ' is-focus' : ''}" data-question-id="${id}" style="display:block;">
+      <div style="font-weight:700;">
+        <button type="button" class="question-email" data-open-mail="${id}">${email || 'Χωρίς email'}</button>${row.customer_phone ? ' · ' + escapeHtml(row.customer_phone) : ''}
+      </div>
       <div class="apt-row-meta">${escapeHtml(when)} · #${escapeHtml(row.code || '')}</div>
       <p style="margin:0.45rem 0 0; white-space:pre-wrap;">${escapeHtml(row.body || '')}</p>
       ${replied}
+      <div class="support-reply" data-mail-box="${id}" ${mailOpen} style="margin-top:0.55rem;">
+        <p class="muted" style="margin:0 0 0.35rem;">Στείλε email σε αυτόν τον πελάτη.</p>
+        <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Το μήνυμα">${escapeHtml(row.reply_body || '')}</textarea>
+        <button type="button" class="btn" data-send-mail="${id}" style="margin-top:0.4rem;">Αποστολή</button>
+      </div>
     </article>`;
   }).join('');
-  list.querySelectorAll('[data-send-question]').forEach((btn) => {
-    btn.addEventListener('click', () => sendQuestionReply(btn.getAttribute('data-send-question'), btn));
+  list.querySelectorAll('[data-open-mail]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-open-mail');
+      const box = list.querySelector(`[data-mail-box="${id}"]`);
+      if (!box) return;
+      box.hidden = false;
+      box.querySelector('textarea')?.focus();
+    });
   });
+  list.querySelectorAll('[data-send-mail]').forEach((btn) => {
+    btn.addEventListener('click', () => sendCustomerMail(btn.getAttribute('data-send-mail'), btn));
+  });
+  if (focus) {
+    const card = list.querySelector(`[data-question-id="${focus}"]`);
+    if (card) {
+      card.scrollIntoView({ block: 'center' });
+      window.__qbQuestionFocus = '';
+    }
+  }
+}
+
+async function sendCustomerMail(id, btn) {
+  const box = document.querySelector(`[data-mail-for="${id}"]`);
+  const body = (box && box.value || '').trim();
+  if (!body) {
+    showToast('Γράψε το email.', true);
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/questions/mail`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, body })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Το email δεν στάλθηκε.');
+    showToast('Το email στάλθηκε στον πελάτη.');
+    await refreshQuestionBadge();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Το email δεν στάλθηκε.', true);
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function sendQuestionReply(id, btn) {
@@ -5280,7 +5339,10 @@ function navFromParts(parts) {
   const kind = parts[0];
   if (kind === 'list' && LIST_KINDS.includes(parts[1])) return { t: 'list', list: parts[1] };
   if (kind === 'pay') return { t: 'pay' };
-  if (kind === 'questions') return { t: 'questions' };
+  if (kind === 'questions') {
+    const id = /^q_[0-9]+$/.test(parts[1] || '') ? parts[1] : '';
+    return { t: 'questions', id };
+  }
   if (kind === 'note' && /^note_[A-Za-z0-9]+$/.test(parts[1] || '')) return { t: 'note', id: parts[1] };
   if (kind === 'apt' && /^apt_[A-Za-z0-9]+$/.test(parts[1] || '')) {
     const list = LIST_KINDS.includes(parts[2]) ? parts[2] : 'pending';
@@ -5316,7 +5378,7 @@ async function applyPendingNav() {
     return;
   }
   if (nav.t === 'questions') {
-    openQuestionsModal();
+    openQuestionsModal(nav.id);
     return;
   }
   if (nav.t === 'note') {
