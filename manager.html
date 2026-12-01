@@ -343,12 +343,19 @@
               <label>Διεύθυνση</label>
               <input class="field" type="text" id="setAddress">
             </div>
-            <label class="remember-me with-tip" style="margin-top:0.35rem;">
-              <input type="checkbox" id="setApproveBeforeBook" checked>
-              Έγκριση πριν κλειδώσει το ραντεβού
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Ο πελάτης στέλνει την ώρα που θέλει και την εγκρίνεις εσύ. Αν το κλείσεις, η κράτηση μπαίνει αμέσως.</span>
-            </label>
+            <p class="settings-hint" style="margin-top:0.85rem;">Πώς κλείνουν οι πελάτες</p>
+            <div class="choice-stack">
+              <label class="choice-card">
+                <input type="radio" name="intakeMode" id="intakeModeRequest" value="request" checked>
+                <span>Τα αιτήματα πρέπει να εγκριθούν από εσένα.</span>
+                <small>Ο πελάτης στέλνει μέρα και ώρα. Η θέση κλειδώνει μόνο αφού την εγκρίνεις.</small>
+              </label>
+              <label class="choice-card">
+                <input type="radio" name="intakeMode" id="intakeModeSlots" value="slots">
+                <span>Οι πελάτες μπορούν να κλείσουν κατευθείαν τις ώρες τους, χωρίς έγκριση από εσένα.</span>
+                <small>Η ώρα κλειδώνει αμέσως, σύμφωνα με το ωράριο και τις διαθέσιμες ώρες.</small>
+              </label>
+            </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-email">
@@ -378,47 +385,55 @@
               <button type="button" class="btn btn-outline" id="connectStripeBtn" onclick="startStripeConnect()" style="margin-top:0.45rem;">Σύνδεση Stripe (Connect)</button>
             </div>
             <div class="help-box">
-              <h3>2. Τι ζητάς από τον πελάτη</h3>
-              <label class="remember-me">
-                <input type="checkbox" id="setPayOnline" checked>
-                Πληρωμή online (ολόκληρο ποσό)
+              <h3>Επιλογές πελάτη</h3>
+              <p class="settings-hint">Τι μπορεί να διαλέξει ο πελάτης πριν βάλει την κάρτα του. Μπορούν να είναι και οι δύο ανοιχτές.</p>
+              <label class="remember-me" style="margin-top:0.65rem;">
+                <input type="checkbox" id="setPayOnline" checked onchange="syncPaymentHints()">
+                Πληρωμή online
               </label>
-              <label class="remember-me with-tip" style="margin-top:0.45rem;">
-                <input type="checkbox" id="setPayShop" checked>
-                Πληρωμή στο κατάστημα (εγγύηση)
-                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>Μηδενική χρέωση σήμερα. Χρέωση μόνο με «Δεν προσήλθε» ή ακύρωση τελευταίας στιγμής. Το υπόλοιπο πληρώνεται στο μαγαζί.</span>
+              <p class="settings-hint">Χρεώνεται τώρα ολόκληρο το ποσό της υπηρεσίας.</p>
+              <label class="remember-me" style="margin-top:0.65rem;">
+                <input type="checkbox" id="setPayShop" checked onchange="syncPaymentHints()">
+                Πληρωμή στο κατάστημα
               </label>
-              <fieldset class="deposit-fieldset">
-                <legend>Ποσό εγγύησης</legend>
-                <label class="remember-me"><input type="radio" name="depositMode" id="depositModePercent" value="percent" checked onchange="syncDepositModeUi()"> Ποσοστό της τιμής υπηρεσίας</label>
-                <label class="remember-me" style="margin-top:0.35rem;"><input type="radio" name="depositMode" id="depositModeFixed" value="fixed" onchange="syncDepositModeUi()"> Σταθερό ποσό (€)</label>
-                <div id="depositPercentWrap" style="margin-top:0.55rem;">
-                  <label for="setDepositPercent">Ποσοστό (%)</label>
-                  <input class="field" type="number" id="setDepositPercent" min="1" max="100" value="50" style="max-width:7rem;">
-                </div>
-                <div id="depositFixedWrap" style="margin-top:0.55rem; display:none;">
-                  <label for="setDepositFixed">Ποσό (€)</label>
-                  <input class="field" type="number" id="setDepositFixed" min="0.5" step="0.5" value="1" style="max-width:7rem;">
-                  <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
-                    <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                    <span class="info-tip-pop" hidden>Ελάχιστο 0,50€. Αν η υπηρεσία είναι φθηνότερη, δεσμεύεται όλο το ποσό.</span>
-                  </span>
-                </div>
-              </fieldset>
+              <p class="settings-hint">Αν ο πελάτης έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο μαγαζί. Η κάρτα κρατάει μόνο την εγγύηση και δεν αφαιρείται από την τιμή.</p>
             </div>
-            <div class="help-box">
-              <h3>3. Κανόνες ακύρωσης / δέσμευσης</h3>
-              <label class="with-tip" for="setCancelHours" style="display:inline-flex;">Ακύρωση online, ώρες πριν
+            <div class="help-box" id="holdRulesBox">
+              <h3 class="with-tip" style="display:flex; align-items:center; gap:0.35rem;">Δέσμευση χρημάτων
                 <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>0 = μέχρι την ώρα του ραντεβού. Μέσα στο όριο η εγγύηση επιστρέφεται.</span>
-              </label>
-              <input class="field" type="number" id="setCancelHours" min="0" max="168" value="24" style="max-width:7rem;">
-              <label class="with-tip" for="setHoldDays" style="display:inline-flex; margin-top:0.85rem;">Δέσμευση χρημάτων, ημέρες πριν
+                <span class="info-tip-pop" hidden>Για λόγους ασφαλείας και φερεγγυότητας. Αν κάποιος κλείσει ραντεβού και δεν εμφανιστεί χωρίς ενημέρωση, το ποσό που δεσμεύτηκε δεν επιστρέφεται. Αν έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο κατάστημα.</span>
+              </h3>
+              <label class="with-tip" for="setCancelHours" style="display:inline-flex; margin-top:0.35rem;">Επιτρέπεται ακύρωση online, ώρες πριν
                 <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>Πότε μπαίνει προσωρινή δέσμευση στην κάρτα. 0 = αμέσως. Μέχρι τότε μόνο αποθηκεύεται η κάρτα. Αν περάσει η μέρα και δεν πατήσεις «Δεν προσήλθε», η δέσμευση ελευθερώνεται μόνη της.</span>
+                <span class="info-tip-pop" id="cancelHoursTip" hidden>Ο πελάτης ακυρώνει online μέχρι αυτό το όριο. Η εγγύηση δεν επιστρέφεται αν ακυρώσει πιο αργά. Στην πληρωμή online, το ίδιο όριο ισχύει για την επιστροφή του ποσού.</span>
               </label>
-              <input class="field" type="number" id="setHoldDays" min="0" max="14" value="2" style="max-width:7rem;">
+              <input class="field" type="number" id="setCancelHours" min="0" max="168" value="24" style="max-width:7rem;" oninput="syncPaymentHints()">
+              <p id="holdRulesOff" class="settings-hint" hidden>Η δέσμευση ισχύει όταν είναι ανοιχτή η πληρωμή στο κατάστημα.</p>
+              <div id="holdRulesOn">
+                <fieldset class="deposit-fieldset">
+                  <legend>Ποσό εγγύησης</legend>
+                  <label class="remember-me"><input type="radio" name="depositMode" id="depositModePercent" value="percent" checked onchange="syncDepositModeUi()"> Ποσοστό της τιμής υπηρεσίας</label>
+                  <label class="remember-me" style="margin-top:0.35rem;"><input type="radio" name="depositMode" id="depositModeFixed" value="fixed" onchange="syncDepositModeUi()"> Σταθερό ποσό (€)</label>
+                  <div id="depositPercentWrap" style="margin-top:0.55rem;">
+                    <label for="setDepositPercent">Ποσοστό (%)</label>
+                    <input class="field" type="number" id="setDepositPercent" min="1" max="100" value="50" style="max-width:7rem;">
+                  </div>
+                  <div id="depositFixedWrap" style="margin-top:0.55rem; display:none;">
+                    <label for="setDepositFixed">Ποσό (€)</label>
+                    <input class="field" type="number" id="setDepositFixed" min="0.5" step="0.5" value="1" style="max-width:7rem;">
+                    <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
+                      <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                      <span class="info-tip-pop" hidden>Ελάχιστο 0,50€. Αν η υπηρεσία είναι φθηνότερη, δεσμεύεται όλο το ποσό.</span>
+                    </span>
+                  </div>
+                </fieldset>
+                <label class="with-tip" for="setHoldDays" style="display:inline-flex; margin-top:0.85rem;">Δέσμευση χρημάτων, ημέρες πριν
+                  <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                  <span class="info-tip-pop" id="holdDaysTip" hidden>Τα χρήματα της εγγύησης δεσμεύονται κοντά στο ραντεβού, ώστε να μην μένουν δεμένα στην κάρτα και να μην δημιουργούν πρόβλημα κινητικότητας στον πελάτη. Τυπικά 1 ή 2 ημέρες πριν, ή όσες βάλεις εδώ. Μέχρι τότε αποθηκεύεται μόνο η κάρτα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο.</span>
+                </label>
+                <input class="field" type="number" id="setHoldDays" min="0" max="14" value="2" style="max-width:7rem;" oninput="syncPaymentHints()">
+                <p class="settings-hint" style="margin-top:0.55rem;">0 ημέρες = η δέσμευση γίνεται αμέσως. Αν περάσει η μέρα και δεν πατήσεις «Δεν προσήλθε», η δέσμευση ελευθερώνεται μόνη της.</p>
+              </div>
             </div>
           </div>
 
@@ -1078,7 +1093,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261130g"></script>
+<script src="manager.js?v=20261201a"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

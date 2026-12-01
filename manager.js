@@ -1,3 +1,19 @@
+/**
+ * Ευρετήριο manager.js
+ * Οι γραμμές είναι ο χάρτης αυτού του αρχείου. Αλλάζουν αν μπει κώδικας από πάνω.
+ *
+ *    17  JS-SETUP
+ *   313  JS-AUTH
+ *  1956  JS-CALENDAR
+ *  2322  JS-LISTS
+ *  2753  JS-ACTIONS
+ *  4010  JS-SETTINGS
+ *  4663  JS-OVERLAY
+ *  5040  JS-BULK
+ *  5178  JS-CLIENT
+ *  5339  JS-TOAST
+ *  5470  JS-NOTES
+ */
 // [SECTION: JS-SETUP]
 const WORKER_URL = "https://corporate-bookings.tonisdevv.workers.dev";
 
@@ -2460,7 +2476,8 @@ function statusBadge(item) {
   if (item.status === 'REJECTED') cls = 'badge-rejected';
   if (item.status === 'CANCELLED') cls = 'badge-cancelled';
   if (item.status === 'NO_SHOW') cls = 'badge-rejected';
-  const bits = [`<span class="badge ${cls}">${statusLabel(item.status)}</span>`];
+  const pendingReason = item.status === 'PENDING' && item.hold_status === 'failed' ? ' · αδυναμία εγγύησης' : '';
+  const bits = [`<span class="badge ${cls}">${statusLabel(item.status)}${pendingReason}</span>`];
   if (past) bits.push('<span class="badge badge-past">Παρελθόν</span>');
   if (item.proposed_date && item.propose_token) {
     bits.push(`<span class="badge badge-pending">Πρόταση ${escapeHtml(formatGreekDate(item.proposed_date))} ${escapeHtml((item.proposed_start_time || '').slice(0, 5))}</span>`);
@@ -2822,9 +2839,12 @@ function openAppointmentDetails(item, opts) {
   const waitlistNote = item.status === 'WAITLIST'
     ? '<p class="guide-note">Ουρά ακύρωσης — δεν κλείνει ώρα. Επικοινώνησε και όρισε εσύ πότε βολεύει.</p>'
     : '';
-  const requestNote = item.status === 'PENDING' && currentTenantData && currentTenantData.intake_mode === 'request'
-    ? '<p class="guide-note">Προτιμώμενη ώρα. Επικοινώνησε με τον πελάτη πριν την έγκριση.</p>'
-    : '';
+  const holdFailed = (item.hold_status || '') === 'failed';
+  const requestNote = holdFailed
+    ? '<p class="guide-note guide-note-warn">Εκκρεμές λόγω αδυναμίας εγγύησης. Η κάρτα δεν δέχτηκε τη δέσμευση. Ενημερώθηκαν ο πελάτης και εσύ. Η έγκριση το κρατάει χωρίς εγγύηση.</p>'
+    : (item.status === 'PENDING' && currentTenantData && currentTenantData.intake_mode === 'request'
+      ? '<p class="guide-note">Προτιμώμενη ώρα. Επικοινώνησε με τον πελάτη πριν την έγκριση.</p>'
+      : '');
   const noEmail = !(item.customer_email || '').trim();
   const emailNote = noEmail
     ? '<p class="guide-note guide-note-warn">Χωρίς email: δεν στέλνονται σύνδεσμος ακύρωσης, πρόταση ώρας ή υπενθύμιση. Μόνο τηλέφωνο / άμεση εφαρμογή.</p>'
@@ -3002,7 +3022,7 @@ function holdLabel(status, item) {
     captured: 'Εγγύηση χρεωμένη',
     released: 'Εγγύηση αποδεσμευμένη',
     refunded: 'Επιστράφηκε',
-    failed: 'Η εγγύηση απέτυχε'
+    failed: 'Αδυναμία εγγύησης — η κάρτα δεν δέχτηκε τη δέσμευση'
   }[status] || '';
 }
 
@@ -4079,6 +4099,33 @@ function syncDepositModeUi() {
   const fixedWrap = document.getElementById('depositFixedWrap');
   if (pctWrap) pctWrap.style.display = fixed ? 'none' : 'block';
   if (fixedWrap) fixedWrap.style.display = fixed ? 'block' : 'none';
+  syncPaymentHints();
+}
+
+function syncPaymentHints() {
+  const shopOn = document.getElementById('setPayShop')?.checked !== false;
+  const rulesOn = document.getElementById('holdRulesOn');
+  const rulesOff = document.getElementById('holdRulesOff');
+  if (rulesOn) rulesOn.hidden = !shopOn;
+  if (rulesOff) rulesOff.hidden = shopOn;
+  const hoursRaw = Number(document.getElementById('setCancelHours')?.value);
+  const hours = Number.isFinite(hoursRaw) ? Math.min(168, Math.max(0, Math.floor(hoursRaw))) : 24;
+  const cancelTip = document.getElementById('cancelHoursTip');
+  if (cancelTip) {
+    const late = hours === 0
+      ? 'μετά την έναρξη'
+      : (hours === 1 ? 'λιγότερο από 1 ώρα πριν' : `λιγότερο από ${hours} ώρες πριν`);
+    cancelTip.textContent = `Ο πελάτης ακυρώνει online μέχρι αυτό το όριο. Η εγγύηση του ραντεβού δεν επιστρέφεται αν ακυρώσει ${late}. Στην πληρωμή online, το ίδιο όριο ισχύει για την επιστροφή του ποσού.`;
+  }
+  const daysRaw = Number(document.getElementById('setHoldDays')?.value);
+  const days = Number.isFinite(daysRaw) ? Math.min(14, Math.max(0, Math.floor(daysRaw))) : 2;
+  const holdTip = document.getElementById('holdDaysTip');
+  if (holdTip) {
+    const when = days === 0
+      ? 'αμέσως μετά την κράτηση'
+      : (days === 1 ? '1 ημέρα πριν' : `${days} ημέρες πριν`);
+    holdTip.textContent = `Τα χρήματα της εγγύησης δεσμεύονται ${when}, ώστε να μην μένουν δεμένα στην κάρτα και να μην δημιουργούν πρόβλημα κινητικότητας στον πελάτη. Τυπικά 1 ή 2 ημέρες πριν, ή όσες βάλεις εδώ. Μέχρι τότε αποθηκεύεται μόνο η κάρτα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο.`;
+  }
 }
 
 let settingsSnapshot = '';
@@ -4387,8 +4434,12 @@ function openSettingsModal() {
   renderConnectStatus();
   document.getElementById('setPhone').value = currentTenantData.phone || '';
   document.getElementById('setAddress').value = currentTenantData.address || '';
-  const approveBox = document.getElementById('setApproveBeforeBook');
-  if (approveBox) approveBox.checked = currentTenantData.intake_mode === 'request';
+  const requestMode = currentTenantData.intake_mode === 'request';
+  const intakeRequest = document.getElementById('intakeModeRequest');
+  const intakeSlots = document.getElementById('intakeModeSlots');
+  if (intakeRequest) intakeRequest.checked = requestMode;
+  if (intakeSlots) intakeSlots.checked = !requestMode;
+  syncPaymentHints();
   document.getElementById('setLogo').value = currentTenantData.logo_url || '';
   const savedLogoBg = logoBgColor(currentTenantData.logo_bg);
   const logoBgOn = document.getElementById('setLogoBgOn');
@@ -4961,7 +5012,7 @@ async function saveSettings(e) {
         deposit_fixed_euros: document.getElementById('setDepositFixed') ? Number(document.getElementById('setDepositFixed').value) : 1,
         cancel_hours: document.getElementById('setCancelHours') ? Number(document.getElementById('setCancelHours').value) : 24,
         hold_days_before: document.getElementById('setHoldDays') ? Number(document.getElementById('setHoldDays').value) : 2,
-        intake_mode: document.getElementById('setApproveBeforeBook') && document.getElementById('setApproveBeforeBook').checked ? 'request' : 'slots',
+        intake_mode: document.getElementById('intakeModeRequest')?.checked ? 'request' : 'slots',
         waitlist_enabled: !!(currentTenantData && currentTenantData.waitlist_enabled),
         daily_cap: currentTenantData && currentTenantData.daily_cap ? Number(currentTenantData.daily_cap) : 0,
         features: {

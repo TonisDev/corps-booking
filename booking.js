@@ -105,9 +105,9 @@
             document.getElementById('waitlistCopy').textContent =
                 'Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.';
             document.getElementById('waitlistAsk').textContent =
-                'Θέλεις να είσαι ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;';
+                'Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;';
             box.classList.remove('hidden');
-            slotHint.textContent = 'Δεν χρειάζεται να επιλέξεις ώρα. Πάτα το κουμπί από κάτω.';
+            slotHint.textContent = 'Δεν χρειάζεται να επιλέξετε ώρα. Πατήστε το κουμπί από κάτω.';
             slotHint.className = 'field-help field-help-wait';
             document.getElementById('submitBtnText').textContent = 'Ναι, ενημερώστε με';
         }
@@ -379,22 +379,41 @@
                 && (businessData.pay_online_enabled !== false || businessData.pay_shop_enabled !== false));
         }
 
+        function cancelHoursOfShop() {
+            const hoursRaw = Number(businessData && businessData.cancel_hours);
+            return Number.isFinite(hoursRaw) ? Math.min(168, Math.max(0, Math.floor(hoursRaw))) : 24;
+        }
+
+        function cancelUntilPhrase(hours) {
+            if (hours === 0) return 'μέχρι την έναρξη';
+            if (hours === 1) return 'έως 1 ώρα πριν';
+            return `έως ${hours} ώρες πριν`;
+        }
+
+        function lateCancelPhrase(hours) {
+            if (hours === 0) return 'μετά την έναρξη';
+            if (hours === 1) return 'λιγότερο από 1 ώρα πριν';
+            return `λιγότερο από ${hours} ώρες πριν`;
+        }
+
         function renderBookingPolicyNote() {
             const el = document.getElementById('bookingPolicyNote');
             if (!el || !businessData) return;
-            const hoursRaw = Number(businessData.cancel_hours);
-            const hours = Number.isFinite(hoursRaw) ? Math.min(168, Math.max(0, Math.floor(hoursRaw))) : 24;
-            const until = hours === 0
-                ? 'μέχρι την έναρξη'
-                : hours === 1
-                    ? 'έως 1 ώρα πριν'
-                    : `έως ${hours} ώρες πριν`;
+            const hours = cancelHoursOfShop();
+            const until = cancelUntilPhrase(hours);
+            const late = lateCancelPhrase(hours);
             const holdOn = !!(businessData.client_hold_enabled && businessData.connect_ready
                 && businessData.pay_shop_enabled !== false);
+            const onlineOn = !!(businessData.client_hold_enabled && businessData.connect_ready
+                && businessData.pay_online_enabled !== false);
             el.hidden = false;
-            el.textContent = holdOn
-                ? `Ακύρωση online ${until} · αλλιώς ισχύει η εγγύηση κράτησης.`
-                : `Ακύρωση online ${until}. Για αλλαγή ώρας επικοινώνησε με το κατάστημα.`;
+            if (holdOn) {
+                el.textContent = `Επιτρέπεται ακύρωση online ${until}. Η εγγύηση δεν επιστρέφεται αν ακυρώσετε ${late} ή αν δεν εμφανιστείτε χωρίς ενημέρωση. Αν προσέλθετε κανονικά, η εγγύηση αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα.`;
+            } else if (onlineOn) {
+                el.textContent = `Επιτρέπεται ακύρωση online ${until}. Το ποσό δεν επιστρέφεται αν ακυρώσετε ${late}.`;
+            } else {
+                el.textContent = `Επιτρέπεται ακύρωση online ${until}. Για αλλαγή ώρας επικοινωνήστε με το κατάστημα.`;
+            }
         }
 
         function selectedServicePrice() {
@@ -434,9 +453,13 @@
             const shopBtn = document.getElementById('payOptShop');
             onlineBtn.hidden = !onlineOn;
             shopBtn.hidden = !shopOn;
+            const hours = cancelHoursOfShop();
+            const until = cancelUntilPhrase(hours);
+            const late = lateCancelPhrase(hours);
             document.getElementById('payOptOnlineTitle').textContent = `Πληρωμή online · ${euros}€`;
-            document.getElementById('payOptOnlineDesc').textContent = 'Χρεώνεται τώρα ολόκληρο το ποσό στην κάρτα σου.';
-            document.getElementById('payOptShopTitle').textContent = `Εγγύηση Κράτησης · ${hold}€`;
+            document.getElementById('payOptOnlineDesc').textContent =
+                `Χρεώνεται τώρα ολόκληρο το ποσό. Ακύρωση online ${until}: επιστροφή. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται.`;
+            document.getElementById('payOptShopTitle').textContent = `Πληρωμή στο κατάστημα · εγγύηση ${hold}€`;
             const how = mode === 'fixed'
                 ? `σταθερό ποσό ${hold}€`
                 : `${hold}€ (${pct}% της τιμής)`;
@@ -445,13 +468,19 @@
             const holdWhen = days === 0
                 ? 'αμέσως μετά την κράτηση'
                 : days === 1
-                    ? 'έως 1 ημέρα πριν το ραντεβού'
-                    : `έως ${days} ημέρες πριν το ραντεβού`;
+                    ? '1 ημέρα πριν το ραντεβού'
+                    : `${days} ημέρες πριν το ραντεβού`;
             const holdTiming = days === 0
                 ? `Η δέσμευση γίνεται ${holdWhen}.`
-                : `Η προσωρινή δέσμευση ποσού γίνεται ${holdWhen}· μέχρι τότε μόνο αποθηκεύεται η κάρτα.`;
+                : `Η δέσμευση γίνεται ${holdWhen}, ώστε τα χρήματα να μην μείνουν δεμένα στην κάρτα σας νωρίτερα. Μέχρι τότε αποθηκεύεται μόνο η κάρτα.`;
             document.getElementById('payOptShopDesc').textContent =
-                `Ως απαραίτητο μέτρο για τις online κρατήσεις, ζητάμε κάρτα εγγύησης. Μηδενική χρέωση σήμερα (${how})! ${holdTiming} Η κάρτα χρεώνεται μόνο σε ακύρωση τελευταίας στιγμής ή απουσία χωρίς προειδοποίηση. Το υπόλοιπο πληρώνεται στο κατάστημα.`;
+                `Δεν χρεώνεστε σήμερα (${how}). ${holdTiming} Αν προσέλθετε κανονικά, η εγγύηση αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Η εγγύηση δεν επιστρέφεται αν ακυρώσετε ${late} ή αν δεν εμφανιστείτε χωρίς ενημέρωση.`;
+            const policy = document.getElementById('payPolicy');
+            if (policy) {
+                policy.textContent = shopOn
+                    ? `Πριν βάλετε την κάρτα: η εγγύηση είναι για ασφάλεια και φερεγγυότητα. Αν προσέλθετε κανονικά, αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο. Το όριο ακύρωσης (${until}) το ορίζει το κατάστημα. Ισχύουν οι όροι χρήσης.`
+                    : `Πριν βάλετε την κάρτα: ακύρωση online ${until}. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται. Ισχύουν οι όροι χρήσης.`;
+            }
             document.getElementById('payModal').classList.remove('hidden');
         }
 
@@ -513,7 +542,7 @@
                     resetTimePickers();
                     hideWaitlistBox();
                     slotHint.textContent = isRequestMode()
-                        ? 'Διάλεξε μέρα και ώρα. Θα ενημερωθείς σύντομα για την έγκριση του ραντεβού σου.'
+                        ? 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.'
                         : 'Επιλέξτε ώρα και μετά 00 ή 30, μόνο από τις διαθέσιμες.';
                     slotHint.className = 'field-help';
                     document.getElementById('submitBtnText').textContent = isRequestMode() ? 'Αίτημα ραντεβού' : 'Υποβολή Αιτήματος Κράτησης';
@@ -556,7 +585,7 @@
                 const later = urlParams.get('rebook') === 'later';
                 const base = mode === 'online'
                     ? 'Η online πληρωμή καταχωρήθηκε.'
-                    : 'Εγγύηση Κράτησης καταχωρήθηκε. Μηδενική χρέωση σήμερα! Η κάρτα χρεώνεται μόνο σε ακύρωση τελευταίας στιγμής ή απουσία χωρίς προειδοποίηση.';
+                    : 'Η εγγύηση καταχωρήθηκε. Δεν υπάρχει χρέωση σήμερα. Αν προσέλθετε κανονικά, αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Δεν επιστρέφεται μόνο σε καθυστερημένη ακύρωση ή απουσία χωρίς ενημέρωση.';
                 const extra = later
                     ? (mode === 'online'
                         ? ' Η προηγούμενη πληρωμή επιστράφηκε.'
@@ -655,7 +684,7 @@
 
                 if (isRequestMode()) {
                     document.getElementById('timeLabel').textContent = 'Προτιμώμενη ώρα *';
-                    slotHint.textContent = 'Διάλεξε μέρα και ώρα. Θα ενημερωθείς σύντομα για την έγκριση του ραντεβού σου.';
+                    slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
                     document.getElementById('submitBtnText').textContent = 'Αίτημα ραντεβού';
                     if (!businessData.booking_subtitle) {
                         document.getElementById('businessSubtitle').textContent = 'Στείλτε αίτημα ραντεβού για μέρα και ώρα';
@@ -1058,7 +1087,7 @@ document.getElementById('askShopForm')?.addEventListener('submit', async (event)
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Το μήνυμα δεν στάλθηκε.');
         document.getElementById('askMessage').value = '';
-        if (note) note.textContent = 'Στάλθηκε. Η απάντηση θα έρθει στο email σου.';
+        if (note) note.textContent = 'Στάλθηκε. Η απάντηση θα έρθει στο email σας.';
         setTimeout(closeAskSheet, 1200);
     } catch (err) {
         if (note) note.textContent = err.message || 'Το μήνυμα δεν στάλθηκε.';

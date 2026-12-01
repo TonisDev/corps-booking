@@ -310,10 +310,10 @@
                         <option value="">--</option>
                     </select>
                 </div>
-                <p id="slotHint" class="field-help">Διάλεξε ώρα από τις διαθέσιμες.</p>
+                <p id="slotHint" class="field-help">Επιλέξτε ώρα από τις διαθέσιμες.</p>
                 <div id="waitlistBox" class="hidden">
                     <p id="waitlistCopy">Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.</p>
-                    <p id="waitlistAsk" class="waitlist-ask">Θέλεις να είσαι ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;</p>
+                    <p id="waitlistAsk" class="waitlist-ask">Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;</p>
                     <button type="button" id="waitlistBtn" class="hidden">Ναι, ενημερώστε με</button>
                 </div>
             </div>
@@ -348,9 +348,9 @@
                 <strong>Μήνυμα στο κατάστημα</strong>
                 <button type="button" id="askShopClose">Κλείσιμο</button>
             </div>
-            <p class="field-help">Γράψε την απορία σου. Η απάντηση έρχεται στο email.</p>
+            <p class="field-help">Γράψτε την απορία σας. Η απάντηση έρχεται στο email.</p>
             <label class="field-label" for="askMessage">Μήνυμα</label>
-            <textarea id="askMessage" required maxlength="1000" rows="4" placeholder="Η απορία σου"></textarea>
+            <textarea id="askMessage" required maxlength="1000" rows="4" placeholder="Η απορία σας"></textarea>
             <label class="field-label" for="askPhone">Τηλέφωνο</label>
             <input id="askPhone" type="tel" required maxlength="24" inputmode="tel" autocomplete="tel" placeholder="69XXXXXXXX">
             <label class="field-label" for="askEmail">Email</label>
@@ -368,7 +368,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <div id="payModal" class="success-modal hidden">
         <div class="pay-card" role="dialog" aria-modal="true" aria-labelledby="payTitle">
-            <h2 id="payTitle">Πώς θέλεις να πληρώσεις;</h2>
+            <h2 id="payTitle">Πώς θέλετε να πληρώσετε;</h2>
             <p id="paySubtitle" class="pay-subtitle"></p>
             <div class="pay-options" id="payOptions">
                 <button type="button" class="pay-option" id="payOptOnline" data-mode="online">
@@ -380,6 +380,7 @@
                     <span id="payOptShopDesc"></span>
                 </button>
             </div>
+            <p id="payPolicy" class="pay-policy"></p>
             <button type="button" class="pay-cancel" id="payCancel">Πίσω</button>
         </div>
     </div>
@@ -410,6 +411,6 @@
             <button type="button" class="shop-info-close">Κλείσιμο</button>
         </div>
     </div>
-    <script src="booking.js?v=20261130h"></script>
+    <script src="booking.js?v=20261201b"></script>
 </body>
 </html>

@@ -91,7 +91,7 @@
       if (go) go.onclick = confirmCancel;
       document.getElementById('send').onclick = sendTimeRequest;
     } catch (err) {
-      root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Αποτυχία φόρτωσης. Δοκίμασε ξανά.</p>';
+      root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Αποτυχία φόρτωσης. Δοκιμάστε ξανά.</p>';
     }
   }
 
@@ -136,7 +136,7 @@
           const note = document.createElement('p');
           note.id = 'need';
           note.className = 'err';
-          note.textContent = 'Διάλεξε πρώτα μια ώρα.';
+          note.textContent = 'Επιλέξτε πρώτα μια ώρα.';
           document.getElementById('send').before(note);
         }
         return;
@@ -167,9 +167,9 @@
         root.innerHTML = `<h1>Νέο αίτημα</h1><p>Το νέο αίτημα στάλθηκε για τις <strong>${esc(data.when)}</strong>. Θα ενημερωθείτε για την έγκριση.</p>`;
         return;
       }
-      root.innerHTML = `<h1>Η ώρα ενημερώθηκε</h1><p>Το ραντεβού σου μεταφέρθηκε στις <strong>${esc(data.when)}</strong>.</p>`;
+      root.innerHTML = `<h1>Η ώρα ενημερώθηκε</h1><p>Το ραντεβού σας μεταφέρθηκε στις <strong>${esc(data.when)}</strong>.</p>`;
     } catch (err) {
-      root.innerHTML = '<h1>Νέα ώρα</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
+      root.innerHTML = '<h1>Νέα ώρα</h1><p class="err">Αποτυχία. Δοκιμάστε ξανά.</p>';
     }
   }
 
@@ -190,7 +190,7 @@
       }
       root.innerHTML = `<h1>Νέο αίτημα</h1><p>${esc(data.message || ('Το αίτημα στάλθηκε για τις ' + (data.when || '') + '.'))}</p>`;
     } catch (err) {
-      root.innerHTML = '<h1>Νέο αίτημα</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
+      root.innerHTML = '<h1>Νέο αίτημα</h1><p class="err">Αποτυχία. Δοκιμάστε ξανά.</p>';
     }
   }
 
@@ -214,7 +214,7 @@
       }
       root.innerHTML = `<h1>Η κράτηση ακυρώθηκε</h1><p>${data.freed ? 'Η κράτηση ακυρώθηκε και η κάρτα ελευθερώθηκε.' : 'Η κράτηση ακυρώθηκε.'}</p>`;
     } catch (err) {
-      root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Αποτυχία. Δοκίμασε ξανά.</p>';
+      root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Αποτυχία. Δοκιμάστε ξανά.</p>';
     }
   }
 

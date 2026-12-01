@@ -769,6 +769,34 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   accent-color: var(--brand-color, #4f46e5);
   cursor: pointer;
 }
+.choice-stack { display: grid; gap: 0.55rem; margin-top: 0.45rem; }
+.choice-card {
+  display: grid;
+  grid-template-columns: 1.05rem 1fr;
+  gap: 0.15rem 0.65rem;
+  align-items: start;
+  margin: 0;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  background: var(--field-bg);
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--text-color);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.choice-card input { margin-top: 0.2rem; accent-color: var(--brand-color, #4f46e5); }
+.choice-card small {
+  grid-column: 2;
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.choice-card:has(input:checked) {
+  border-color: var(--brand-color, #4f46e5);
+}
 .form-group label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-color); letter-spacing: 0.01em; }
 .field { width: 100%; padding: 0.65rem; border: 1px solid var(--field-border); background: var(--field-bg); color: var(--text-color); border-radius: 0.5rem; box-sizing: border-box; font-size: 0.9rem; }
 .field-with-toggle { position: relative; }
