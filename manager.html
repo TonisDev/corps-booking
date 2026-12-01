@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261130g">
+    <link rel="stylesheet" href="manager_style.css?v=20261201f">
 </head>
 <body data-theme="light">
 
@@ -301,7 +301,9 @@
     <div class="modal-content settings-modal-content">
       <div class="settings-head">
         <h2 style="margin:0; display:flex; align-items:center; gap:0.45rem;"><i data-lucide="settings" size="22"></i> Ρυθμίσεις</h2>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('settingsModal')">Κλείσιμο</button>
+        <button type="button" class="settings-close" onclick="closeModal('settingsModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <form id="settingsForm" class="settings-shell" onsubmit="saveSettings(event)">
         <nav class="settings-nav" aria-label="Θέματα ρυθμίσεων">
@@ -439,29 +441,30 @@
 
           <div class="settings-panel" id="settingsPanel-hours">
             <h3 class="settings-panel-title">Ωράριο</h3>
-            <div class="form-group">
-              <label>Ημέρες Λειτουργίας</label>
-              <div class="checkbox-group" id="setWorkDays">
-                <label><input type="checkbox" id="selectAllDays" onchange="toggleNamedChecks('w_day', this.checked)"> Επιλογή όλων</label>
-                <label><input type="checkbox" name="w_day" value="1" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Δευτ</label>
-                <label><input type="checkbox" name="w_day" value="2" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Τρί</label>
-                <label><input type="checkbox" name="w_day" value="3" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Τετ</label>
-                <label><input type="checkbox" name="w_day" value="4" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Πέμ</label>
-                <label><input type="checkbox" name="w_day" value="5" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Παρ</label>
-                <label><input type="checkbox" name="w_day" value="6" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Σάβ</label>
-                <label><input type="checkbox" name="w_day" value="0" onchange="syncHoursEditors(); syncNamedChecks('w_day', 'selectAllDays')"> Κυρ</label>
+            <div class="hours-rule">
+              <div class="day-hours-title">Πρώτος κανόνας</div>
+              <div class="form-group">
+                <label>Μέρες</label>
+                <div class="checkbox-group" id="setWorkDays">
+                  <label><input type="checkbox" id="selectAllDays" onchange="toggleNamedChecks('w_day', this.checked)"> Επιλογή όλων</label>
+                  <label><input type="checkbox" name="w_day" value="1" onchange="onBaseDayChange(this)"> Δευτ</label>
+                  <label><input type="checkbox" name="w_day" value="2" onchange="onBaseDayChange(this)"> Τρί</label>
+                  <label><input type="checkbox" name="w_day" value="3" onchange="onBaseDayChange(this)"> Τετ</label>
+                  <label><input type="checkbox" name="w_day" value="4" onchange="onBaseDayChange(this)"> Πέμ</label>
+                  <label><input type="checkbox" name="w_day" value="5" onchange="onBaseDayChange(this)"> Παρ</label>
+                  <label><input type="checkbox" name="w_day" value="6" onchange="onBaseDayChange(this)"> Σάβ</label>
+                  <label><input type="checkbox" name="w_day" value="0" onchange="onBaseDayChange(this)"> Κυρ</label>
+                </div>
               </div>
-              <label style="margin-top: 0.85rem; display:flex; align-items:center; gap:0.45rem; font-weight:500; color: var(--text-color);">
-                <input type="checkbox" id="perDayHoursToggle" onchange="syncHoursEditors()">
-                Διαφορετικό ωράριο ανά ημέρα
-              </label>
+              <div class="form-group" id="sharedHoursEditor">
+                <label>Ωράριο</label>
+                <div id="setShiftsList"></div>
+                <button type="button" class="btn" onclick="addShiftRow('setShiftsList')" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Βάρδιας</button>
+              </div>
             </div>
-            <div class="form-group" id="sharedHoursEditor">
-              <label>Βάρδιες / Διαστήματα (ίδιο για όλες τις εργάσιμες)</label>
-              <div id="setShiftsList"></div>
-              <button type="button" class="btn" onclick="addShiftRow('setShiftsList')" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Βάρδιας</button>
-            </div>
-            <div class="form-group" style="display:none;" id="perDayHoursEditor"></div>
+            <div id="hoursExceptions"></div>
+            <button type="button" class="btn" id="addHoursExceptionBtn" onclick="addHoursException()" style="background:#059669; font-size: 0.8rem;">+ Εξαίρεση</button>
+            <p class="settings-hint">Η εξαίρεση παίρνει δικές της μέρες και άλλο ωράριο. Μπορείς να βάλεις μαζί την Τρίτη και την Πέμπτη. Οι υπόλοιπες μένουν στον πρώτο κανόνα. Για διαφορετικό πρόγραμμα κάθε μέρα, πρόσθεσε μία εξαίρεση τη φορά. Αν τσεκάρεις μια μέρα εδώ, φεύγει από τον άλλο κανόνα.</p>
             <div class="form-group" style="max-width: 280px;">
               <label class="with-tip">Κενό ανάμεσα στα ραντεβού (λεπτά)
                 <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
@@ -473,6 +476,13 @@
 
           <div class="settings-panel" id="settingsPanel-services">
             <h3 class="settings-panel-title">Υπηρεσίες & τιμές</h3>
+            <p class="settings-hint">Αν δεν θέλεις να αναγράφεται τιμή, βάλε 0 ή άφησε το πεδίο κενό.</p>
+            <div class="service-head" aria-hidden="true">
+              <span>Όνομα</span>
+              <span>Διάρκεια (λεπτά)</span>
+              <span>Τιμή (€)</span>
+              <span></span>
+            </div>
             <div id="setServicesList"></div>
             <button type="button" class="btn" onclick="addModalService()" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Υπηρεσίας</button>
           </div>
@@ -502,18 +512,24 @@
                   <div class="form-group">
                     <label for="setLogoFile">Λογότυπο</label>
                     <input class="field" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
-                    <input class="field appearance-input" type="url" id="setLogo" placeholder="https://…" style="margin-top:0.45rem;">
+                    <button type="button" class="logo-link-toggle" id="setLogoLinkToggle" onclick="toggleLogoLinkField()" aria-expanded="false">Πρόσθεσε σύνδεσμο</button>
+                    <input class="field" type="url" id="setLogoLink" placeholder="https://…" hidden autocomplete="off">
+                    <input type="hidden" id="setLogo">
                     <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
                       <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                      <span class="info-tip-pop" hidden>PNG, JPG ή WEBP έως 1,5 MB. Μπαίνει στο quickbook.gr. Ή βάλε έτοιμο σύνδεσμο https.</span>
+                      <span class="info-tip-pop" hidden>Ανέβασε PNG, JPG ή WEBP έως 1,5 MB, ή επικόλλησε έναν σύνδεσμο https.</span>
                     </span>
-                    <label class="remember-me with-tip" style="margin-top:0.65rem;">
-                      <input type="checkbox" id="setLogoBgOn" class="appearance-input">
-                      Φόντο λογότυπου
-                      <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                      <span class="info-tip-pop" hidden>Για διάφανα λογότυπα. Το χρώμα φαίνεται πίσω από την εικόνα, στη σελίδα του πελάτη και στα email.</span>
-                    </label>
-                    <input class="field appearance-input" type="color" id="setLogoBg" value="#ffffff" style="height:38px; padding:0.25rem; max-width:7rem; margin-top:0.4rem;">
+                    <div class="logo-bg-row">
+                      <label class="remember-me" for="setLogoBgOn">
+                        <input type="checkbox" id="setLogoBgOn" class="appearance-input">
+                        Φόντο λογότυπου
+                      </label>
+                      <input class="logo-bg-swatch appearance-input" type="color" id="setLogoBg" value="#ffffff" aria-label="Χρώμα φόντου λογότυπου">
+                      <span class="with-tip">
+                        <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                        <span class="info-tip-pop" hidden>Για διάφανα λογότυπα. Το χρώμα φαίνεται πίσω από την εικόνα, στη σελίδα του πελάτη και στα email.</span>
+                      </span>
+                    </div>
                   </div>
                   <div class="form-group"><label>Κύριο Χρώμα Φόρμας</label><input class="field appearance-input" type="color" id="setColor" style="height: 38px; padding: 0.25rem;"></div>
                 </div>
@@ -533,32 +549,44 @@
                   <label>Θέμα Σελίδας Πελάτη</label>
                   <div class="theme-picker" id="setClientTheme">
                     <label class="theme-option">
-                      <input type="radio" name="clientTheme" value="light" checked>
-                      <span class="theme-card">
-                        <span class="theme-preview theme-preview-light"><span class="theme-preview-card"></span></span>
-                        <span class="theme-label">Φωτεινό</span>
-                      </span>
+                      <input type="radio" name="clientTheme" value="blush" aria-label="Blush">
+                      <span class="theme-swatch theme-swatch-blush"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Blush</span>
                     </label>
                     <label class="theme-option">
-                      <input type="radio" name="clientTheme" value="dark">
-                      <span class="theme-card">
-                        <span class="theme-preview theme-preview-dark"><span class="theme-preview-card"></span></span>
-                        <span class="theme-label">Σκοτεινό</span>
-                      </span>
+                      <input type="radio" name="clientTheme" value="medical" aria-label="Medical">
+                      <span class="theme-swatch theme-swatch-medical"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Medical</span>
                     </label>
                     <label class="theme-option">
-                      <input type="radio" name="clientTheme" value="warm">
-                      <span class="theme-card">
-                        <span class="theme-preview theme-preview-warm"><span class="theme-preview-card"></span></span>
-                        <span class="theme-label">Warm / Spa</span>
-                      </span>
+                      <input type="radio" name="clientTheme" value="botanical" aria-label="Botanical">
+                      <span class="theme-swatch theme-swatch-botanical"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Botanical</span>
                     </label>
                     <label class="theme-option">
-                      <input type="radio" name="clientTheme" value="ocean">
-                      <span class="theme-card">
-                        <span class="theme-preview theme-preview-ocean"><span class="theme-preview-card"></span></span>
-                        <span class="theme-label">Ocean</span>
-                      </span>
+                      <input type="radio" name="clientTheme" value="terracotta" aria-label="Terracotta">
+                      <span class="theme-swatch theme-swatch-terracotta"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Terracotta</span>
+                    </label>
+                    <label class="theme-option">
+                      <input type="radio" name="clientTheme" value="lavender" aria-label="Lavender">
+                      <span class="theme-swatch theme-swatch-lavender"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Lavender</span>
+                    </label>
+                    <label class="theme-option">
+                      <input type="radio" name="clientTheme" value="noir" aria-label="Noir">
+                      <span class="theme-swatch theme-swatch-noir"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Noir</span>
+                    </label>
+                    <label class="theme-option">
+                      <input type="radio" name="clientTheme" value="midnight" aria-label="Midnight">
+                      <span class="theme-swatch theme-swatch-midnight"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Midnight</span>
+                    </label>
+                    <label class="theme-option">
+                      <input type="radio" name="clientTheme" value="ember" aria-label="Ember">
+                      <span class="theme-swatch theme-swatch-ember"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Ember</span>
                     </label>
                   </div>
                 </div>
@@ -611,37 +639,34 @@
               <input type="checkbox" id="pushShopEnabled" checked onchange="refreshPushUi()">
               Ανοιχτές για το κατάστημα
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Ξετσέκαρε και πάτα Αποθήκευση για να σταματήσουν σε όλες τις συσκευές. Το κουμπί από κάτω αφορά μόνο αυτό το κινητό ή browser.</span>
+              <span class="info-tip-pop" hidden>Ξετσέκαρε και πάτα Αποθήκευση για να σταματήσουν σε όλες τις συσκευές. Το κουμπί από κάτω αφορά μόνο αυτή τη συσκευή.</span>
             </label>
-            <p class="settings-hint" style="margin:0 0 0.45rem;">Ανοίγουν μόνες τους μόλις ο browser το επιτρέψει. Στο iPhone μόνο από την αρχική οθόνη.</p>
             <p id="pushStatus" class="settings-hint"></p>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.7rem;">
-              <button type="button" class="btn" id="pushEnableBtn" onclick="enableAdminPush()">Ενεργοποίηση</button>
-              <button type="button" class="btn btn-outline" id="pushDisableBtn" onclick="disableAdminPush()" hidden>Διακοπή σε αυτή τη συσκευή</button>
+              <button type="button" class="btn" id="pushToggleBtn" onclick="toggleAdminPush()" aria-pressed="false">Ενεργοποίηση</button>
             </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-telegram">
-            <h3 class="settings-panel-title with-tip">Telegram
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Άνοιξε το bot, πάτα Έναρξη, και βάλε εδώ το Chat ID. Κενό = χωρίς Telegram.</span>
-            </h3>
+            <h3 class="settings-panel-title">Telegram</h3>
+            <p class="settings-hint">Το bot του QuickBook σε ειδοποιεί για νέα αιτήματα και κρατήσεις και σου θυμίζει το πρόγραμμα της ημέρας. Στα μηνύματα υπάρχουν κουμπιά για γρήγορες ενέργειες, όπως έγκριση ή απόρριψη. Μπορείς να γράψεις και εντολή, για παράδειγμα νέο ραντεβού, κλείσιμο ώρας, ή <strong>bucket Γιώργος</strong> για να μπει το όνομα κατευθείαν στη Bucket List.</p>
             <p id="telegramBotLinkWrap" style="margin:0 0 0.7rem; display:none;">
               <a id="telegramBotLink" href="#" target="_blank" rel="noopener">Άνοιξε το bot στο Telegram</a>
             </p>
             <div class="form-group" style="margin:0; max-width: 280px;">
               <label>Chat ID</label>
               <input class="field" type="text" id="setTelegramChatId" inputmode="numeric" placeholder="123456789" autocomplete="off">
+              <p class="settings-hint">Άνοιξε το bot, πάτα Έναρξη και βάλε εδώ το Chat ID. Αν το αφήσεις κενό, το Telegram μένει κλειστό.</p>
             </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-calendar">
             <h3 class="settings-panel-title with-tip">Google Calendar
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Μπαίνουν μόνο τα εγκεκριμένα. Στο Android: Google Calendar → + → Από URL και επικόλλησε τον σύνδεσμο. Το Google τα φέρνει μέσα σε λίγες ώρες, όχι την ίδια στιγμή.</span>
+              <span class="info-tip-pop" hidden>Μόνο τα εγκεκριμένα, σε ξεχωριστό ημερολόγιο. Το Google τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες. Δεν γίνεται την ίδια στιγμή.</span>
             </h3>
             <p id="calendarMissing" style="display:none; margin:0 0 0.7rem; color:var(--text-muted); font-size:0.85rem;">Χρειάζεται ενημέρωση της βάσης για να βγει ο σύνδεσμος.</p>
-            <p class="settings-hint" style="margin:0 0 0.7rem;">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού. Το Google τα φέρνει μέσα σε λίγες ώρες, όχι μόλις πατήσεις το κουμπί. Στο κινητό, αν ανοίξει το ημερολόγιο χωρίς να ζητήσει προσθήκη, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
+            <p class="settings-hint">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού, σε ξεχωριστό ημερολόγιο με το όνομα του καταστήματος. Το Google δεν τα παίρνει μόλις πατήσεις το κουμπί. Τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες και καμιά φορά την επόμενη μέρα. Στο iPhone, αν ανοίξει το ημερολόγιο χωρίς να το προσθέσει, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
             <input class="field readonly-url" id="calendarUrl" readonly>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.7rem 0 0;">
               <button type="button" class="btn" onclick="connectGoogleCalendar()">Σύνδεση με Google</button>
@@ -1093,7 +1118,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261201c"></script>
+<script src="manager.js?v=20261201f"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261130c">
+    <link rel="stylesheet" href="style.css?v=20261201e">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -31,6 +31,7 @@
             --field-bg: #f1f5f9;
             --field-border: #e2e8f0;
             --brand-color: #4f46e5;
+            --on-brand: #ffffff;
             --card-shadow: 0 0 0 1px rgba(79, 70, 229, 0.08), 0 0 72px rgba(79, 70, 229, 0.18), 0 24px 48px rgba(15, 23, 42, 0.08);
             --glow: rgba(79, 70, 229, 0.28);
         }
@@ -45,6 +46,7 @@
             --field-bg: #0f172a;
             --field-border: #334155;
             --brand-color: #818cf8;
+            --on-brand: #ffffff;
             --card-shadow: 0 0 0 1px rgba(129, 140, 248, 0.18), 0 0 88px rgba(129, 140, 248, 0.22), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(129, 140, 248, 0.32);
         }
@@ -59,6 +61,7 @@
             --field-bg: #f3ebe2;
             --field-border: #ead9c6;
             --brand-color: #c2410c;
+            --on-brand: #ffffff;
             --card-shadow: 0 0 0 1px rgba(194, 65, 12, 0.1), 0 0 72px rgba(194, 65, 12, 0.16), 0 24px 48px rgba(124, 63, 22, 0.08);
             --card-radius: 1.45rem;
             --glow: rgba(194, 65, 12, 0.26);
@@ -74,8 +77,129 @@
             --field-bg: #e7f3f3;
             --field-border: #d5e8e7;
             --brand-color: #0f766e;
+            --on-brand: #ffffff;
             --card-shadow: 0 0 0 1px rgba(15, 118, 110, 0.1), 0 0 72px rgba(15, 118, 110, 0.16), 0 24px 48px rgba(15, 118, 110, 0.08);
             --glow: rgba(15, 118, 110, 0.26);
+        }
+        [data-theme="blush"] {
+            color-scheme: light;
+            --bg-color: #fce7f3;
+            --bg-accent: #fbcfe8;
+            --card-bg: #ffffff;
+            --text-color: #1f2937;
+            --text-muted: #9d6b7e;
+            --border-color: #f5d0e5;
+            --field-bg: #fdf2f8;
+            --field-border: #f5d0e5;
+            --brand-color: #db2777;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(219, 39, 119, 0.1), 0 0 72px rgba(219, 39, 119, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
+            --glow: rgba(219, 39, 119, 0.26);
+        }
+        [data-theme="medical"] {
+            color-scheme: light;
+            --bg-color: #e0f2fe;
+            --bg-accent: #bae6fd;
+            --card-bg: #ffffff;
+            --text-color: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #bae6fd;
+            --field-bg: #f0f9ff;
+            --field-border: #bae6fd;
+            --brand-color: #0284c7;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(2, 132, 199, 0.1), 0 0 72px rgba(2, 132, 199, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
+            --glow: rgba(2, 132, 199, 0.24);
+        }
+        [data-theme="botanical"] {
+            color-scheme: light;
+            --bg-color: #e4ede7;
+            --bg-accent: #d3e0d8;
+            --card-bg: #ffffff;
+            --text-color: #1c2b22;
+            --text-muted: #5f6f66;
+            --border-color: #d3e0d8;
+            --field-bg: #f2f5f3;
+            --field-border: #d3e0d8;
+            --brand-color: #2e5a44;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(46, 90, 68, 0.1), 0 0 72px rgba(46, 90, 68, 0.14), 0 24px 48px rgba(15, 23, 42, 0.06);
+            --glow: rgba(46, 90, 68, 0.22);
+        }
+        [data-theme="terracotta"] {
+            color-scheme: light;
+            --bg-color: #f3ebe2;
+            --bg-accent: #ead9c6;
+            --card-bg: #ffffff;
+            --text-color: #292524;
+            --text-muted: #8a6d57;
+            --border-color: #ead9c6;
+            --field-bg: #faf6f2;
+            --field-border: #ead9c6;
+            --brand-color: #c2410c;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(194, 65, 12, 0.1), 0 0 72px rgba(194, 65, 12, 0.16), 0 24px 48px rgba(124, 63, 22, 0.08);
+            --glow: rgba(194, 65, 12, 0.26);
+        }
+        [data-theme="lavender"] {
+            color-scheme: light;
+            --bg-color: #ede9fe;
+            --bg-accent: #ddd6fe;
+            --card-bg: #ffffff;
+            --text-color: #1e1b4b;
+            --text-muted: #6b6590;
+            --border-color: #ddd6fe;
+            --field-bg: #f5f3ff;
+            --field-border: #ddd6fe;
+            --brand-color: #7c3aed;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(124, 58, 237, 0.1), 0 0 72px rgba(124, 58, 237, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
+            --glow: rgba(124, 58, 237, 0.24);
+        }
+        [data-theme="noir"] {
+            color-scheme: dark;
+            --bg-color: #121212;
+            --bg-accent: #1e1e1e;
+            --card-bg: #1e1e1e;
+            --text-color: #f3f4f6;
+            --text-muted: #a1a1aa;
+            --border-color: #3f3f46;
+            --field-bg: #171717;
+            --field-border: #3f3f46;
+            --brand-color: #d4af37;
+            --on-brand: #111827;
+            --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(212, 175, 55, 0.16), 0 24px 48px rgba(0, 0, 0, 0.4);
+            --glow: rgba(212, 175, 55, 0.22);
+        }
+        [data-theme="midnight"] {
+            color-scheme: dark;
+            --bg-color: #0b1220;
+            --bg-accent: #162033;
+            --card-bg: #162033;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #2a3a52;
+            --field-bg: #0f172a;
+            --field-border: #334155;
+            --brand-color: #2563eb;
+            --on-brand: #ffffff;
+            --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(37, 99, 235, 0.2), 0 24px 48px rgba(0, 0, 0, 0.4);
+            --glow: rgba(37, 99, 235, 0.28);
+        }
+        [data-theme="ember"] {
+            color-scheme: dark;
+            --bg-color: #140e0c;
+            --bg-accent: #2c1b14;
+            --card-bg: #2c1b14;
+            --text-color: #fafafa;
+            --text-muted: #a8a29e;
+            --border-color: #3f2a22;
+            --field-bg: #1c1410;
+            --field-border: #3f2a22;
+            --brand-color: #f97316;
+            --on-brand: #111827;
+            --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(249, 115, 22, 0.18), 0 24px 48px rgba(0, 0, 0, 0.4);
+            --glow: rgba(249, 115, 22, 0.24);
         }
         body {
             background-color: var(--bg-color) !important;
@@ -411,6 +535,6 @@
             <button type="button" class="shop-info-close">Κλείσιμο</button>
         </div>
     </div>
-    <script src="booking.js?v=20261201b"></script>
+    <script src="booking.js?v=20261201e"></script>
 </body>
 </html>

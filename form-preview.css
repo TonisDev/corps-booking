@@ -8,6 +8,7 @@
     --field-bg: #f8fafc;
     --field-border: #e2e8f0;
     --brand-color: #6d5ef5;
+    --on-brand: #ffffff;
 }
 [data-theme="dark"] {
     color-scheme: dark;
@@ -39,6 +40,103 @@
     --field-bg: #e7f3f3;
     --field-border: #d5e8e7;
     --brand-color: #0f766e;
+    --on-brand: #ffffff;
+}
+[data-theme="blush"] {
+    color-scheme: light;
+    --bg-color: #fce7f3;
+    --card-bg: #ffffff;
+    --text-color: #1f2937;
+    --text-muted: #9d6b7e;
+    --border-color: #f5d0e5;
+    --field-bg: #fdf2f8;
+    --field-border: #f5d0e5;
+    --brand-color: #db2777;
+    --on-brand: #ffffff;
+}
+[data-theme="medical"] {
+    color-scheme: light;
+    --bg-color: #e0f2fe;
+    --card-bg: #ffffff;
+    --text-color: #0f172a;
+    --text-muted: #64748b;
+    --border-color: #bae6fd;
+    --field-bg: #f0f9ff;
+    --field-border: #bae6fd;
+    --brand-color: #0284c7;
+    --on-brand: #ffffff;
+}
+[data-theme="botanical"] {
+    color-scheme: light;
+    --bg-color: #e4ede7;
+    --card-bg: #ffffff;
+    --text-color: #1c2b22;
+    --text-muted: #5f6f66;
+    --border-color: #d3e0d8;
+    --field-bg: #f2f5f3;
+    --field-border: #d3e0d8;
+    --brand-color: #2e5a44;
+    --on-brand: #ffffff;
+}
+[data-theme="terracotta"] {
+    color-scheme: light;
+    --bg-color: #f3ebe2;
+    --card-bg: #ffffff;
+    --text-color: #292524;
+    --text-muted: #8a6d57;
+    --border-color: #ead9c6;
+    --field-bg: #faf6f2;
+    --field-border: #ead9c6;
+    --brand-color: #c2410c;
+    --on-brand: #ffffff;
+}
+[data-theme="lavender"] {
+    color-scheme: light;
+    --bg-color: #ede9fe;
+    --card-bg: #ffffff;
+    --text-color: #1e1b4b;
+    --text-muted: #6b6590;
+    --border-color: #ddd6fe;
+    --field-bg: #f5f3ff;
+    --field-border: #ddd6fe;
+    --brand-color: #7c3aed;
+    --on-brand: #ffffff;
+}
+[data-theme="noir"] {
+    color-scheme: dark;
+    --bg-color: #121212;
+    --card-bg: #1e1e1e;
+    --text-color: #f3f4f6;
+    --text-muted: #a1a1aa;
+    --border-color: #3f3f46;
+    --field-bg: #171717;
+    --field-border: #3f3f46;
+    --brand-color: #d4af37;
+    --on-brand: #111827;
+}
+[data-theme="midnight"] {
+    color-scheme: dark;
+    --bg-color: #0b1220;
+    --card-bg: #162033;
+    --text-color: #f8fafc;
+    --text-muted: #94a3b8;
+    --border-color: #2a3a52;
+    --field-bg: #0f172a;
+    --field-border: #334155;
+    --brand-color: #2563eb;
+    --on-brand: #ffffff;
+}
+[data-theme="ember"] {
+    color-scheme: dark;
+    --bg-color: #140e0c;
+    --card-bg: #2c1b14;
+    --text-color: #fafafa;
+    --text-muted: #a8a29e;
+    --border-color: #3f2a22;
+    --field-bg: #1c1410;
+    --field-border: #3f2a22;
+    --brand-color: #f97316;
+    --on-brand: #111827;
 }
 
 * { box-sizing: border-box; }
@@ -231,7 +329,7 @@ a { color: inherit; }
     padding: 0.45rem 0.95rem;
     border-radius: 999px;
     background: var(--brand-color);
-    color: #fff;
+    color: var(--on-brand, #fff);
 }
 #shopInfoBtn:hover, #submitBtn:hover, #waitlistBtn:hover, #successOk:hover, .shop-info-close:hover {
     transform: scale(1.02);
@@ -330,7 +428,7 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
     min-height: 3rem;
     border-radius: 0.85rem;
     background: var(--brand-color);
-    color: #fff;
+    color: var(--on-brand, #fff);
 }
 #submitBtn {
     display: inline-flex;
@@ -356,7 +454,7 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
     padding: 0.6rem 1rem;
     border-radius: 0.8rem;
     background: var(--brand-color);
-    color: #fff;
+    color: var(--on-brand, #fff);
     text-decoration: none;
     font-weight: 700;
 }
@@ -468,7 +566,7 @@ body.shop-info-open { overflow: hidden; }
 .flatpickr-months, .flatpickr-weekdays, .flatpickr-days { background: transparent !important; }
 .flatpickr-current-month, .flatpickr-weekday { color: var(--text-color) !important; }
 .flatpickr-day { color: var(--text-color) !important; border-radius: 0.5rem !important; }
-.flatpickr-day.selected { background: var(--brand-color) !important; border-color: var(--brand-color) !important; color: #fff !important; }
+.flatpickr-day.selected { background: var(--brand-color) !important; border-color: var(--brand-color) !important; color: var(--on-brand, #fff) !important; }
 .flatpickr-day:hover { background: color-mix(in srgb, var(--brand-color) 16%, transparent) !important; }
 
 @media (min-width: 960px) {

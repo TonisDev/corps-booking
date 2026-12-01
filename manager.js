@@ -50,6 +50,27 @@ function formatServiceLabel(service) {
 let currentBusinessCode = localStorage.getItem('biz_code') || sessionStorage.getItem('biz_code') || '';
 let currentSessionToken = localStorage.getItem('session_token') || sessionStorage.getItem('session_token') || '';
 let currentTenantData = null;
+const CLIENT_THEME_PRESETS = {
+  blush: '#db2777',
+  medical: '#0284c7',
+  botanical: '#2e5a44',
+  terracotta: '#c2410c',
+  lavender: '#7c3aed',
+  noir: '#d4af37',
+  midnight: '#2563eb',
+  ember: '#f97316'
+};
+
+function brandInk(hex) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff';
+  const channel = (i) => {
+    const value = parseInt(raw.slice(i, i + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  return (1.05 / (luminance + 0.05)) < 3 ? '#111827' : '#ffffff';
+}
 let calendar = null;
 let selectedEventId = null;
 let pendingSlot = null;
@@ -64,6 +85,7 @@ let lastUndo = null;
 let actionLock = false;
 let pendingCalendarRevert = null;
 let overlayStack = []; // ιστορικό Back: κάθε modal/drawer κάνει pushState
+let settingsDetailHistory = false;
 let silentPop = 0;     // close από κουμπί → history.back() χωρίς διπλό κλείσιμο
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -74,6 +96,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const file = input.files && input.files[0];
     input.value = '';
     if (file) uploadShopLogo(file);
+  });
+  document.getElementById('setLogoLink')?.addEventListener('input', () => {
+    syncLogoLinkField();
+    updateAppearancePreview();
   });
   document.querySelectorAll('.appearance-input, input[name="clientTheme"], #setName').forEach(control => {
     control.addEventListener('input', updateAppearancePreview);
@@ -152,6 +178,13 @@ window.addEventListener('popstate', () => {
     silentPop -= 1;
     return;
   }
+  const settings = document.getElementById('settingsModal');
+  const shell = document.querySelector('.settings-shell');
+  if (settingsDetailHistory && settings && settings.style.display === 'flex' && shell && shell.classList.contains('is-detail')) {
+    settingsDetailHistory = false;
+    backSettingsList(true);
+    return;
+  }
   const top = overlayStack.pop();
   if (top) hideOverlay(top.kind, top.id);
 });
@@ -217,7 +250,7 @@ function managerLoginUrl(code) {
 function googleCalendarSubscribeUrl(icsUrl) {
   const httpsUrl = String(icsUrl || '').trim().replace(/^webcal:/i, 'https:');
   if (!httpsUrl) return '';
-  return `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(httpsUrl)}`;
+  return `https://calendar.google.com/calendar/u/0/r?cid=${encodeURIComponent(httpsUrl.replace(/^https:/i, 'webcal:'))}`;
 }
 
 async function connectGoogleCalendar() {
@@ -233,7 +266,7 @@ async function connectGoogleCalendar() {
     await navigator.clipboard.writeText(url.replace(/^webcal:/i, 'https:'));
   } catch (err) {}
   window.open(open, '_blank', 'noopener');
-  showToast('Ο σύνδεσμος αντιγράφηκε. Το Google ζητά προσθήκη ημερολογίου. Τα ραντεβού έρχονται σε λίγες ώρες και μόνο όσα είναι εγκεκριμένα.');
+  showToast('Ο σύνδεσμος αντιγράφηκε. Στο Google πάτα προσθήκη. Τα εγκεκριμένα μπαίνουν σε ξεχωριστό ημερολόγιο, συχνά μετά από αρκετές ώρες.');
 }
 
 async function copyCalendarLink() {
@@ -756,15 +789,7 @@ async function loadDashboard(code) {
   if (!calendar) initCalendar();
   fetchAppointments().then(() => markDashFresh());
   startDashAutoRefresh();
-  warmManagerWorker().then(() => {
-    const shopOff = currentTenantData && currentTenantData.features && currentTenantData.features.push === false;
-    const canAsk = !shopOff && !pushOptedOut() && !iosNeedsHomeScreen()
-      && window.Notification && Notification.permission === 'default'
-      && !sessionStorage.getItem('qb_push_asked');
-    if (!canAsk) return ensureAdminPush();
-    sessionStorage.setItem('qb_push_asked', '1');
-    return primePushPermission().then(() => ensureAdminPush());
-  });
+  warmManagerWorker().then(() => ensureAdminPush());
   renderAdminQr();
   lucide.createIcons();
 }
@@ -775,7 +800,6 @@ let freshOpenIds = [];
 let appointmentsLoaded = false;
 let pendingNav = null;
 let dashNotedFresh = false;
-let pushAskArmed = false;
 const LIST_KINDS = ['all', 'pending', 'booked', 'history', 'unscheduled'];
 
 function markDashFresh() {
@@ -913,7 +937,10 @@ function syncExtraField() {
 
 function toggleNamedChecks(name, checked) {
   document.querySelectorAll(`input[name="${name}"]`).forEach((box) => { box.checked = checked; });
-  if (name === 'w_day') syncHoursEditors();
+  if (name === 'w_day' && checked) {
+    const box = document.getElementById('hoursExceptions');
+    if (box) box.innerHTML = '';
+  }
   syncNamedChecks(name, name === 'w_day' ? 'selectAllDays' : '');
 }
 
@@ -4068,6 +4095,8 @@ async function openBillingPortal() {
 
 // [SECTION: JS-SETTINGS]
 function showSettingsPanel(name, opts) {
+  const list = !!(opts && opts.list);
+  const fromPop = !!(opts && opts.fromPop);
   document.querySelectorAll('.settings-panel').forEach((el) => {
     el.classList.toggle('active', el.id === `settingsPanel-${name}`);
   });
@@ -4075,14 +4104,28 @@ function showSettingsPanel(name, opts) {
     btn.classList.toggle('active', btn.getAttribute('data-settings-panel') === name);
   });
   const shell = document.querySelector('.settings-shell');
-  if (shell) shell.classList.toggle('is-detail', !(opts && opts.list));
+  if (shell) shell.classList.toggle('is-detail', !list);
   const main = document.querySelector('.settings-main');
   if (main) main.scrollTop = 0;
+  if (managerIsPhone() && !list && !fromPop && !settingsDetailHistory) {
+    settingsDetailHistory = true;
+    history.pushState({ rhapsodusSettingsDetail: true }, '', location.href);
+  }
+  if (list) settingsDetailHistory = false;
 }
 
-function backSettingsList() {
+function backSettingsList(fromPop) {
   const shell = document.querySelector('.settings-shell');
   if (shell) shell.classList.remove('is-detail');
+  const main = document.querySelector('.settings-main');
+  if (main) main.scrollTop = 0;
+  if (!fromPop && settingsDetailHistory) {
+    settingsDetailHistory = false;
+    silentPop += 1;
+    history.back();
+    return;
+  }
+  settingsDetailHistory = false;
 }
 
 function toggleInfoTip(event, btn) {
@@ -4202,7 +4245,6 @@ function settingsFormState() {
       parts.push(`${el.name || el.id}:${el.value}`);
     }
   });
-  parts.push(`draft:${JSON.stringify(window._perDayHoursDraft || {})}`);
   return parts.join('\n');
 }
 
@@ -4233,22 +4275,21 @@ function iosNeedsHomeScreen() {
   return ios && !standalone;
 }
 
+let pushDeviceOn = false;
+
 async function refreshPushUi() {
   const status = document.getElementById('pushStatus');
-  const enable = document.getElementById('pushEnableBtn');
-  const disable = document.getElementById('pushDisableBtn');
-  if (!status || !enable) return;
+  const toggle = document.getElementById('pushToggleBtn');
+  if (!status || !toggle) return;
   const ready = !!(currentTenantData && currentTenantData.push_public_key);
   if (!ready) {
     status.textContent = 'Οι ειδοποιήσεις δεν είναι έτοιμες στον server ακόμα.';
-    enable.hidden = true;
-    if (disable) disable.hidden = true;
+    toggle.hidden = true;
     return;
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     status.textContent = 'Αυτός ο browser δεν δέχεται ειδοποιήσεις.';
-    enable.hidden = true;
-    if (disable) disable.hidden = true;
+    toggle.hidden = true;
     return;
   }
   let on = false;
@@ -4257,15 +4298,21 @@ async function refreshPushUi() {
     const sub = reg ? await reg.pushManager.getSubscription() : null;
     on = !!(sub && Notification.permission === 'granted');
   } catch (err) {}
-  enable.hidden = on;
-  if (disable) disable.hidden = !on;
+  pushDeviceOn = on;
+  toggle.hidden = false;
+  toggle.textContent = on ? 'Απενεργοποίηση' : 'Ενεργοποίηση';
+  toggle.classList.toggle('btn-outline', on);
+  toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
   const shopOn = !document.getElementById('pushShopEnabled') || document.getElementById('pushShopEnabled').checked;
   if (!shopOn) status.textContent = 'Κλειστές για το κατάστημα. Άνοιξέ τις και πάτα Αποθήκευση.';
   else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-    status.textContent = 'Ο browser τις έχει μπλοκάρει. Πάτα Ενεργοποίηση για τα βήματα.';
-  } else if (typeof Notification !== 'undefined' && Notification.permission === 'default' && !pushOptedOut()) {
-    status.textContent = 'Ανοίγουν μόνες τους με το επόμενο πάτημα.';
+    status.textContent = 'Ο browser τις έχει μπλοκάρει. Πάτα το κουμπί για τα βήματα.';
   } else status.textContent = on ? 'Ενεργές σε αυτή τη συσκευή.' : 'Κλειστές σε αυτή τη συσκευή.';
+}
+
+async function toggleAdminPush() {
+  if (pushDeviceOn) await disableAdminPush();
+  else await enableAdminPush();
 }
 
 function explainPushBlocked() {
@@ -4306,14 +4353,6 @@ function setPushOptOut(code, off) {
   else localStorage.removeItem(key);
 }
 
-function primePushPermission() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return Promise.resolve();
-  }
-  if (Notification.permission !== 'default') return Promise.resolve();
-  return requestNotificationPermission();
-}
-
 async function warmManagerWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
@@ -4321,28 +4360,12 @@ async function warmManagerWorker() {
   } catch (err) {}
 }
 
-function armPushAsk() {
-  if (pushAskArmed || pushOptedOut() || iosNeedsHomeScreen()) return;
-  if (!window.Notification || Notification.permission !== 'default') return;
-  if (currentTenantData && currentTenantData.features && currentTenantData.features.push === false) return;
-  pushAskArmed = true;
-  const once = () => {
-    document.removeEventListener('pointerdown', once, true);
-    subscribeAdminPush({ ask: true, toast: false }).catch(() => {});
-  };
-  document.addEventListener('pointerdown', once, true);
-}
-
 async function ensureAdminPush() {
   if (!currentBusinessCode || !currentTenantData) return;
   if (currentTenantData.features && currentTenantData.features.push === false) return;
   if (pushOptedOut() || iosNeedsHomeScreen()) return;
-  if (!window.Notification) return;
-  if (Notification.permission === 'granted') {
-    await subscribeAdminPush({ ask: false, toast: false });
-    return;
-  }
-  if (Notification.permission === 'default') armPushAsk();
+  if (!window.Notification || Notification.permission !== 'granted') return;
+  await subscribeAdminPush({ ask: false, toast: false });
 }
 
 async function subscribeAdminPush(options = {}) {
@@ -4446,6 +4469,7 @@ async function disableAdminPush() {
 
 function openSettingsModal() {
   if (!currentTenantData) return;
+  settingsDetailHistory = false;
   const search = document.getElementById('settingsSearch');
   if (search) search.value = '';
   filterSettingsNav();
@@ -4500,6 +4524,17 @@ function openSettingsModal() {
   if (intakeSlots) intakeSlots.checked = !requestMode;
   syncPaymentHints();
   document.getElementById('setLogo').value = currentTenantData.logo_url || '';
+  hostedLogoUrl = isHostedShopLogo(currentTenantData.logo_url) ? String(currentTenantData.logo_url) : '';
+  const logoLink = document.getElementById('setLogoLink');
+  const logoLinkToggle = document.getElementById('setLogoLinkToggle');
+  if (logoLink) {
+    logoLink.value = '';
+    logoLink.hidden = true;
+  }
+  if (logoLinkToggle) {
+    logoLinkToggle.textContent = 'Πρόσθεσε σύνδεσμο';
+    logoLinkToggle.setAttribute('aria-expanded', 'false');
+  }
   const savedLogoBg = logoBgColor(currentTenantData.logo_bg);
   const logoBgOn = document.getElementById('setLogoBgOn');
   const logoBg = document.getElementById('setLogoBg');
@@ -4510,9 +4545,9 @@ function openSettingsModal() {
   document.getElementById('setBookingSubtitle').value = currentTenantData.booking_subtitle || '';
   document.getElementById('setWelcomeText').value = currentTenantData.welcome_text || '';
   document.getElementById('setSuccessMessage').value = currentTenantData.success_message || '';
-  const savedTheme = ['light', 'dark', 'warm', 'ocean'].includes(currentTenantData.client_theme)
+  const savedTheme = Object.prototype.hasOwnProperty.call(CLIENT_THEME_PRESETS, currentTenantData.client_theme)
     ? currentTenantData.client_theme
-    : 'light';
+    : '';
   document.querySelectorAll('input[name="clientTheme"]').forEach(r => {
     r.checked = r.value === savedTheme;
   });
@@ -4553,29 +4588,22 @@ function openSettingsModal() {
   document.getElementById('newPassword2').value = '';
 
   const workDays = currentTenantData.work_days || [1, 2, 3, 4, 5];
+  const splitHours = splitShopHours(workDays, currentTenantData.working_hours);
   document.querySelectorAll('input[name="w_day"]').forEach(cb => {
-    cb.checked = workDays.includes(parseInt(cb.value));
+    cb.checked = splitHours.baseDays.includes(String(cb.value));
   });
   syncNamedChecks('w_day', 'selectAllDays');
-
-  const hours = currentTenantData.working_hours;
-  const perDay = hours && !Array.isArray(hours);
-  document.getElementById('perDayHoursToggle').checked = !!perDay;
-  fillShiftList('setShiftsList', perDay ? [{ start: '09:00', end: '21:00' }] : (hours || [{ start: '09:00', end: '21:00' }]));
-  window._perDayHoursDraft = perDay ? { ...hours } : {};
-  syncHoursEditors(true);
+  fillShiftList('setShiftsList', splitHours.baseShifts);
+  const exceptionBox = document.getElementById('hoursExceptions');
+  if (exceptionBox) exceptionBox.innerHTML = '';
+  splitHours.exceptions.forEach((exception) => addHoursException(exception.days, exception.shifts, true));
 
   const servicesList = document.getElementById('setServicesList');
   servicesList.innerHTML = '';
   (currentTenantData.services || []).forEach(s => {
     const row = document.createElement('div');
     row.className = 'service-row';
-    row.innerHTML = `
-      <input class="field" type="text" value="${s.name}" placeholder="Όνομα" style="flex:2">
-      <input class="field" type="number" value="${s.duration}" placeholder="Min" min="5" style="flex:1">
-      <input class="field" type="number" value="${optionalPriceInputValue(s.price)}" placeholder="Κενό = χωρίς τιμή" min="0" step="any" style="flex:1">
-      <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:0.5rem;"><i data-lucide="trash-2" size="14"></i></button>
-    `;
+    row.innerHTML = serviceRowHtml(s.name, s.duration || 60, optionalPriceInputValue(s.price));
     servicesList.appendChild(row);
   });
 
@@ -4586,6 +4614,45 @@ function openSettingsModal() {
 }
 
 let logoLocalPreview = '';
+let hostedLogoUrl = '';
+
+function isHostedShopLogo(value) {
+  const text = String(value || '');
+  return /quickbook\.gr\/logos\/shops\//i.test(text)
+    || /github\.io\//i.test(text)
+    || /githubusercontent\.com\//i.test(text);
+}
+
+function syncLogoLinkField() {
+  const link = document.getElementById('setLogoLink');
+  const stored = document.getElementById('setLogo');
+  if (!link || !stored || link.hidden) return;
+  const typed = link.value.trim();
+  stored.value = typed || hostedLogoUrl || '';
+}
+
+function toggleLogoLinkField() {
+  const link = document.getElementById('setLogoLink');
+  const toggle = document.getElementById('setLogoLinkToggle');
+  const stored = document.getElementById('setLogo');
+  if (!link || !stored) return;
+  const opening = link.hidden;
+  if (opening) {
+    link.hidden = false;
+    const current = stored.value.trim();
+    link.value = current && !isHostedShopLogo(current) ? current : '';
+    link.focus();
+  } else {
+    syncLogoLinkField();
+    link.hidden = true;
+    link.value = '';
+  }
+  if (toggle) {
+    toggle.textContent = link.hidden ? 'Πρόσθεσε σύνδεσμο' : 'Απόκρυψη συνδέσμου';
+    toggle.setAttribute('aria-expanded', link.hidden ? 'false' : 'true');
+  }
+  updateAppearancePreview();
+}
 
 function logoBgColor(value) {
   const text = String(value || '').trim();
@@ -4637,11 +4704,18 @@ function displayLogoUrl(value) {
   return text;
 }
 
-function updateAppearancePreview() {
+function updateAppearancePreview(event) {
   const preview = document.getElementById('clientAppearancePreview');
   if (!preview) return;
 
-  const theme = (document.querySelector('input[name="clientTheme"]:checked') || {}).value || 'light';
+  const picked = event && event.target && event.target.name === 'clientTheme' ? event.target.value : '';
+  if (picked && CLIENT_THEME_PRESETS[picked]) {
+    const color = document.getElementById('setColor');
+    if (color) color.value = CLIENT_THEME_PRESETS[picked];
+  }
+
+  const checked = (document.querySelector('input[name="clientTheme"]:checked') || {}).value;
+  const theme = checked || (currentTenantData && currentTenantData.client_theme) || 'light';
   const brandColor = document.getElementById('setColor').value || '#4f46e5';
   const remoteLogo = displayLogoUrl(document.getElementById('setLogo').value.trim());
   const logoUrl = logoLocalPreview || remoteLogo || 'logos/quickbook_cropped.png';
@@ -4650,6 +4724,7 @@ function updateAppearancePreview() {
 
   preview.dataset.previewTheme = theme;
   preview.style.setProperty('--preview-brand', brandColor);
+  preview.style.setProperty('--preview-on', brandInk(brandColor));
   document.getElementById('previewName').textContent =
     document.getElementById('setName').value.trim() || 'Η επιχείρησή σας';
   document.getElementById('previewSubtitle').textContent =
@@ -4706,6 +4781,17 @@ async function uploadShopLogo(file) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Το λογότυπο δεν ανέβηκε.');
     document.getElementById('setLogo').value = data.logo_url || '';
+    hostedLogoUrl = isHostedShopLogo(data.logo_url) ? String(data.logo_url || '') : '';
+    const logoLink = document.getElementById('setLogoLink');
+    const logoLinkToggle = document.getElementById('setLogoLinkToggle');
+    if (logoLink) {
+      logoLink.value = '';
+      logoLink.hidden = true;
+    }
+    if (logoLinkToggle) {
+      logoLinkToggle.textContent = 'Πρόσθεσε σύνδεσμο';
+      logoLinkToggle.setAttribute('aria-expanded', 'false');
+    }
     if (currentTenantData) currentTenantData.logo_url = data.logo_url || '';
     applyStoreLogo(currentTenantData);
     updateAppearancePreview();
@@ -4789,6 +4875,11 @@ function openModal(id) {
 
 function closeModal(id) {
   if (id === 'supportModal') stopSupportPoll();
+  if (id === 'settingsModal' && settingsDetailHistory) {
+    settingsDetailHistory = false;
+    silentPop += 1;
+    history.back();
+  }
   closeOverlay('modal', id);
 }
 
@@ -4916,57 +5007,153 @@ function addShiftRow(listId) {
   syncSettingsSaveState();
 }
 
-function syncHoursEditors(fromOpen) {
-  const perDay = document.getElementById('perDayHoursToggle').checked;
-  const shared = document.getElementById('sharedHoursEditor');
-  const perDayBox = document.getElementById('perDayHoursEditor');
-  shared.style.display = perDay ? 'none' : 'block';
-  perDayBox.style.display = perDay ? 'block' : 'none';
-  if (!perDay) return;
+const HOUR_DAY_ORDER = ['1', '2', '3', '4', '5', '6', '0'];
+const HOUR_DAY_SHORT = { 0: 'Κυρ', 1: 'Δευ', 2: 'Τρί', 3: 'Τετ', 4: 'Πέμ', 5: 'Παρ', 6: 'Σάβ' };
 
-  const sharedShifts = collectShifts(document.getElementById('setShiftsList'));
-  const fallback = sharedShifts.length ? sharedShifts : [{ start: '09:00', end: '21:00' }];
-  const draft = window._perDayHoursDraft || {};
-  if (!fromOpen) {
-    perDayBox.querySelectorAll('[data-day-shifts]').forEach(list => {
-      draft[list.getAttribute('data-day-shifts')] = collectShifts(list);
+function hourDayRank(day) {
+  const index = HOUR_DAY_ORDER.indexOf(String(day));
+  return index === -1 ? 9 : index;
+}
+
+function shiftSignature(shifts) {
+  return JSON.stringify((shifts || []).map((shift) => ({
+    start: String(shift.start || '').slice(0, 5),
+    end: String(shift.end || '').slice(0, 5)
+  })));
+}
+
+function shiftsForStoredDay(hours, day) {
+  const fallback = [{ start: '09:00', end: '21:00' }];
+  if (Array.isArray(hours)) return hours.length ? hours : fallback;
+  if (!hours || typeof hours !== 'object') return fallback;
+  const key = String(day);
+  const direct = hours[key] || (hours.by_day && hours.by_day[key]);
+  if (Array.isArray(direct) && direct.length) return direct;
+  if (Array.isArray(hours.shared) && hours.shared.length) return hours.shared;
+  return fallback;
+}
+
+function splitShopHours(workDays, hours) {
+  const days = [...new Set((workDays || []).map((day) => String(Number(day))))].filter((day) => /^[0-6]$/.test(day));
+  const fallback = [{ start: '09:00', end: '21:00' }];
+  if (!hours || Array.isArray(hours)) {
+    return {
+      baseDays: days,
+      baseShifts: hours && hours.length ? hours : fallback,
+      exceptions: []
+    };
+  }
+  if (!days.length) return { baseDays: [], baseShifts: fallback, exceptions: [] };
+  const groups = [];
+  days.forEach((day) => {
+    const shifts = shiftsForStoredDay(hours, day);
+    const key = shiftSignature(shifts);
+    let group = groups.find((item) => item.key === key);
+    if (!group) {
+      group = { key, days: [], shifts };
+      groups.push(group);
+    }
+    group.days.push(day);
+  });
+  groups.sort((a, b) => b.days.length - a.days.length
+    || Math.min(...a.days.map(hourDayRank)) - Math.min(...b.days.map(hourDayRank)));
+  const base = groups[0];
+  return {
+    baseDays: base ? base.days : [],
+    baseShifts: base ? base.shifts : fallback,
+    exceptions: groups.slice(1).map((group) => ({ days: group.days, shifts: group.shifts }))
+  };
+}
+
+function onBaseDayChange(box) {
+  if (box && box.checked) {
+    document.querySelectorAll(`#hoursExceptions input[data-hour-day="${box.value}"]`).forEach((el) => {
+      el.checked = false;
     });
   }
+  syncNamedChecks('w_day', 'selectAllDays');
+}
 
-  const days = [...document.querySelectorAll('input[name="w_day"]:checked')].map(cb => cb.value);
-  perDayBox.innerHTML = '<label>Ωράριο ανά εργάσιμη ημέρα</label>';
-  days.forEach(day => {
-    const listId = `dayShifts-${day}`;
-    const existing = draft[day] || fallback;
-    perDayBox.insertAdjacentHTML('beforeend', `
-      <div class="day-hours-block">
-        <div class="day-hours-title">${DAY_LABELS[day] || day}</div>
-        <div id="${listId}" data-day-shifts="${day}"></div>
-        <button type="button" class="btn" onclick="addShiftRow('${listId}')" style="background:#059669; margin-top: 0.4rem; font-size: 0.75rem;">+ Βάρδια</button>
-      </div>
-    `);
-    fillShiftList(listId, existing);
+function onExceptionDayChange(box) {
+  if (!box || !box.checked) return;
+  const base = document.querySelector(`input[name="w_day"][value="${box.value}"]`);
+  if (base) base.checked = false;
+  document.querySelectorAll(`#hoursExceptions input[data-hour-day="${box.value}"]`).forEach((el) => {
+    if (el !== box) el.checked = false;
   });
-  window._perDayHoursDraft = draft;
+  syncNamedChecks('w_day', 'selectAllDays');
+}
+
+function addHoursException(days, shifts, silent) {
+  const box = document.getElementById('hoursExceptions');
+  if (!box) return;
+  const picked = (days || []).map((day) => String(day));
+  const seed = shifts && shifts.length ? shifts : collectShifts(document.getElementById('setShiftsList'));
+  const id = `ex${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  const dayHtml = HOUR_DAY_ORDER.map((day) => `
+    <label><input type="checkbox" data-hour-day="${day}" value="${day}" ${picked.includes(day) ? 'checked' : ''} onchange="onExceptionDayChange(this)"> ${HOUR_DAY_SHORT[day]}</label>
+  `).join('');
+  const block = document.createElement('div');
+  block.className = 'hours-exception';
+  block.innerHTML = `
+    <div class="hours-exception-head">
+      <div class="day-hours-title">Εξαίρεση</div>
+      <button type="button" class="btn btn-danger" onclick="removeHoursException(this)" style="padding:0.35rem 0.6rem; font-size:0.75rem;">Αφαίρεση</button>
+    </div>
+    <label>Μέρες</label>
+    <div class="checkbox-group">${dayHtml}</div>
+    <label class="hours-exception-hours">Ωράριο</label>
+    <div id="shifts-${id}" data-exception-shifts></div>
+    <button type="button" class="btn" onclick="addShiftRow('shifts-${id}')" style="background:#059669; margin-top: 0.4rem; font-size: 0.75rem;">+ Βάρδια</button>
+  `;
+  box.appendChild(block);
+  fillShiftList(`shifts-${id}`, seed.length ? seed : [{ start: '09:00', end: '21:00' }]);
+  picked.forEach((day) => {
+    const base = document.querySelector(`input[name="w_day"][value="${day}"]`);
+    if (base) base.checked = false;
+  });
   syncNamedChecks('w_day', 'selectAllDays');
   lucide.createIcons();
-  if (!fromOpen) syncSettingsSaveState();
+  if (!silent) syncSettingsSaveState();
+}
+
+function removeHoursException(btn) {
+  const block = btn && btn.closest('.hours-exception');
+  if (!block) return;
+  block.querySelectorAll('input[data-hour-day]:checked').forEach((el) => {
+    const base = document.querySelector(`input[name="w_day"][value="${el.value}"]`);
+    if (base) base.checked = true;
+  });
+  block.remove();
+  syncNamedChecks('w_day', 'selectAllDays');
+  syncSettingsSaveState();
+}
+
+function readHourExceptions() {
+  return [...document.querySelectorAll('#hoursExceptions .hours-exception')].map((block) => ({
+    days: [...block.querySelectorAll('input[data-hour-day]:checked')].map((el) => el.value),
+    shifts: collectShifts(block.querySelector('[data-exception-shifts]'))
+  }));
 }
 
 function addModalShift() {
   addShiftRow('setShiftsList');
 }
 
+function serviceRowHtml(name, duration, price) {
+  return `
+    <input class="field" type="text" value="${escapeHtml(name)}" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας">
+    <input class="field" type="number" value="${escapeHtml(duration)}" min="5" aria-label="Διάρκεια σε λεπτά">
+    <input class="field" type="number" value="${escapeHtml(price)}" min="0" step="any" aria-label="Τιμή σε ευρώ">
+    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:0.5rem;" aria-label="Διαγραφή υπηρεσίας"><i data-lucide="trash-2" size="14"></i></button>
+  `;
+}
+
 function addModalService() {
   const list = document.getElementById('setServicesList');
   const row = document.createElement('div');
   row.className = 'service-row';
-  row.innerHTML = `
-    <input class="field" type="text" placeholder="Όνομα Υπηρεσίας" style="flex:2">
-    <input class="field" type="number" value="60" placeholder="Min" min="5" style="flex:1">
-    <input class="field" type="number" placeholder="Κενό = χωρίς τιμή" min="0" step="any" style="flex:1">
-    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:0.5rem;"><i data-lucide="trash-2" size="14"></i></button>
-  `;
+  row.innerHTML = serviceRowHtml('', 60, '');
   list.appendChild(row);
   lucide.createIcons();
   syncSettingsSaveState();
@@ -4985,14 +5172,19 @@ async function saveSettings(e) {
   }
   const phone = document.getElementById('setPhone').value.trim();
   const address = document.getElementById('setAddress').value.trim();
+  syncLogoLinkField();
   const logo_url = document.getElementById('setLogo').value.trim();
   if (logo_url && !/^https?:\/\/\S+$/i.test(logo_url)) {
     showToast('Το λογότυπο θέλει σύνδεσμο https που δείχνει στην εικόνα.', true);
-    document.getElementById('setLogo').focus();
+    const link = document.getElementById('setLogoLink');
+    if (link) {
+      link.hidden = false;
+      link.focus();
+    }
     return;
   }
   const brand_color = document.getElementById('setColor').value;
-  const client_theme = (document.querySelector('input[name="clientTheme"]:checked') || {}).value || 'light';
+  const client_theme = (document.querySelector('input[name="clientTheme"]:checked') || {}).value || (currentTenantData && currentTenantData.client_theme) || 'light';
   const booking_subtitle = document.getElementById('setBookingSubtitle').value.trim();
   const welcome_text = document.getElementById('setWelcomeText').value.trim();
   const success_message = document.getElementById('setSuccessMessage').value.trim();
@@ -5018,18 +5210,45 @@ async function saveSettings(e) {
   }
 
   let work_days = [];
-  document.querySelectorAll('input[name="w_day"]:checked').forEach(cb => work_days.push(parseInt(cb.value)));
+  const baseDays = [...document.querySelectorAll('input[name="w_day"]:checked')].map((cb) => cb.value);
+  const exceptions = readHourExceptions();
+  const seen = new Set();
+  baseDays.forEach((day) => seen.add(day));
+  for (const exception of exceptions) {
+    if (!exception.days.length) {
+      showToast('Κάθε εξαίρεση θέλει τουλάχιστον μία μέρα, ή αφαίρεσέ την.', true);
+      return;
+    }
+    for (const day of exception.days) {
+      if (seen.has(day)) {
+        showToast('Μια μέρα μπορεί να ανήκει μόνο σε έναν κανόνα.', true);
+        return;
+      }
+      seen.add(day);
+    }
+  }
+  if (!seen.size) {
+    showToast('Διάλεξε τουλάχιστον μία ανοιχτή μέρα.', true);
+    return;
+  }
+  work_days = HOUR_DAY_ORDER.filter((day) => seen.has(day)).map((day) => parseInt(day, 10));
 
+  const baseShifts = collectShifts(document.getElementById('setShiftsList'));
+  const usedBase = baseShifts.length ? baseShifts : [{ start: '09:00', end: '21:00' }];
   let working_hours;
-  if (document.getElementById('perDayHoursToggle').checked) {
-    working_hours = {};
-    document.querySelectorAll('#perDayHoursEditor [data-day-shifts]').forEach(list => {
-      const shifts = collectShifts(list);
-      working_hours[list.getAttribute('data-day-shifts')] = shifts.length ? shifts : [{ start: '09:00', end: '21:00' }];
-    });
+  if (!exceptions.length) {
+    working_hours = usedBase;
   } else {
-    working_hours = collectShifts(document.getElementById('setShiftsList'));
-    if (!working_hours.length) working_hours = [{ start: '09:00', end: '21:00' }];
+    working_hours = {};
+    baseDays.forEach((day) => {
+      working_hours[day] = usedBase.map((shift) => ({ start: shift.start, end: shift.end }));
+    });
+    exceptions.forEach((exception) => {
+      const shifts = exception.shifts.length ? exception.shifts : [{ start: '09:00', end: '21:00' }];
+      exception.days.forEach((day) => {
+        working_hours[day] = shifts.map((shift) => ({ start: shift.start, end: shift.end }));
+      });
+    });
   }
 
   const allShifts = Array.isArray(working_hours) ? working_hours : Object.values(working_hours).flat();

@@ -1,6 +1,7 @@
         // [SECTION: JS-SETUP]
         const API_BASE_URL = "https://corporate-bookings.tonisdevv.workers.dev";
-        const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean'];
+        const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember'];
+        const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const urlParams = new URLSearchParams(window.location.search);
         const business_code = urlParams.get('business_code');
 
@@ -50,11 +51,22 @@
             return text;
         }
 
+        function brandInk(hex) {
+            const raw = String(hex || '').replace('#', '');
+            if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff';
+            const channel = (i) => {
+                const value = parseInt(raw.slice(i, i + 2), 16) / 255;
+                return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+            };
+            const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+            return (1.05 / (luminance + 0.05)) < 3 ? '#111827' : '#ffffff';
+        }
+
         function applyClientTheme(theme) {
             const next = CLIENT_THEMES.includes(theme) ? theme : 'light';
             document.documentElement.setAttribute('data-theme', next);
             document.body.setAttribute('data-theme', next);
-            document.documentElement.style.colorScheme = next === 'dark' ? 'dark' : 'light';
+            document.documentElement.style.colorScheme = DARK_CLIENT_THEMES.includes(next) ? 'dark' : 'light';
         }
 
         const dateInput = document.getElementById('date');
@@ -618,8 +630,11 @@
                 applyClientTheme(businessData.client_theme || 'light');
 
                 if (businessData.brand_color) {
+                    const ink = brandInk(businessData.brand_color);
                     document.documentElement.style.setProperty('--brand-color', businessData.brand_color);
                     document.body.style.setProperty('--brand-color', businessData.brand_color);
+                    document.documentElement.style.setProperty('--on-brand', ink);
+                    document.body.style.setProperty('--on-brand', ink);
                 }
                 document.getElementById('businessName').textContent = businessData.name;
                 document.getElementById('pageTitle').textContent = `Κράτηση Ραντεβού | ${businessData.name}`;
