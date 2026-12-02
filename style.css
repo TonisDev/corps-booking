@@ -1164,7 +1164,22 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
 }
 .ask-shop-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.35rem; }
-.ask-shop-head button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-weight: 650; cursor: pointer; }
+.icon-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--field-bg);
+  color: var(--text-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.icon-close svg { width: 1.15rem; height: 1.15rem; display: block; }
+.icon-close:hover { background: color-mix(in srgb, var(--text-color) 8%, var(--field-bg)); }
 .ask-shop-sheet textarea,
 .ask-shop-sheet input {
   width: 100%;
@@ -1686,7 +1701,8 @@ select:disabled, .time-dropdown-btn:disabled {
   width: min(22rem, 100%);
   box-shadow: 0 0 60px color-mix(in srgb, var(--brand-color) 22%, transparent), 0 24px 48px rgba(0,0,0,0.2);
 }
-.shop-info-card h2 { font-size: 1.15rem; margin: 0 0 1rem; color: var(--text-color) !important; }
+.shop-info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.shop-info-card h2 { font-size: 1.15rem; margin: 0; color: var(--text-color) !important; }
 .shop-info-card p {
   margin: 0 0 0.7rem;
   font-size: 0.9rem;
@@ -1707,20 +1723,6 @@ select:disabled, .time-dropdown-btn:disabled {
   background: #fff;
   border-radius: 0.75rem;
   padding: 0.4rem;
-}
-.shop-info-close {
-  width: 100%;
-  background: var(--brand-color);
-  color: var(--on-brand, #fff) !important;
-  border: 0;
-  border-radius: 0.8rem;
-  padding: 0.75rem 1rem;
-  font-weight: 650;
-  cursor: pointer;
-  transition: box-shadow 0.2s;
-}
-.shop-info-close:hover {
-  box-shadow: 0 0 26px color-mix(in srgb, var(--brand-color) 40%, transparent);
 }
 body.shop-info-open { overflow: hidden; }
 

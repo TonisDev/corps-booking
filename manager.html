@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261201f">
+    <link rel="stylesheet" href="manager_style.css?v=20261202a">
 </head>
 <body data-theme="light">
 
@@ -278,7 +278,12 @@
     <div id="mobileMore" class="mobile-more" hidden>
       <button type="button" class="mobile-more-backdrop" onclick="closeMobileMore()" aria-label="Κλείσιμο"></button>
       <div class="mobile-more-sheet" role="dialog" aria-label="Άλλες ενέργειες">
-        <div class="mobile-more-grab" aria-hidden="true"></div>
+        <div class="mobile-more-bar">
+          <div class="mobile-more-grab" aria-hidden="true"></div>
+          <button type="button" class="icon-close" onclick="closeMobileMore()" aria-label="Κλείσιμο">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
@@ -286,7 +291,6 @@
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
         <button type="button" class="mobile-more-action" id="mobileSupportBtn" onclick="closeMobileMore(); openSupportModal()"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="mobileSupportDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openPublicPage()"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
-        <button type="button" class="btn btn-outline mobile-more-close" onclick="closeMobileMore()">Κλείσιμο</button>
       </div>
     </div>
 
@@ -301,7 +305,7 @@
     <div class="modal-content settings-modal-content">
       <div class="settings-head">
         <h2 style="margin:0; display:flex; align-items:center; gap:0.45rem;"><i data-lucide="settings" size="22"></i> Ρυθμίσεις</h2>
-        <button type="button" class="settings-close" onclick="closeModal('settingsModal')" aria-label="Κλείσιμο">
+        <button type="button" class="icon-close" onclick="closeModal('settingsModal')" aria-label="Κλείσιμο">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
@@ -743,7 +747,9 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="slotChoiceTitle">Νέα ενέργεια</h3>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('slotChoiceModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('slotChoiceModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <p id="slotChoiceHint" style="margin: 0;"></p>
       <div id="dayAppointmentsList"></div>
@@ -759,7 +765,9 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="bookingModalTitle">Νέο Ραντεβού</h3>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('bookingModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('bookingModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <form onsubmit="handleManualBooking(event)">
         <div class="book-form-body">
@@ -816,7 +824,9 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3>Κλείδωσε ώρες</h3>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('blockModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('blockModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <p id="blockLead" hidden>Από την ώρα που πάτησες. Διάλεξε μέχρι πότε μένουν κλειστές.</p>
       <form onsubmit="handleBlockSlot(event)">
@@ -865,7 +875,9 @@
         </div>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
           <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">Bucket List +</button>
-          <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('listModal')">Κλείσιμο</button>
+          <button type="button" class="icon-close" onclick="closeModal('listModal')" aria-label="Κλείσιμο">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
         </div>
       </div>
       <div class="list-filters">
@@ -908,7 +920,9 @@
           <h3 style="margin:0;">Πληρωμές</h3>
           <p style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;">Δεσμεύσεις και χρεώσεις καρτών αυτού του καταστήματος.</p>
         </div>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('paymentsModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('paymentsModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <div class="list-filters pay-filters" style="margin-top:0.85rem;">
         <div class="filter-pop" id="payFilterPop">
@@ -940,7 +954,9 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="actTitle">Διαχείριση Ραντεβού</h3>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('actionModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('actionModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <div class="modal-scroll">
       <div id="actDetails" style="margin-bottom: 1rem;"></div>
@@ -1001,7 +1017,9 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 style="margin:0;">Μηνύματα πελατών</h3>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('questionsModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('questionsModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Πάτα το email του πελάτη για να του στείλεις μήνυμα, και ξανά όποτε θέλεις.</p>
       <div id="questionsList" class="apt-list"></div>
@@ -1015,7 +1033,9 @@
           <h2 style="margin:0;">Εγκατάσταση στο κινητό</h2>
           <p class="settings-hint">Άνοιξε αυτό το panel στον browser του κινητού, συνδέσου μία φορά, και ακολούθησε τα βήματα. Προτίμησε την εγκατάσταση, όχι μόνο το εικονίδιο.</p>
         </div>
-        <button type="button" class="btn btn-outline" onclick="closeModal('homeGuideModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('homeGuideModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <div class="modal-scroll">
       <div class="home-guide-group">
@@ -1060,7 +1080,9 @@
             Chat με τον <strong>δημιουργό του QuickBook</strong>. Οι απαντήσεις φαίνονται εδώ — μπορείς να ξαναγράψεις όποτε θέλεις.
           </p>
         </div>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('supportModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('supportModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <p class="support-strip" style="margin:0.85rem 0 0.65rem;">Email: <a href="mailto:tonisdevv@gmail.com">tonisdevv@gmail.com</a></p>
       <div id="supportThread" class="support-thread" aria-live="polite">
@@ -1088,7 +1110,9 @@
           <h3 style="margin:0;">Σημειώσεις</h3>
           <p class="notes-lead">Χαρτάκια μόνο για εσένα. Τα νέα μπαίνουν πάνω. Καρφίτσωμα, αναζήτηση, υπενθύμιση στο κινητό και στο email.</p>
         </div>
-        <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeModal('notesModal')">Κλείσιμο</button>
+        <button type="button" class="icon-close" onclick="closeModal('notesModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
       </div>
       <form class="notes-compose" onsubmit="createStickyNote(event)">
         <textarea class="field note-compose-paper" id="noteBody" rows="3" maxlength="800" placeholder="π.χ. Να πάρω σαμπουάν · Να καλέσω τον Γιώργο για Τρίτη" required></textarea>
@@ -1113,7 +1137,9 @@
   <aside id="clientDrawer" class="client-drawer">
     <div class="client-drawer-head">
       <h3 id="clientDrawerTitle" style="margin:0;">Πελάτης</h3>
-      <button type="button" class="btn btn-outline sheet-close-desktop" onclick="closeClientDrawer()">Κλείσιμο</button>
+      <button type="button" class="icon-close" onclick="closeClientDrawer()" aria-label="Κλείσιμο">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
     </div>
     <div id="clientDrawerBody"></div>
   </aside>

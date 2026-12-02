@@ -318,7 +318,7 @@ a { color: inherit; }
     line-height: 1.5;
 }
 .welcome-text { text-align: center; font-style: italic; }
-#shopInfoBtn, .shop-info-close, #successOk, #waitlistBtn {
+#shopInfoBtn, #successOk, #waitlistBtn {
     border: 0;
     cursor: pointer;
     font-weight: 700;
@@ -331,7 +331,7 @@ a { color: inherit; }
     background: var(--brand-color);
     color: var(--on-brand, #fff);
 }
-#shopInfoBtn:hover, #submitBtn:hover, #waitlistBtn:hover, #successOk:hover, .shop-info-close:hover {
+#shopInfoBtn:hover, #submitBtn:hover, #waitlistBtn:hover, #successOk:hover {
     transform: scale(1.02);
 }
 
@@ -423,7 +423,7 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
 }
 #waitlistBox p { margin: 0 0 0.4rem; line-height: 1.45; }
 #waitlistAsk { font-weight: 650; }
-#waitlistBtn, #submitBtn, #successOk, .shop-info-close {
+#waitlistBtn, #submitBtn, #successOk {
     width: 100%;
     min-height: 3rem;
     border-radius: 0.85rem;
@@ -537,7 +537,25 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
     text-align: center;
 }
 .shop-info-card { text-align: left; }
-.shop-info-card h2, .success-card h2 { margin: 0 0 0.7rem; }
+.shop-info-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.7rem; }
+.shop-info-head h2 { margin: 0; }
+.success-card h2 { margin: 0 0 0.7rem; }
+.icon-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--field-bg);
+  color: var(--text-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.icon-close svg { width: 1.15rem; height: 1.15rem; display: block; }
+.icon-close:hover { background: color-mix(in srgb, var(--text-color) 8%, var(--field-bg)); transform: none; }
 .shop-info-card p, #successText { margin: 0 0 0.7rem; color: var(--text-muted); line-height: 1.45; }
 .meta-label { display: block; font-size: 0.75rem; font-weight: 700; margin-bottom: 0.15rem; }
 #businessAddress, #businessPhone { color: var(--brand-color); }

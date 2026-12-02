@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="form-preview.css?v=20260927a">
+    <link rel="stylesheet" href="form-preview.css?v=20261202a">
 </head>
 <body>
     <div class="glow" aria-hidden="true"></div>
@@ -191,11 +191,15 @@
     </div>
     <div id="shopInfoModal" class="shop-info-modal hidden">
         <div class="shop-info-card" role="dialog" aria-modal="true" aria-labelledby="shopInfoTitle">
-            <h2 id="shopInfoTitle">Πληροφορίες</h2>
+            <div class="shop-info-head">
+                <h2 id="shopInfoTitle">Πληροφορίες</h2>
+                <button type="button" class="icon-close shop-info-close" aria-label="Κλείσιμο">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
             <p id="shopInfoAddressRow" class="hidden"><span class="meta-label">Διεύθυνση</span> <a id="businessAddress" href="#" target="_blank"></a></p>
             <p id="shopInfoPhoneRow" class="hidden"><span class="meta-label">Τηλέφωνο</span> <a id="businessPhone" href="#"></a></p>
             <div id="clientQr"></div>
-            <button type="button" class="shop-info-close">Κλείσιμο</button>
         </div>
     </div>
     <script src="form-preview.js?v=20260927a"></script>

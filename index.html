@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261201e">
+    <link rel="stylesheet" href="style.css?v=20261202a">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -470,7 +470,9 @@
         <form id="askShopForm">
             <div class="ask-shop-head">
                 <strong>Μήνυμα στο κατάστημα</strong>
-                <button type="button" id="askShopClose">Κλείσιμο</button>
+                <button type="button" id="askShopClose" class="icon-close" aria-label="Κλείσιμο">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
             </div>
             <p class="field-help">Γράψτε την απορία σας. Η απάντηση έρχεται στο email.</p>
             <label class="field-label" for="askMessage">Μήνυμα</label>
@@ -528,11 +530,15 @@
     </div>
     <div id="shopInfoModal" class="shop-info-modal hidden">
         <div class="shop-info-card" role="dialog" aria-modal="true" aria-labelledby="shopInfoTitle">
-            <h2 id="shopInfoTitle">Πληροφορίες</h2>
+            <div class="shop-info-head">
+                <h2 id="shopInfoTitle">Πληροφορίες</h2>
+                <button type="button" class="icon-close shop-info-close" aria-label="Κλείσιμο">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
             <p id="shopInfoAddressRow" class="hidden"><span class="meta-label">Διεύθυνση</span> <a id="businessAddress" href="#" target="_blank"></a></p>
             <p id="shopInfoPhoneRow" class="hidden"><span class="meta-label">Τηλέφωνο</span> <a id="businessPhone" href="#"></a></p>
             <div id="clientQr"></div>
-            <button type="button" class="shop-info-close">Κλείσιμο</button>
         </div>
     </div>
     <script src="booking.js?v=20261201e"></script>
