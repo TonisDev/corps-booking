@@ -436,6 +436,7 @@ button, input, select, textarea { font-family: inherit; }
 .apt-badges { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: flex-end; max-width: 9rem; }
 .apt-row:hover { border-color: #4f46e5; }
 .question-card.is-focus { border-color: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+.question-card .support-reply textarea { cursor: text; }
 .question-email {
   display: inline;
   padding: 0;

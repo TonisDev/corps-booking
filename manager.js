@@ -3185,18 +3185,27 @@ function renderQuestions() {
       ${replied}
       <div class="support-reply" data-mail-box="${id}" ${mailOpen} style="margin-top:0.55rem;">
         <p class="muted" style="margin:0 0 0.35rem;">Στείλε email σε αυτόν τον πελάτη.</p>
-        <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Το μήνυμα">${escapeHtml(row.reply_body || '')}</textarea>
+        <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Το μήνυμα"></textarea>
         <button type="button" class="btn" data-send-mail="${id}" style="margin-top:0.4rem;">Αποστολή</button>
       </div>
     </article>`;
   }).join('');
+  const openMailBox = (id) => {
+    const box = list.querySelector(`[data-mail-box="${id}"]`);
+    if (!box) return;
+    box.hidden = false;
+    box.querySelector('textarea')?.focus();
+  };
+  list.querySelectorAll('.question-card').forEach((card) => {
+    card.addEventListener('click', (event) => {
+      if (event.target.closest('.support-reply')) return;
+      openMailBox(card.getAttribute('data-question-id'));
+    });
+  });
   list.querySelectorAll('[data-open-mail]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-open-mail');
-      const box = list.querySelector(`[data-mail-box="${id}"]`);
-      if (!box) return;
-      box.hidden = false;
-      box.querySelector('textarea')?.focus();
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      openMailBox(btn.getAttribute('data-open-mail'));
     });
   });
   list.querySelectorAll('[data-send-mail]').forEach((btn) => {
