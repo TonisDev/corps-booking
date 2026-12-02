@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261202a">
+    <link rel="stylesheet" href="style.css?v=20261202h">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -32,6 +32,9 @@
             --field-border: #e2e8f0;
             --brand-color: #4f46e5;
             --on-brand: #ffffff;
+            --ask-bg: #312e81;
+            --ask-fg: #ffffff;
+            --ask-ring: #e0e7ff;
             --card-shadow: 0 0 0 1px rgba(79, 70, 229, 0.08), 0 0 72px rgba(79, 70, 229, 0.18), 0 24px 48px rgba(15, 23, 42, 0.08);
             --glow: rgba(79, 70, 229, 0.28);
         }
@@ -47,6 +50,9 @@
             --field-border: #334155;
             --brand-color: #818cf8;
             --on-brand: #ffffff;
+            --ask-bg: #c7d2fe;
+            --ask-fg: #1e1b4b;
+            --ask-ring: #eef2ff;
             --card-shadow: 0 0 0 1px rgba(129, 140, 248, 0.18), 0 0 88px rgba(129, 140, 248, 0.22), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(129, 140, 248, 0.32);
         }
@@ -62,6 +68,9 @@
             --field-border: #ead9c6;
             --brand-color: #c2410c;
             --on-brand: #ffffff;
+            --ask-bg: #9a3412;
+            --ask-fg: #ffffff;
+            --ask-ring: #ffedd5;
             --card-shadow: 0 0 0 1px rgba(194, 65, 12, 0.1), 0 0 72px rgba(194, 65, 12, 0.16), 0 24px 48px rgba(124, 63, 22, 0.08);
             --card-radius: 1.45rem;
             --glow: rgba(194, 65, 12, 0.26);
@@ -78,6 +87,9 @@
             --field-border: #d5e8e7;
             --brand-color: #0f766e;
             --on-brand: #ffffff;
+            --ask-bg: #115e59;
+            --ask-fg: #ffffff;
+            --ask-ring: #ccfbf1;
             --card-shadow: 0 0 0 1px rgba(15, 118, 110, 0.1), 0 0 72px rgba(15, 118, 110, 0.16), 0 24px 48px rgba(15, 118, 110, 0.08);
             --glow: rgba(15, 118, 110, 0.26);
         }
@@ -93,6 +105,9 @@
             --field-border: #f5d0e5;
             --brand-color: #db2777;
             --on-brand: #ffffff;
+            --ask-bg: #9d174d;
+            --ask-fg: #ffffff;
+            --ask-ring: #ffffff;
             --card-shadow: 0 0 0 1px rgba(219, 39, 119, 0.1), 0 0 72px rgba(219, 39, 119, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
             --glow: rgba(219, 39, 119, 0.26);
         }
@@ -108,6 +123,9 @@
             --field-border: #bae6fd;
             --brand-color: #0284c7;
             --on-brand: #ffffff;
+            --ask-bg: #075985;
+            --ask-fg: #ffffff;
+            --ask-ring: #ffffff;
             --card-shadow: 0 0 0 1px rgba(2, 132, 199, 0.1), 0 0 72px rgba(2, 132, 199, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
             --glow: rgba(2, 132, 199, 0.24);
         }
@@ -123,6 +141,9 @@
             --field-border: #d3e0d8;
             --brand-color: #2e5a44;
             --on-brand: #ffffff;
+            --ask-bg: #143d2b;
+            --ask-fg: #f4faf6;
+            --ask-ring: #ffffff;
             --card-shadow: 0 0 0 1px rgba(46, 90, 68, 0.1), 0 0 72px rgba(46, 90, 68, 0.14), 0 24px 48px rgba(15, 23, 42, 0.06);
             --glow: rgba(46, 90, 68, 0.22);
         }
@@ -138,6 +159,9 @@
             --field-border: #ead9c6;
             --brand-color: #c2410c;
             --on-brand: #ffffff;
+            --ask-bg: #9a3412;
+            --ask-fg: #ffffff;
+            --ask-ring: #fff7ed;
             --card-shadow: 0 0 0 1px rgba(194, 65, 12, 0.1), 0 0 72px rgba(194, 65, 12, 0.16), 0 24px 48px rgba(124, 63, 22, 0.08);
             --glow: rgba(194, 65, 12, 0.26);
         }
@@ -153,6 +177,9 @@
             --field-border: #ddd6fe;
             --brand-color: #7c3aed;
             --on-brand: #ffffff;
+            --ask-bg: #5b21b6;
+            --ask-fg: #ffffff;
+            --ask-ring: #ffffff;
             --card-shadow: 0 0 0 1px rgba(124, 58, 237, 0.1), 0 0 72px rgba(124, 58, 237, 0.16), 0 24px 48px rgba(15, 23, 42, 0.06);
             --glow: rgba(124, 58, 237, 0.24);
         }
@@ -168,6 +195,9 @@
             --field-border: #3f3f46;
             --brand-color: #d4af37;
             --on-brand: #111827;
+            --ask-bg: #f3d36b;
+            --ask-fg: #1a1406;
+            --ask-ring: #fff4cc;
             --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(212, 175, 55, 0.16), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(212, 175, 55, 0.22);
         }
@@ -183,6 +213,9 @@
             --field-border: #334155;
             --brand-color: #2563eb;
             --on-brand: #ffffff;
+            --ask-bg: #93c5fd;
+            --ask-fg: #0b1220;
+            --ask-ring: #dbeafe;
             --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(37, 99, 235, 0.2), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(37, 99, 235, 0.28);
         }
@@ -198,6 +231,9 @@
             --field-border: #3f2a22;
             --brand-color: #f97316;
             --on-brand: #111827;
+            --ask-bg: #fdba74;
+            --ask-fg: #1c1008;
+            --ask-ring: #ffedd5;
             --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(249, 115, 22, 0.18), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(249, 115, 22, 0.24);
         }
