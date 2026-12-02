@@ -163,15 +163,24 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+function onWorkerMessage(event) {
+  const data = event.data;
+  if (!data || !data.type) return;
+  if (data.type === 'qb-open') {
+    const nav = navFromOpen(data.open);
+    if (!nav) return;
+    pendingNav = nav;
+    applyPendingNav();
+    return;
+  }
+  if (data.type === 'qb-fresh' && currentBusinessCode) refreshDashboard(true);
+}
+
 window.addEventListener('message', (event) => {
   if (event.origin && event.origin !== location.origin) return;
-  const data = event.data;
-  if (!data || data.type !== 'qb-open') return;
-  const nav = navFromOpen(data.open);
-  if (!nav) return;
-  pendingNav = nav;
-  applyPendingNav();
+  onWorkerMessage(event);
 });
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', onWorkerMessage);
 
 window.addEventListener('popstate', () => {
   if (silentPop > 0) {
@@ -1593,6 +1602,8 @@ function canScheduleBooking() {
 function syncBookSaveState() {
   const btn = document.getElementById('bookSaveBtn');
   if (btn) btn.disabled = !canScheduleBooking();
+  const bucketBtn = document.getElementById('bookBucketBtn');
+  if (bucketBtn) bucketBtn.disabled = !document.getElementById('custName')?.value.trim();
 }
 
 let bookWheelLock = 0;
@@ -3791,7 +3802,7 @@ async function saveBookingToBucket() {
 async function handleManualBooking(e) {
   e.preventDefault();
   if (!canScheduleBooking()) {
-    showToast('Για να μπει στο πρόγραμμα χρειάζονται όνομα, ημερομηνία και ώρα. Αλλιώς πάτα Bucket List +.', true);
+    showToast('Για να μπει στο πρόγραμμα χρειάζονται όνομα, ημερομηνία και ώρα. Αλλιώς πάτα «προσθήκη στο bucket».', true);
     syncBookSaveState();
     return;
   }
@@ -5488,21 +5499,32 @@ function showNewNotice() {
   if (!el) return;
   const many = freshOpenIds.length > 1;
   el.textContent = many ? `${freshOpenIds.length} νέα αιτήματα` : 'Νέο αίτημα';
-  document.body.appendChild(el);
+  el.style.position = '';
+  el.style.right = '';
+  el.style.left = '';
+  el.style.bottom = '';
+  el.style.zIndex = '';
+  el.classList.toggle('is-raised', !!document.getElementById('toast')?.classList.contains('show'));
   el.hidden = false;
-  el.style.position = 'fixed';
-  el.style.right = '1.25rem';
-  el.style.left = 'auto';
-  el.style.bottom = document.getElementById('toast')?.classList.contains('show') ? '5.6rem' : '1.25rem';
-  el.style.zIndex = '100000';
   clearTimeout(newNoticeTimer);
-  newNoticeTimer = setTimeout(() => { el.hidden = true; }, 7000);
+  newNoticeTimer = setTimeout(() => { el.hidden = true; }, 8000);
+}
+
+function syncFreshMark() {
+  const pill = document.getElementById('pendingNew');
+  const on = freshOpenIds.length > 0;
+  if (pill) {
+    pill.hidden = !on;
+    pill.textContent = freshOpenIds.length > 1 ? `${freshOpenIds.length} νέα` : 'Νέο';
+    pill.classList.toggle('is-live', on);
+    const card = pill.closest('.stat-card');
+    if (card) card.classList.toggle('has-fresh', on);
+  }
 }
 
 function clearFreshRequests() {
   freshOpenIds = [];
-  const pill = document.getElementById('pendingNew');
-  if (pill) pill.hidden = true;
+  syncFreshMark();
   const el = document.getElementById('newToast');
   if (el) el.hidden = true;
   clearTimeout(newNoticeTimer);
@@ -5525,11 +5547,7 @@ function noteOpenRequests() {
     }
   }
   knownOpenIds = new Set(ids);
-  const pill = document.getElementById('pendingNew');
-  if (pill) {
-    pill.hidden = freshOpenIds.length < 1;
-    pill.textContent = freshOpenIds.length > 1 ? `${freshOpenIds.length} νέα` : 'Νέο';
-  }
+  syncFreshMark();
 }
 
 function openPendingCard(event) {

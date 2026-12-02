@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261202a">
+    <link rel="stylesheet" href="manager_style.css?v=20261202d">
 </head>
 <body data-theme="light">
 
@@ -812,7 +812,7 @@
         </div>
         </div>
         <div class="modal-form-actions book-save-actions">
-          <button type="button" class="book-bucket-btn" id="bookBucketBtn" onclick="saveBookingToBucket()">Bucket List +</button>
+          <button type="button" class="book-bucket-btn" id="bookBucketBtn" onclick="saveBookingToBucket()" disabled>προσθήκη στο bucket</button>
           <button type="submit" class="btn" id="bookSaveBtn" disabled>Αποθήκευση</button>
         </div>
       </form>
@@ -874,7 +874,7 @@
           <p id="listSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
         </div>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">Bucket List +</button>
+          <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">προσθήκη</button>
           <button type="button" class="icon-close" onclick="closeModal('listModal')" aria-label="Κλείσιμο">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
@@ -1144,7 +1144,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261201f"></script>
+<script src="manager.js?v=20261202d"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

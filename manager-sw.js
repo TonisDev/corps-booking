@@ -33,7 +33,15 @@ self.addEventListener('push', (event) => {
     data: { open }
   };
   if (data.tag) options.tag = data.tag;
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    const shown = self.registration.showNotification(title, options);
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    windows.forEach((client) => {
+      if (!String(client.url || '').includes('manager.html')) return;
+      client.postMessage({ type: 'qb-fresh', open, title, body: options.body || '' });
+    });
+    await shown;
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {

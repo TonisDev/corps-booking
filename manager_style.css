@@ -342,6 +342,19 @@ button, input, select, textarea { font-family: inherit; }
   font-weight: 700;
 }
 .new-pill[hidden] { display: none; }
+.new-pill.is-live { animation: fresh-blink 1s ease-in-out infinite; }
+.stat-card.has-fresh { border-color: #d97706; animation: fresh-card 1.2s ease-in-out infinite; }
+@keyframes fresh-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes fresh-card {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0); }
+  50% { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.45); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-pill.is-live, .stat-card.has-fresh, .new-toast { animation: none; }
+}
 #listModal .modal-content {
   max-width: min(820px, calc(100vw - 2rem));
   overflow-x: hidden;
@@ -1147,7 +1160,13 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   box-shadow: 0 12px 32px rgba(0,0,0,0.28);
 }
 .new-toast[hidden] { display: none !important; }
+.new-toast:not([hidden]) { animation: fresh-toast 1.15s ease-in-out infinite; }
+.new-toast.is-raised,
 body:has(#toast.show) .new-toast { bottom: 5.6rem; }
+@keyframes fresh-toast {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
 .cal-legend { display: flex; flex-wrap: wrap; gap: 0.45rem 0.85rem; font-size: 0.75rem; color: var(--text-muted); }
 .cal-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
 .cal-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
@@ -1392,6 +1411,13 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   cursor: pointer;
 }
 .book-bucket-btn:hover { background: color-mix(in srgb, #4f46e5 18%, transparent); }
+.book-bucket-btn:disabled,
+.book-bucket-btn:disabled:hover {
+  opacity: 0.4;
+  cursor: default;
+  background: color-mix(in srgb, #4f46e5 10%, transparent);
+}
+#listAddBucketBtn[hidden] { display: none !important; }
 [data-theme="dark"] .book-bucket-btn { color: #c7d2fe; }
 .book-time-picker { display: block; }
 .book-clock {
@@ -1832,18 +1858,27 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .modal {
     padding: 0;
     align-items: stretch;
-    justify-content: stretch;
+    justify-content: flex-start;
   }
-  .modal-content, #settingsModal .modal-content {
+  .modal-content,
+  #listModal .modal-content,
+  #slotChoiceModal .modal-content,
+  #settingsModal .modal-content,
+  .settings-modal-content,
+  .support-modal-content,
+  .home-guide {
+    width: 100%;
+    max-width: none !important;
+    margin: 0;
     max-height: 100dvh;
     height: 100dvh;
     min-height: 0;
     border-radius: 0;
     padding: calc(0.7rem + env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom));
-    max-width: none;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    box-sizing: border-box;
   }
   .modal-head,
   .sheet-actions,
@@ -1953,11 +1988,13 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     max-width: none;
   }
   .new-toast {
-    left: 0.75rem;
-    right: 0.75rem;
-    bottom: calc(8.4rem + env(safe-area-inset-bottom));
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    bottom: calc(8.4rem + env(safe-area-inset-bottom)) !important;
+    z-index: 100000;
   }
-  body:has(#toast.show) .new-toast { bottom: calc(13rem + env(safe-area-inset-bottom)); }
+  .new-toast.is-raised,
+  body:has(#toast.show) .new-toast { bottom: calc(13rem + env(safe-area-inset-bottom)) !important; }
   .rhapsodus-stamp { display: none; }
 
   /* Αρχική οθόνη iPhone: το πλαίσιο του συστήματος να μην σκεπάζει κουμπιά */
@@ -1988,6 +2025,13 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     }
     #toast {
       bottom: calc(8.4rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
+    }
+    .new-toast {
+      bottom: calc(8.4rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
+    }
+    .new-toast.is-raised,
+    body:has(#toast.show) .new-toast {
+      bottom: calc(13rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
     }
     .mobile-nav {
       padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.85rem);
