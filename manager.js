@@ -1594,6 +1594,16 @@ function currentBookTimeValue() {
   return `${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`;
 }
 
+function bookingEmailValue() {
+  return document.getElementById('custEmail')?.value.trim() || '';
+}
+
+function bookingEmailOk() {
+  const email = bookingEmailValue();
+  if (!email) return true;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
 function canScheduleBooking() {
   const name = document.getElementById('custName')?.value.trim();
   return !!(name && optionalBookDate() && currentBookTimeValue());
@@ -3759,7 +3769,7 @@ async function postManualBooking(payload) {
     return false;
   }
   if (!res.ok) throw new Error(data.error || 'Αποτυχία κράτησης');
-  return true;
+  return data;
 }
 
 async function saveBookingToBucket() {
@@ -3773,6 +3783,11 @@ async function saveBookingToBucket() {
     document.getElementById('custName')?.focus();
     return;
   }
+  if (!bookingEmailOk()) {
+    showToast('Το email δεν είναι έγκυρο.', true);
+    document.getElementById('custEmail')?.focus();
+    return;
+  }
   const picked = selectedBookingDuration();
   if (picked.custom && !picked.duration) {
     showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
@@ -3782,6 +3797,7 @@ async function saveBookingToBucket() {
     const ok = await postManualBooking({
       name,
       phone: document.getElementById('custPhone').value.trim(),
+      email: bookingEmailValue(),
       service_name: picked.serviceName,
       duration: picked.duration || 60,
       bucket: true,
@@ -3806,6 +3822,11 @@ async function handleManualBooking(e) {
     syncBookSaveState();
     return;
   }
+  if (!bookingEmailOk()) {
+    showToast('Το email δεν είναι έγκυρο.', true);
+    document.getElementById('custEmail')?.focus();
+    return;
+  }
   const picked = selectedBookingDuration();
   if (picked.custom && !picked.duration) {
     showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
@@ -3822,6 +3843,7 @@ async function handleManualBooking(e) {
     const ok = await postManualBooking({
       name: document.getElementById('custName').value.trim(),
       phone: document.getElementById('custPhone').value.trim(),
+      email: bookingEmailValue(),
       service_name: picked.serviceName,
       duration: picked.duration || 60,
       bucket: false,
@@ -3830,13 +3852,17 @@ async function handleManualBooking(e) {
       time
     });
     if (!ok) return;
+    const emailed = bookingEmailValue();
     closeModal('bookingModal');
     closeModal('slotChoiceModal');
     e.target.reset();
     syncBookSaveState();
-    showToast(!timeWithinWorkingHours(date, time)
+    const mailNote = ok.email_sent
+      ? ' Στάλθηκε email στον πελάτη.'
+      : (emailed ? ' Το email δεν στάλθηκε.' : '');
+    showToast((!timeWithinWorkingHours(date, time)
       ? 'Προστέθηκε εκτός ωραρίου — φαίνεται κάτω ως εξαίρεση.'
-      : 'Το νέο ραντεβού προστέθηκε.');
+      : 'Το νέο ραντεβού προστέθηκε.') + mailNote);
     fetchAppointments();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
