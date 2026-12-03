@@ -1525,6 +1525,13 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   z-index: 3;
   background: linear-gradient(to bottom, var(--field-bg) 0%, transparent 30%, transparent 70%, var(--field-bg) 100%);
 }
+.book-outside-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+.book-outside-wrap .book-outside-toggle { margin-top: 0; }
 .book-outside-toggle {
   margin-top: 0.55rem;
   border: 1px solid var(--border-color);

@@ -1488,7 +1488,7 @@ const bookClock = {
   date: 'bookDate',
   outside: false,
   label: 'Ώρα έναρξης',
-  emptyHint: 'Η ημερομηνία είναι προαιρετική. Η αποθήκευση ανάβει όταν υπάρχουν όνομα, μέρα και ώρα.'
+  emptyHint: ''
 };
 const rescheduleClock = {
   picker: 'rescheduleTimePicker',
@@ -2300,7 +2300,7 @@ async function fetchAppointments() {
       if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item)) {
         if (!isPastAppointment(item)) booked++;
       }
-      if (item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || (isPastAppointment(item) && item.status !== 'BLOCKED' && item.status !== 'PENDING' && item.status !== 'WAITLIST')) history++;
+      if ((item.status === 'BLOCKED' && !isUnscheduled(item)) || item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || (isPastAppointment(item) && item.status !== 'BLOCKED' && item.status !== 'PENDING' && item.status !== 'WAITLIST')) history++;
 
       if (isUnscheduled(item)) return;
 
@@ -2619,8 +2619,8 @@ function appointmentsForKind(kind) {
       return !isUnscheduled(item) && (item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isPastAppointment(item);
     }
     if (kind === 'history') {
-      if (isUnscheduled(item) || item.status === 'BLOCKED' || item.status === 'PENDING' || item.status === 'WAITLIST') return false;
-      return item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || isPastAppointment(item);
+      if (isUnscheduled(item) || item.status === 'PENDING' || item.status === 'WAITLIST') return false;
+      return item.status === 'BLOCKED' || item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || isPastAppointment(item);
     }
     return true;
   });
@@ -2748,7 +2748,7 @@ function openAppointmentList(kind) {
     all: 'Εκκρεμή και εγκεκριμένα της σημερινής μέρας.',
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
-    history: 'Παρελθόντα, απορριφθέντα και ακυρωμένα.',
+    history: 'Παρελθόντα, απορριφθέντα, ακυρωμένα και κλειστά slots.',
     unscheduled: 'Πελάτες που θέλουν ραντεβού και δεν έχει κλειδώσει ακόμα η ώρα. Σβήνεις ό,τι θες χωρίς ενημέρωση. Email φεύγει μόνο όταν μπει σε μέρα.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
@@ -2826,11 +2826,14 @@ function renderAppointmentList() {
           <button type="button" class="apt-row-main">
             <div style="font-weight:650;">
               ${waitlistRank.has(item.id) ? `<span class="badge badge-waitlist">#${waitlistRank.get(item.id)}</span> ` : ''}
-              <span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>
+              ${item.status === 'BLOCKED'
+                ? `<span>${escapeHtml(blockedLabel(item))}</span>`
+                : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`}
             </div>
             <div class="apt-row-meta">
-              ${escapeHtml(item.service_name || '-')}
-              ${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}
+              ${item.status === 'BLOCKED'
+                ? escapeHtml([String(item.start_time || '').slice(0, 5), String(item.end_time || '').slice(0, 5)].filter(Boolean).join('–') || 'Κλειδωμένες ώρες')
+                : `${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}`}
             </div>
           </button>
           ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}

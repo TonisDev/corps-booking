@@ -785,9 +785,8 @@
           <input class="field" type="tel" id="custPhone" placeholder="69XXXXXXXX">
         </div>
         <div class="form-group" id="bookEmailGroup">
-          <label>Email <span class="field-optional">προαιρετικό</span></label>
+          <label>Email <span class="field-optional">(συμπλήρωσε αν θέλεις να ενημερωθεί ο πελάτης)</span></label>
           <input class="field" type="email" id="custEmail" maxlength="120" inputmode="email" autocomplete="email" placeholder="name@email.com">
-          <p class="muted" style="margin:0.35rem 0 0;">Με μέρα και ώρα φεύγουν επιβεβαίωση, υπενθύμιση και σύνδεσμος ακύρωσης.</p>
         </div>
         <div class="form-group" id="bookServiceGroup">
           <label>Υπηρεσία</label>
@@ -816,7 +815,11 @@
             </p>
             <input type="hidden" id="bookHour" value="">
             <input type="hidden" id="bookMinute" value="">
-            <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Εκτός ωραρίου</button>
+            <span class="with-tip book-outside-wrap">
+              <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Εκτός ωραρίου</button>
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Πάτησε εδώ για να ανοίξεις ώρες που κανονικά είναι εκτός του ωραρίου σου.</span>
+            </span>
             <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;">Διαθέσιμες οι ώρες λειτουργίας του καταστήματος.</p>
           </div>
         </div>
