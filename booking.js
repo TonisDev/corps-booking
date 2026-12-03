@@ -810,7 +810,68 @@
             });
         }
 
+        function initHomeShow() {
+            const root = document.querySelector('.home-show');
+            if (!root) return;
+            const img = root.querySelector('img');
+            const caption = root.querySelector('.home-show-caption');
+            const dots = [...root.querySelectorAll('.home-show-dots button')];
+            const slides = [
+                {
+                    src: 'landing/slide-form.png',
+                    alt: 'Η φόρμα του πελάτη, συμπληρωμένη για αίτημα ραντεβού',
+                    caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.'
+                },
+                {
+                    src: 'landing/slide-approve.png',
+                    alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
+                    caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.'
+                },
+                {
+                    src: 'landing/slide-calendar.png',
+                    alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
+                    caption: 'Και το βλέπεις στο πρόγραμμα.'
+                }
+            ];
+            let index = 0;
+            let timer = 0;
+            const show = (next) => {
+                index = (next + slides.length) % slides.length;
+                const slide = slides[index];
+                img.src = slide.src;
+                img.alt = slide.alt;
+                caption.textContent = slide.caption;
+                dots.forEach((dot, i) => {
+                    const on = i === index;
+                    dot.classList.toggle('is-on', on);
+                    if (on) dot.setAttribute('aria-current', 'true');
+                    else dot.removeAttribute('aria-current');
+                });
+            };
+            const start = () => {
+                window.clearInterval(timer);
+                timer = window.setInterval(() => show(index + 1), 5000);
+            };
+            root.querySelectorAll('.home-show-nav').forEach((button) => {
+                button.addEventListener('click', () => {
+                    show(index + Number(button.dataset.dir || 1));
+                    start();
+                });
+            });
+            dots.forEach((dot, i) => {
+                dot.addEventListener('click', () => {
+                    show(i);
+                    start();
+                });
+            });
+            root.addEventListener('mouseenter', () => window.clearInterval(timer));
+            root.addEventListener('mouseleave', start);
+            show(0);
+            start();
+        }
+
         async function initPage() {
+            initHomeShow();
             if (!business_code && !demoMode) return;
             if (!demoMode) handleHoldReturn();
 

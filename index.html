@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203i">
+    <link rel="stylesheet" href="style.css?v=20261203j">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -283,63 +283,31 @@
             <p class="home-hero-note">Δωρεάν στήσιμο · 1 μήνας δωρεάν · Χωρίς κάρτα</p>
         </section>
         <section class="home-flow" aria-label="Πώς δουλεύει">
-            <article class="home-flow-step">
-                <div class="home-flow-copy">
+            <div class="home-flow-pair">
+                <article class="home-flow-copy">
                     <h3><b>1</b> Ο πελάτης στέλνει αίτημα</h3>
                     <p>Ανοίγει τον σύνδεσμό σου και διαλέγει υπηρεσία, ημέρα και ώρα. Χωρίς λογαριασμό.</p>
-                </div>
-                <div class="home-sample-card home-fake" aria-hidden="true">
-                    <strong>Barber Shop Νίκος</strong>
-                    <p class="home-fake-row"><span>Όνομα</span><b>Γιώργος Παπαδόπουλος</b></p>
-                    <p class="home-fake-row"><span>Υπηρεσία</span><b>Κούρεμα + περιποίηση</b></p>
-                    <p class="home-fake-row"><span>Ημέρα</span><b>Τετάρτη 7 Οκτωβρίου</b></p>
-                    <p class="home-fake-row"><span>Ώρα</span><b>17:00</b></p>
-                    <span class="home-sample-btn">Αίτημα για ραντεβού</span>
-                </div>
-            </article>
-            <article class="home-flow-step is-flip">
-                <div class="home-flow-copy">
+                </article>
+                <article class="home-flow-copy">
                     <h3><b>2</b> Εσύ έχεις τον έλεγχο</h3>
                     <p>Βλέπεις το αίτημα στο ημερολόγιο. Το εγκρίνεις, το απορρίπτεις ή προτείνεις άλλη ώρα, με ένα κλικ.</p>
-                    <a class="home-lead-submit home-create-link home-demo-btn" href="?demo=1">Δες το παράδειγμα</a>
+                </article>
+            </div>
+            <section class="home-show" aria-roledescription="καρουζέλ" aria-label="Πώς φαίνεται">
+                <div class="home-show-frame">
+                    <img id="homeSlide" src="landing/slide-form.png" alt="Η φόρμα του πελάτη, συμπληρωμένη για αίτημα ραντεβού">
                 </div>
-                <div class="home-sample-card home-cal" aria-hidden="true">
-                    <div class="home-cal-top">
-                        <div>
-                            <strong>Barber Shop Νίκος</strong>
-                            <span class="home-cal-range">Δευ 5 – Τετ 7 Οκτ</span>
-                        </div>
-                    </div>
-                    <div class="home-cal-head">
-                        <span></span>
-                        <span>Δευ <b>5</b></span>
-                        <span>Τρι <b>6</b></span>
-                        <span class="is-today">Τετ <b>7</b></span>
-                    </div>
-                    <div class="home-cal-body">
-                        <div class="home-cal-times">
-                            <span>09:00</span><span>11:00</span><span>13:00</span><span>15:00</span><span>17:00</span><span>19:00</span>
-                        </div>
-                        <div class="home-cal-cols">
-                            <div class="home-cal-col">
-                                <div class="home-cal-event is-ok" style="top:0.6%;height:13%;">09:00 · Μάκης<br>Κούρεμα</div>
-                            </div>
-                            <div class="home-cal-col">
-                                <div class="home-cal-event is-ok" style="top:16.9%;height:13%;">11:00 · Αντώνης<br>Fade</div>
-                            </div>
-                            <div class="home-cal-col is-today">
-                                <div class="home-cal-event is-move" style="top:50.2%;height:13%;">15:00 · Πέτρος<br>Αλλαγή ώρας</div>
-                                <div class="home-cal-event is-wait" style="top:66.8%;height:13%;">17:00 · Γιώργος<br>Εκκρεμεί</div>
-                            </div>
-                        </div>
-                    </div>
-                    <ul class="home-cal-legend">
-                        <li><i class="is-ok"></i>Κλεισμένο</li>
-                        <li><i class="is-wait"></i>Εκκρεμεί</li>
-                        <li><i class="is-move"></i>Αλλαγή ώρας</li>
-                    </ul>
+                <div class="home-show-bar">
+                    <button type="button" class="home-show-nav" data-dir="-1" aria-label="Προηγούμενο">‹</button>
+                    <p class="home-show-caption">Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.</p>
+                    <button type="button" class="home-show-nav" data-dir="1" aria-label="Επόμενο">›</button>
                 </div>
-            </article>
+                <div class="home-show-dots">
+                    <button type="button" class="is-on" aria-label="Φόρμα πελάτη"></button>
+                    <button type="button" aria-label="Έγκριση"></button>
+                    <button type="button" aria-label="Πρόγραμμα"></button>
+                </div>
+            </section>
             <article class="home-flow-step">
                 <div class="home-flow-copy">
                     <h3><b>3</b> Πολλές βοηθητικές λειτουργίες που σου λύνουν τα χέρια</h3>
@@ -347,20 +315,24 @@
                 </div>
                 <div class="home-quiet">
                     <article>
-                        <strong>Ειδοποίηση ακύρωσης</strong>
-                        <p>Η ώρα ελευθερώνεται και φεύγει μήνυμα σε όποιον την περίμενε.</p>
+                        <strong>Ειδοποίηση ακύρωσης και λίστα αναμονής</strong>
+                        <p>Σε περίπτωση ακύρωσης, η ώρα ελευθερώνεται και φεύγει μήνυμα σε όποιον την περίμενε.</p>
                     </article>
                     <article>
                         <strong>Google Calendar</strong>
                         <p>Ο πελάτης προσθέτει το κλεισμένο ραντεβού στο ημερολόγιό του.</p>
                     </article>
                     <article>
-                        <strong>Υπενθύμιση</strong>
-                        <p>Πριν το ραντεβού, email στον πελάτη.</p>
+                        <strong>Υπενθυμίσεις</strong>
+                        <p>Πριν το ραντεβού, email υπενθύμισης και στον πελάτη.</p>
                     </article>
-                    <article>
+                    <article class="is-wide">
                         <strong>Στο κινητό σου</strong>
-                        <p>Μόλις μπει αίτημα, ειδοποίηση.</p>
+                        <ul>
+                            <li>Άμεσες ειδοποιήσεις για τα αιτήματα των πελατών.</li>
+                            <li>Καθημερινή σύνοψη για τα ραντεβού σου.</li>
+                            <li>Έγκαιρες ειδοποιήσεις πριν τα ραντεβού.</li>
+                        </ul>
                     </article>
                 </div>
             </article>
@@ -620,6 +592,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261203g"></script>
+    <script src="booking.js?v=20261203h"></script>
 </body>
 </html>
