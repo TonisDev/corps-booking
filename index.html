@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203e">
+    <link rel="stylesheet" href="style.css?v=20261203f">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -270,32 +270,52 @@
     </div>
     <div class="home">
         <header class="home-nav">
-            <img class="home-mark" src="logos/quickbook_logo.png?v=20261203b" alt="QuickBook">
+            <img class="home-mark" src="logos/quickbook_logo.png?v=20261203c" alt="QuickBook">
             <span class="home-nav-actions">
                 <a class="home-nav-link" href="manager.html">Είσοδος</a>
-                <a class="home-nav-cta" href="signup.html">Δημιουργία προφίλ</a>
+                <a class="home-nav-cta" href="#aitima">Ξεκινήστε δωρεάν</a>
             </span>
         </header>
         <section class="home-hero">
-            <div class="home-hero-copy">
-                <p class="home-kicker">Έξυπνη διαχείριση online κρατήσεων</p>
-                <h1>Οι πελάτες κλείνουν από έναν σύνδεσμο. <span class="home-hero-accent">Εσύ εγκρίνεις από το κινητό.</span></h1>
-                <p class="home-hero-lead">Χωρίς εφαρμογή ή λογαριασμό για τον πελάτη.</p>
-                <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
-                <p class="home-hero-note">1 μήνας δωρεάν · χωρίς κάρτα</p>
-            </div>
-            <figure class="home-sample home-sample-cal">
-                <figcaption>Ο πίνακας σου</figcaption>
+            <h1>Ραντεβού χωρίς τηλέφωνα και μηνύματα, <span class="home-hero-accent">με έναν σύνδεσμο.</span></h1>
+            <p class="home-hero-lead">Ο πελάτης κλείνει σε δευτερόλεπτα, χωρίς εφαρμογή ή λογαριασμό. Εσύ εγκρίνεις με ένα κλικ.</p>
+            <ul class="home-chips">
+                <li>Χωρίς εφαρμογή</li>
+                <li>Έγκριση με ένα κλικ</li>
+                <li>Δικός σου σύνδεσμος</li>
+            </ul>
+            <a class="home-lead-submit home-create-link" href="#aitima">Ξεκινήστε δωρεάν</a>
+            <p class="home-hero-note">Δωρεάν στήσιμο · 1 μήνας δωρεάν · Χωρίς κάρτα</p>
+        </section>
+        <section class="home-flow" aria-label="Πώς δουλεύει">
+            <h2>Πώς δουλεύει</h2>
+            <article class="home-flow-step">
+                <div class="home-flow-copy">
+                    <b>1</b>
+                    <h3>Ο πελάτης στέλνει αίτημα</h3>
+                    <p>Ανοίγει τον σύνδεσμό σου και διαλέγει υπηρεσία, ημέρα και ώρα. Χωρίς λογαριασμό.</p>
+                </div>
+                <div class="home-sample-card home-fake" aria-hidden="true">
+                    <strong>Barber Shop Νίκος</strong>
+                    <p class="home-fake-row"><span>Όνομα</span><b>Γιώργος Παπαδόπουλος</b></p>
+                    <p class="home-fake-row"><span>Υπηρεσία</span><b>Κούρεμα + περιποίηση</b></p>
+                    <p class="home-fake-row"><span>Ημέρα</span><b>Τετάρτη 7 Οκτωβρίου</b></p>
+                    <p class="home-fake-row"><span>Ώρα</span><b>17:00</b></p>
+                    <span class="home-sample-btn">Αίτημα για ραντεβού</span>
+                </div>
+            </article>
+            <article class="home-flow-step is-flip">
+                <div class="home-flow-copy">
+                    <b>2</b>
+                    <h3>Εσύ έχεις τον έλεγχο</h3>
+                    <p>Βλέπεις το αίτημα στο ημερολόγιο. Το εγκρίνεις, το απορρίπτεις ή προτείνεις άλλη ώρα, με ένα κλικ.</p>
+                    <a class="home-lead-submit home-create-link home-demo-btn" href="?demo=1">Δες το παράδειγμα</a>
+                </div>
                 <div class="home-sample-card home-cal" aria-hidden="true">
                     <div class="home-cal-top">
                         <div>
                             <strong>Barber Shop Νίκος</strong>
                             <span class="home-cal-range">Δευ 5 – Τετ 7 Οκτ</span>
-                        </div>
-                        <div class="home-cal-tabs">
-                            <span>Μήνας</span>
-                            <span class="is-on">Εβδομάδα</span>
-                            <span>Ημέρα</span>
                         </div>
                     </div>
                     <div class="home-cal-head">
@@ -327,40 +347,25 @@
                         <li><i class="is-move"></i>Αλλαγή ώρας</li>
                     </ul>
                 </div>
-            </figure>
+            </article>
+            <article class="home-flow-step">
+                <div class="home-flow-copy">
+                    <b>3</b>
+                    <h3>Λιγότερα κενά</h3>
+                    <p>Αν ελευθερωθεί μια ώρα, ενημερώνεται όποιος την περίμενε. Μετά την έγκριση, ο πελάτης βάζει το ραντεβού στο Google Calendar.</p>
+                </div>
+                <div class="home-quiet">
+                    <article>
+                        <strong>Ειδοποίηση ακύρωσης</strong>
+                        <p>Η ώρα ελευθερώνεται και φεύγει μήνυμα σε όποιον την περίμενε.</p>
+                    </article>
+                    <article>
+                        <strong>Google Calendar</strong>
+                        <p>Ο πελάτης προσθέτει το κλεισμένο ραντεβού στο ημερολόγιό του.</p>
+                    </article>
+                </div>
+            </article>
         </section>
-        <section class="home-steps" aria-label="Πώς δουλεύει">
-            <h2>Πώς δουλεύει</h2>
-            <ol class="home-step-list">
-                <li>
-                    <b>1</b>
-                    <strong>Πελάτης διαλέγει υπηρεσία και ώρα</strong>
-                    <span>Βλέπει μόνο τις ώρες που χωράνε στο ωράριό σου.</span>
-                </li>
-                <li>
-                    <b>2</b>
-                    <strong>Εσύ εγκρίνεις, αλλάζεις ώρα ή απορρίπτεις από το κινητό</strong>
-                </li>
-            </ol>
-        </section>
-        <section class="home-client" aria-label="Τι βλέπει ο πελάτης">
-            <div class="home-client-copy">
-                <h2>Τι βλέπει ο πελάτης</h2>
-                <p>Η ίδια φόρμα, με τις δικές σου υπηρεσίες και το δικό σου ωράριο.</p>
-                <a class="home-lead-submit home-create-link home-demo-btn" href="?demo=1">Δες ζωντανό παράδειγμα</a>
-            </div>
-            <div class="home-sample-card home-fake" aria-hidden="true">
-                <strong>Barber Shop Νίκος</strong>
-                <p class="home-fake-row"><span>Όνομα</span><b>Γιώργος Παπαδόπουλος</b></p>
-                <p class="home-fake-row"><span>Υπηρεσία</span><b>Κούρεμα + περιποίηση</b></p>
-                <p class="home-fake-row"><span>Ημέρα</span><b>Τετάρτη 7 Οκτωβρίου</b></p>
-                <p class="home-fake-row"><span>Ώρα</span><b>17:00</b></p>
-                <span class="home-sample-btn">Αίτημα για ραντεβού</span>
-            </div>
-        </section>
-        <ul class="home-points">
-            <li><strong>Δικός σου σύνδεσμος.</strong> Οι πελάτες κλείνουν χωρίς εγγραφή.</li>
-        </ul>
         <!-- [START PRICING SECTION - COMMENTED OUT]
         <section class="home-pricing" id="times" aria-label="Τιμές">
             <p class="home-pricing-kicker">Χωρίς προμήθειες ανά ραντεβού</p>
@@ -410,21 +415,32 @@
             </div>
         </section>
         [END PRICING SECTION - COMMENTED OUT] -->
-        <section class="home-close">
+        <section class="home-close" id="aitima">
             <div class="home-request">
                 <div class="home-request-inner">
-                    <h2>Δημιούργησε το προφίλ σου</h2>
-                    <p>1 μήνας δωρεάν. Χωρίς κάρτα.</p>
-                    <a class="home-packs-link" href="paketa.html">Δες τα πακέτα εδώ</a>
-                    <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
+                    <h2>Στήσε το στην επιχείρησή σου</h2>
+                    <p>Άφησε όνομα, επιχείρηση και τηλέφωνο ή email. Σου απαντάμε εκεί για το στήσιμο. Δεν ζητάμε κάρτα.</p>
+                    <form id="leadForm" class="home-lead">
+                        <div class="home-honey" aria-hidden="true">
+                            <input type="text" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <label>Όνομα<input id="leadName" name="contact_name" required maxlength="80" autocomplete="name"></label>
+                        <label>Επιχείρηση<input id="leadBusiness" name="business_name" required maxlength="80" autocomplete="organization"></label>
+                        <label>Τηλέφωνο<input id="leadPhone" name="phone" type="tel" maxlength="24" autocomplete="tel" inputmode="tel"></label>
+                        <label>Email<input id="leadEmail" name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
+                        <p class="home-lead-hint">Φτάνει τηλέφωνο ή email.</p>
+                        <button type="submit" class="home-lead-submit">Στείλε το αίτημα</button>
+                        <p id="leadStatus" class="home-lead-status" role="status"></p>
+                    </form>
+                    <p class="home-lead-hint">Θέλεις να το φτιάξεις μόνος σου; <a href="signup.html">Δημιουργία προφίλ</a> · <a href="paketa.html">Δες τα πακέτα</a></p>
                     <p class="home-lead-hint">Έχεις ήδη προφίλ; <a href="manager.html">Είσοδος</a></p>
                 </div>
             </div>
         </section>
         <footer class="home-foot">
-            <a href="oroi.html" target="_blank" rel="noopener noreferrer">Όροι χρήσης φόρμας<svg class="home-foot-ext" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (ανοίγει σε νέα καρτέλα)</span></a>
-            <a href="oroi-epicheiriseis.html" target="_blank" rel="noopener noreferrer">Όροι επιχειρήσεων<svg class="home-foot-ext" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (ανοίγει σε νέα καρτέλα)</span></a>
-            <a href="aporrito.html" target="_blank" rel="noopener noreferrer">Πολιτική απορρήτου<svg class="home-foot-ext" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="visually-hidden"> (ανοίγει σε νέα καρτέλα)</span></a>
+            <a href="oroi.html">Όροι χρήσης φόρμας</a>
+            <a href="oroi-epicheiriseis.html">Όροι επιχειρήσεων</a>
+            <a href="aporrito.html">Πολιτική απορρήτου</a>
         </footer>
     </div>
     <!-- [SECTION: FORM-HTML] -->
@@ -617,5 +633,49 @@
         </div>
     </div>
     <script src="booking.js?v=20261203e"></script>
+    <script>
+    (function () {
+        const form = document.getElementById('leadForm');
+        if (!form) return;
+        const status = document.getElementById('leadStatus');
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const phone = document.getElementById('leadPhone').value.trim();
+            const email = document.getElementById('leadEmail').value.trim();
+            if (!phone && !email) {
+                status.className = 'home-lead-status is-err';
+                status.textContent = 'Συμπλήρωσε τηλέφωνο ή email.';
+                return;
+            }
+            const button = form.querySelector('button');
+            button.disabled = true;
+            status.className = 'home-lead-status';
+            status.textContent = 'Αποστολή…';
+            try {
+                const res = await fetch('https://corporate-bookings.tonisdevv.workers.dev/api/install-requests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contact_name: document.getElementById('leadName').value.trim(),
+                        business_name: document.getElementById('leadBusiness').value.trim(),
+                        phone,
+                        email,
+                        website: form.querySelector('[name="website"]').value
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Το αίτημα δεν στάλθηκε.');
+                form.reset();
+                status.className = 'home-lead-status is-ok';
+                status.textContent = 'Το λάβαμε. Θα επικοινωνήσουμε στο τηλέφωνο ή στο email που έβαλες.';
+            } catch (err) {
+                status.className = 'home-lead-status is-err';
+                status.textContent = err.message || 'Το αίτημα δεν στάλθηκε.';
+            } finally {
+                button.disabled = false;
+            }
+        });
+    })();
+    </script>
 </body>
 </html>
