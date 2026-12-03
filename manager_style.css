@@ -1017,12 +1017,9 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   flex-direction: column;
   gap: 1.15rem;
 }
-#blockModal form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-}
-#blockModal .modal-form-actions { margin-top: 0; }
+#blockModal form > .form-group,
+#blockModal form > .form-grid { margin: 0 0 1.15rem; }
+#blockModal #blockTimeHint { margin: 0.35rem 0 1.15rem; }
 #bookingModal .form-grid,
 #blockModal .form-grid,
 #actionModal #rescheduleGroup { gap: 1.15rem; }
