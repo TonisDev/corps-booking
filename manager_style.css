@@ -394,7 +394,13 @@ button, input, select, textarea { font-family: inherit; }
 .date-quiet .field { width: 8.1rem; max-width: 38vw; padding: 0.28rem 0.35rem; font-size: 0.75rem; color: var(--text-muted, #64748b); }
 .filter-native { display: none !important; }
 .apt-list { display: flex; flex-direction: column; gap: 0.85rem; max-height: 55vh; overflow-x: hidden; overflow-y: auto; }
-.apt-list.is-history { gap: 0.5rem; }
+.apt-list.is-history { gap: 0.7rem; }
+.apt-list.is-history .apt-day-group {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  overflow: visible;
+}
 .apt-day-group {
   display: flex;
   flex-direction: column;
@@ -413,10 +419,17 @@ button, input, select, textarea { font-family: inherit; }
   color: var(--text-color);
 }
 .apt-list.is-history .apt-day {
-  padding: 0.32rem 0.65rem;
-  font-size: 0.82rem;
+  padding: 0 0.15rem 0.28rem;
+  background: transparent;
+  font-size: 0.78rem;
   font-weight: 700;
+  color: var(--text-muted, #64748b);
 }
+.apt-list.is-history .apt-day-box { margin: 0; }
+.apt-list.is-history .apt-row.is-booked { box-shadow: inset 3px 0 0 #059669; }
+.apt-list.is-history .apt-row.is-cancelled { box-shadow: inset 3px 0 0 #eab308; }
+.apt-list.is-history .apt-row.is-rejected { box-shadow: inset 3px 0 0 #ef4444; }
+.apt-list.is-history .apt-row.is-blocked { box-shadow: inset 3px 0 0 #64748b; }
 .apt-day-box {
   display: flex;
   flex-direction: column;

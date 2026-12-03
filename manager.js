@@ -2777,7 +2777,7 @@ function renderAppointmentList() {
   const q = (document.getElementById('listSearch').value || '').trim();
   const status = document.getElementById('listStatusFilter').value;
   const dayDir = currentListKind === 'booked' || currentListKind === 'pending' ? 1 : -1;
-  const showBadge = currentListKind === 'all' || currentListKind === 'history';
+  const showBadge = currentListKind === 'all';
   const rows = appointmentsForKind(currentListKind)
     .filter(item => !status || item.status === status)
     .filter(item => matchesQuery(item, q))
@@ -2827,8 +2827,13 @@ function renderAppointmentList() {
         const timeText = isUnscheduled(item)
           ? appointmentTimeLabel(item)
           : (blocked ? [start, end].filter(Boolean).join('–') : start);
+        const historyTone = currentListKind !== 'history' ? ''
+          : blocked ? ' is-blocked'
+          : item.status === 'CANCELLED' ? ' is-cancelled'
+          : (item.status === 'REJECTED' || item.status === 'NO_SHOW') ? ' is-rejected'
+          : ' is-booked';
         return `
-        <div class="apt-row${bucketList ? ' apt-row-bucket' : ''}" data-id="${escapeHtml(item.id)}">
+        <div class="apt-row${historyTone}${bucketList ? ' apt-row-bucket' : ''}" data-id="${escapeHtml(item.id)}">
           ${bucketList ? '' : `<input type="checkbox" class="bulk-check" data-id="${escapeHtml(item.id)}" onclick="event.stopPropagation(); syncBulkBar()">`}
           <div class="apt-time${isUnscheduled(item) ? ' is-bucket' : ''}${blocked ? ' is-range' : ''}">${escapeHtml(timeText || '—')}</div>
           <button type="button" class="apt-row-main">
