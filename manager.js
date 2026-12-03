@@ -2382,7 +2382,7 @@ async function fetchAppointments() {
       if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item)) {
         if (!isPastAppointment(item)) booked++;
       }
-      if ((item.status === 'BLOCKED' && !isUnscheduled(item)) || item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || (isPastAppointment(item) && item.status !== 'BLOCKED' && item.status !== 'PENDING' && item.status !== 'WAITLIST')) history++;
+      if (isHistoryItem(item)) history++;
 
       if (isUnscheduled(item)) return;
 
@@ -2448,7 +2448,7 @@ async function fetchAppointments() {
   }
 }
 
-// [SECTION: JS-LISTS] — εγκεκριμένα = μέλλον · ιστορικό = παρελθόν + REJECTED + CANCELLED
+// [SECTION: JS-LISTS] — εγκεκριμένα = μέλλον · ιστορικό = μόνο όσα έχουν ήδη περάσει
 function hasClockTime(value) {
   const match = String(value || '').trim().match(/^(\d{1,2}):(\d{2})/);
   if (!match) return false;
@@ -2493,6 +2493,12 @@ function isPastAppointment(item) {
   const end = item.end_time || item.start_time || '00:00';
   const stamp = new Date(`${item.date}T${end}`).getTime();
   return Number.isFinite(stamp) && stamp < Date.now();
+}
+
+function isHistoryItem(item) {
+  if (!item || isUnscheduled(item)) return false;
+  if (item.status === 'PENDING' || item.status === 'WAITLIST') return false;
+  return isPastAppointment(item);
 }
 
 function formatGreekDate(dateStr) {
@@ -2700,10 +2706,7 @@ function appointmentsForKind(kind) {
     if (kind === 'booked') {
       return !isUnscheduled(item) && (item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isPastAppointment(item);
     }
-    if (kind === 'history') {
-      if (isUnscheduled(item) || item.status === 'PENDING' || item.status === 'WAITLIST') return false;
-      return item.status === 'BLOCKED' || item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || isPastAppointment(item);
-    }
+    if (kind === 'history') return isHistoryItem(item);
     return true;
   });
 }
@@ -2830,7 +2833,7 @@ function openAppointmentList(kind) {
     all: 'Εκκρεμή και εγκεκριμένα της σημερινής μέρας.',
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
-    history: 'Παρελθόντα, απορριφθέντα, ακυρωμένα και κλειστά slots.',
+    history: 'Ραντεβού και κλειστά slots που έχουν ήδη περάσει.',
     unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
@@ -4871,6 +4874,8 @@ function openSettingsModal() {
   document.getElementById('setEmail').value = currentTenantData.email || '';
   const emailNotify = document.getElementById('setEmailNotify');
   if (emailNotify) emailNotify.checked = currentTenantData.email_notify !== false;
+  const emailNotifyCustomer = document.getElementById('setEmailNotifyCustomer');
+  if (emailNotifyCustomer) emailNotifyCustomer.checked = currentTenantData.email_notify_customer !== false;
   const clientHold = document.getElementById('setClientHold');
   if (clientHold) clientHold.checked = currentTenantData.client_hold_enabled === true;
   const payOnline = document.getElementById('setPayOnline');
@@ -5668,6 +5673,7 @@ async function saveSettings(e) {
         work_days, working_hours, services,
         buffer_minutes, telegram_chat_id, form_fields,
         email_notify: document.getElementById('setEmailNotify').checked,
+        email_notify_customer: document.getElementById('setEmailNotifyCustomer') ? document.getElementById('setEmailNotifyCustomer').checked : true,
         client_hold_enabled: document.getElementById('setClientHold') ? document.getElementById('setClientHold').checked : false,
         pay_online_enabled: document.getElementById('setPayOnline') ? document.getElementById('setPayOnline').checked : true,
         pay_shop_enabled: document.getElementById('setPayShop') ? document.getElementById('setPayShop').checked : true,
@@ -5848,7 +5854,7 @@ function clientMatches(item, phone, name) {
 }
 
 function openClientDrawer(phone, name) {
-  const visits = allAppointments.filter((item) => item.status !== 'BLOCKED' && clientMatches(item, phone, name))
+  const visits = allAppointments.filter((item) => item.status !== 'BLOCKED' && clientMatches(item, phone, name) && isPastAppointment(item))
     .sort((a, b) => `${b.date}T${b.start_time || ''}`.localeCompare(`${a.date}T${a.start_time || ''}`));
   const done = visits.filter((item) => item.status === 'BOOKED' || item.status === 'CONFIRMED' || item.status === 'CANCELLED');
   const last = done[0] || visits[0];

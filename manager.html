@@ -371,10 +371,16 @@
           <div class="settings-panel" id="settingsPanel-email">
             <h3 class="settings-panel-title">Email</h3>
             <label class="remember-me with-tip">
-              <input type="checkbox" id="setEmailNotify" checked>
-              Email ενημερώσεις ραντεβού
+              <input type="checkbox" id="setEmailNotifyCustomer" checked>
+              Email προς τον πελάτη
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Πρωινό email στο κατάστημα για την επόμενη μέρα, και υπενθύμιση στον πελάτη 24 ώρες πριν. Αν το κλείσεις, σταματούν και τα δύο.</span>
+              <span class="info-tip-pop" hidden>Υπενθύμιση στον πελάτη 24 ώρες πριν το ραντεβού.</span>
+            </label>
+            <label class="remember-me with-tip" style="margin-top:0.85rem;">
+              <input type="checkbox" id="setEmailNotify" checked>
+              Email προς εσένα
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας. Ισχύει και για τις υπενθυμίσεις των σημειώσεων.</span>
             </label>
           </div>
 
