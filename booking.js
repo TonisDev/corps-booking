@@ -841,20 +841,28 @@
                     h: 790
                 }
             ];
-            const widest = Math.max(...slides.map((slide) => slide.w / slide.h));
             let index = 0;
             let timer = 0;
             let current = reel.querySelector('img');
             let animating = false;
 
-            const slideHeight = () => {
-                const column = stage.clientWidth || root.clientWidth;
-                return Math.max(280, Math.round(column / widest));
+            const fit = (slide) => {
+                const maxW = Math.max(220, stage.clientWidth || root.clientWidth);
+                const maxH = Math.max(260, Math.min(520, Math.round(window.innerHeight * 0.56)));
+                const scale = Math.min(maxW / slide.w, maxH / slide.h);
+                return { w: Math.round(slide.w * scale), h: Math.round(slide.h * scale) };
             };
-            const applySize = (slide) => {
-                const height = slideHeight();
-                stage.style.height = `${height}px`;
-                reel.style.width = `${Math.round(height * slide.w / slide.h)}px`;
+            const place = (img, slide) => {
+                const box = fit(slide);
+                img.style.width = `${box.w}px`;
+                img.style.height = `${box.h}px`;
+                return box;
+            };
+            const applySize = (slide, img) => {
+                const box = place(img || current, slide);
+                stage.style.height = `${box.h}px`;
+                stage.style.setProperty('--slide-shift', `${Math.round(Math.max(box.w, stage.clientWidth || box.w) * 0.72)}px`);
+                return box;
             };
             const paintChrome = () => {
                 const slide = slides[index];
@@ -872,7 +880,6 @@
                 if (animating) return;
                 const slide = slides[n];
                 const direction = dir || 1;
-                applySize(slide);
                 if (!current || reduce) {
                     if (!current) {
                         current = document.createElement('img');
@@ -881,6 +888,7 @@
                     current.src = slide.src;
                     current.alt = slide.alt;
                     current.className = 'is-on';
+                    applySize(slide, current);
                     index = n;
                     paintChrome();
                     return;
@@ -889,6 +897,7 @@
                 const incoming = document.createElement('img');
                 incoming.src = slide.src;
                 incoming.alt = slide.alt;
+                applySize(slide, incoming);
                 incoming.className = direction > 0 ? 'is-enter-next' : 'is-enter-prev';
                 current.className = direction > 0 ? 'is-leave-next' : 'is-leave-prev';
                 reel.appendChild(incoming);
@@ -905,7 +914,7 @@
                     animating = false;
                 };
                 outgoing.addEventListener('animationend', done, { once: true });
-                window.setTimeout(done, 800);
+                window.setTimeout(done, 720);
             };
             const start = () => {
                 window.clearInterval(timer);

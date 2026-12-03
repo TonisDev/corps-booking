@@ -218,58 +218,56 @@ html[data-mode="home"] .page-bg::before {
   gap: 1.75rem;
 }
 .home-show {
-  width: min(1360px, calc(100vw - 3rem));
-  margin-top: 2rem;
-  margin-left: 50%;
-  transform: translateX(-50%);
+  width: min(920px, 100%);
+  margin: 2rem auto 0;
 }
 .home-show-stage {
-  display: flex;
-  justify-content: center;
-  perspective: 1600px;
+  position: relative;
+  perspective: 1200px;
   overflow: hidden;
+  transition: height 0.55s cubic-bezier(0.4, 0.05, 0.2, 1);
 }
 .home-show-reel {
   position: relative;
   height: 100%;
   transform-style: preserve-3d;
-  transition: width 0.7s cubic-bezier(0.4, 0.05, 0.2, 1);
 }
 .home-show-reel img {
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 50%;
-  height: 100%;
+  height: auto;
   width: auto;
   max-width: none;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   transform-origin: center center;
   backface-visibility: hidden;
   border-radius: 0.85rem;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
 }
-.home-show-reel img.is-on { transform: translateX(-50%); }
-.home-show-reel img.is-leave-next { animation: cyl-out-next 0.7s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
-.home-show-reel img.is-enter-next { animation: cyl-in-next 0.7s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
-.home-show-reel img.is-leave-prev { animation: cyl-out-prev 0.7s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
-.home-show-reel img.is-enter-prev { animation: cyl-in-prev 0.7s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
-@keyframes cyl-out-next {
-  from { transform: translateX(-50%) rotateX(0deg); }
-  to { transform: translateX(-50%) rotateX(-90deg); opacity: 0; }
+.home-show-reel img.is-on { transform: translate(-50%, -50%); }
+.home-show-reel img.is-leave-next { animation: car-out-next 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
+.home-show-reel img.is-enter-next { animation: car-in-next 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
+.home-show-reel img.is-leave-prev { animation: car-out-prev 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
+.home-show-reel img.is-enter-prev { animation: car-in-prev 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
+@keyframes car-out-next {
+  from { transform: translate(-50%, -50%) rotateY(0deg); }
+  to { transform: translate(calc(-50% - var(--slide-shift)), -50%) rotateY(46deg); opacity: 0; }
 }
-@keyframes cyl-in-next {
-  from { transform: translateX(-50%) rotateX(90deg); opacity: 0; }
-  to { transform: translateX(-50%) rotateX(0deg); opacity: 1; }
+@keyframes car-in-next {
+  from { transform: translate(calc(-50% + var(--slide-shift)), -50%) rotateY(-46deg); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotateY(0deg); opacity: 1; }
 }
-@keyframes cyl-out-prev {
-  from { transform: translateX(-50%) rotateX(0deg); }
-  to { transform: translateX(-50%) rotateX(90deg); opacity: 0; }
+@keyframes car-out-prev {
+  from { transform: translate(-50%, -50%) rotateY(0deg); }
+  to { transform: translate(calc(-50% + var(--slide-shift)), -50%) rotateY(-46deg); opacity: 0; }
 }
-@keyframes cyl-in-prev {
-  from { transform: translateX(-50%) rotateX(-90deg); opacity: 0; }
-  to { transform: translateX(-50%) rotateX(0deg); opacity: 1; }
+@keyframes car-in-prev {
+  from { transform: translate(calc(-50% - var(--slide-shift)), -50%) rotateY(46deg); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotateY(0deg); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-show-reel { transition: none; }
+  .home-show-stage { transition: none; }
   .home-show-reel img.is-leave-next,
   .home-show-reel img.is-enter-next,
   .home-show-reel img.is-leave-prev,
