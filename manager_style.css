@@ -1951,6 +1951,11 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   }
   .header-brand h2 { font-size: 1.05rem; }
   .header-phone-only { display: flex; }
+  .header-public-share,
+  .header-public-open {
+    min-height: 2.25rem;
+    padding: 0.35rem 0.1rem;
+  }
   .header-logo { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
   .header-desk-only { display: none !important; }
   .header-actions { width: auto; justify-content: flex-end; }
