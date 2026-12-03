@@ -74,6 +74,34 @@ button, input, select, textarea { font-family: inherit; }
 }
 .header-brand h2 { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-brand span { font-size: 0.75rem; color: var(--text-muted); }
+.header-public {
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.05rem;
+}
+.header-phone-only { display: none; }
+.header-public-share,
+.header-public-open {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  padding: 0.15rem 0;
+  min-height: 1.7rem;
+  line-height: 1.2;
+}
+.header-public-share {
+  color: #4f46e5;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+html[data-theme="dark"] .header-public-share,
+body[data-theme="dark"] .header-public-share { color: #a5b4fc; }
+.header-public-open {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
 .header-actions { grid-area: actions; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 /* Τετράγωνο logout πάνω δεξιά — το Lucide svg παίρνει μέγεθος από εδώ, όχι από HTML attrs */
 .btn-logout {
@@ -138,6 +166,30 @@ button, input, select, textarea { font-family: inherit; }
 }
 .manager-side-btn svg { flex: none; width: 1.15rem; height: 1.15rem; }
 .manager-side-btn-bottom { margin-top: auto; }
+.side-public {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.05rem;
+}
+.side-public-share {
+  background: color-mix(in srgb, #4f46e5 9%, transparent);
+  color: #4338ca;
+}
+html[data-theme="dark"] .side-public-share,
+body[data-theme="dark"] .side-public-share { color: #c7d2fe; }
+.side-public-open {
+  align-self: flex-end;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+  padding: 0.05rem 0.45rem 0.2rem;
+}
+.side-public-open:hover { color: var(--text-color); }
 .mobile-dock, .mobile-more { display: none; }
 .support-modal-content { max-width: min(34rem, 96vw); }
 .home-guide { max-width: min(68rem, 96vw); }
@@ -1898,6 +1950,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     padding: max(0.65rem, env(safe-area-inset-top)) 0.75rem 0.7rem;
   }
   .header-brand h2 { font-size: 1.05rem; }
+  .header-phone-only { display: flex; }
   .header-logo { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
   .header-desk-only { display: none !important; }
   .header-actions { width: auto; justify-content: flex-end; }

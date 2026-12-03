@@ -142,6 +142,16 @@ html[data-mode="home"] .page-bg::before {
   max-width: 100%;
   object-fit: contain;
   object-position: left center;
+  filter:
+    drop-shadow(0.55px 0 0 #fff)
+    drop-shadow(-0.55px 0 0 #fff)
+    drop-shadow(0 0.55px 0 #fff)
+    drop-shadow(0 -0.55px 0 #fff)
+    drop-shadow(0.4px 0.4px 0 #fff)
+    drop-shadow(-0.4px -0.4px 0 #fff)
+    drop-shadow(0.4px -0.4px 0 #fff)
+    drop-shadow(-0.4px 0.4px 0 #fff)
+    drop-shadow(0 0 1.6px rgba(255, 255, 255, 0.95));
 }
 .home-nav-actions {
   display: flex;

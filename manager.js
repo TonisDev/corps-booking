@@ -348,8 +348,28 @@ async function changeOwnPassword() {
 
 function openPublicPage() {
   if (!currentBusinessCode) return;
-  const url = `https://quickbook.gr/?business_code=${currentBusinessCode}`;
-  window.open(url, '_blank');
+  window.open(publicBookingUrl(), '_blank', 'noopener');
+}
+
+async function sharePublicPage() {
+  if (!currentBusinessCode) return;
+  const url = publicBookingUrl();
+  const name = (currentTenantData && currentTenantData.name) || 'το κατάστημα';
+  const phone = window.matchMedia('(max-width: 760px)').matches;
+  if (phone && navigator.share) {
+    try {
+      await navigator.share({ title: name, text: `Κλείσε ραντεβού στο ${name}`, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Αντιγράφηκε. Στείλε τον στον πελάτη.');
+  } catch (err) {
+    window.prompt('Αντιγραφή συνδέσμου:', url);
+  }
 }
 
 // [SECTION: JS-AUTH]
