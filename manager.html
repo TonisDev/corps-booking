@@ -199,7 +199,7 @@
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
         </button>
-        <button type="button" class="stat-card clickable" onclick="openAppointmentList('unscheduled')" title="Πελάτες που θέλουν ραντεβού και δεν έχει κλειδώσει ακόμα η ώρα">
+        <button type="button" class="stat-card clickable" onclick="openAppointmentList('unscheduled')" title="Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις.">
           <div>
             <div class="stat-label">Bucket List</div>
             <div class="stat-value" id="statUnscheduled" style="color: #0ea5e9;">0</div>
@@ -213,7 +213,9 @@
           <h3 style="margin:0;">Σήμερα</h3>
           <span id="todayDateLabel" style="font-size: 0.8rem; color: var(--text-muted);"></span>
         </div>
-        <div id="todayList" class="today-list"></div>
+        <div class="apt-day-box">
+          <div id="todayList" class="today-list"></div>
+        </div>
       </div>
 
       <!-- Ημερολόγιο -->
@@ -620,7 +622,7 @@
               <input type="checkbox" id="featBucket" checked>
               Bucket List
             </label>
-            <p class="settings-hint" style="margin:0.35rem 0 0;">Γρήγορη καταχώρηση χωρίς ημερομηνία, ώστε να μην ξεχάσεις κάποιον πελάτη που θέλει ραντεβού και ακόμα δεν έχετε βρει την κατάλληλη ώρα.</p>
+            <p class="settings-hint" style="margin:0.35rem 0 0;">Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.</p>
             <label class="remember-me with-tip" style="margin-top:0.65rem;">
               <input type="checkbox" id="featWaitlist" checked>
               Λίστα αναμονής

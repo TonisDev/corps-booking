@@ -2749,7 +2749,7 @@ function openAppointmentList(kind) {
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
     history: 'Παρελθόντα, απορριφθέντα, ακυρωμένα και κλειστά slots.',
-    unscheduled: 'Πελάτες που θέλουν ραντεβού και δεν έχει κλειδώσει ακόμα η ώρα. Σβήνεις ό,τι θες χωρίς ενημέρωση. Email φεύγει μόνο όταν μπει σε μέρα.'
+    unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
   document.getElementById('listSubtitle').textContent = subtitles[kind] || '';
@@ -2819,6 +2819,7 @@ function renderAppointmentList() {
   list.innerHTML = groups.map((group) => `
     <section class="apt-day-group">
       <h3 class="apt-day">${escapeHtml(formatLongGreekDate(group.date))} · ${group.items.length}</h3>
+      <div class="apt-day-box">
       ${group.items.map((item) => `
         <div class="apt-row${bucketList ? ' apt-row-bucket' : ''}" data-id="${escapeHtml(item.id)}">
           ${bucketList ? '' : `<input type="checkbox" class="bulk-check" data-id="${escapeHtml(item.id)}" onclick="event.stopPropagation(); syncBulkBar()">`}
@@ -2840,6 +2841,7 @@ function renderAppointmentList() {
           ${showBadge ? `<div class="apt-badges">${statusBadge(item)}</div>` : ''}
         </div>
       `).join('')}
+      </div>
     </section>
   `).join('');
 
@@ -2898,7 +2900,7 @@ function openAppointmentDetails(item, opts) {
     document.getElementById('actTitle').textContent = item.customer_name || 'Χωρίς όνομα';
     document.getElementById('actDetails').innerHTML = `
       <div>
-        <p class="guide-note" style="margin-top:0;">Bucket List — δεν είναι ακόμα στο πρόγραμμα. Διέγραψέ το όποτε θες, χωρίς ενημέρωση πελάτη. Email φεύγει μόνο όταν μπει σε μέρα και ώρα.</p>
+        <p class="guide-note" style="margin-top:0;">Δεν έχει κλείσει ακόμα μέρα και ώρα. Όταν τις ορίσεις, μπαίνει στο ημερολόγιο. Αν έχεις βάλει email, ενημερώνεται και ο πελάτης.</p>
         <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
         <div class="form-group" style="margin:0.55rem 0 0;">
           <label for="bucketServiceSelect">Υπηρεσία</label>
