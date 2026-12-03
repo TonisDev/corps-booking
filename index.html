@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203h">
+    <link rel="stylesheet" href="style.css?v=20261203i">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -430,7 +430,9 @@
         </div>
         <!-- Header Επιχείρησης -->
         <div id="businessHeader" class="brand-block hidden">
-            <img id="businessLogo" class="business-logo" src="logos/quickbook_cropped.png" alt="Λογότυπο επιχείρησης" referrerpolicy="no-referrer">
+            <button type="button" id="businessLogoBtn" class="business-logo-btn is-fallback" aria-label="Μεγαλύτερη προβολή λογοτύπου">
+                <img id="businessLogo" class="business-logo" src="logos/quickbook_cropped.png" alt="Λογότυπο επιχείρησης" referrerpolicy="no-referrer">
+            </button>
             <h1 id="businessName"></h1>
             <p id="businessSubtitle">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
             <div class="brand-actions">
@@ -596,6 +598,15 @@
             <button type="button" id="successOk">ΟΚ</button>
         </div>
     </div>
+    <div id="logoModal" class="logo-modal hidden">
+        <button type="button" class="logo-modal-backdrop" id="logoModalBackdrop" aria-label="Κλείσιμο"></button>
+        <div class="logo-modal-card" role="dialog" aria-modal="true" aria-label="Λογότυπο καταστήματος">
+            <button type="button" class="icon-close logo-modal-close" id="logoModalClose" aria-label="Κλείσιμο">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </button>
+            <img id="logoModalImg" alt="" referrerpolicy="no-referrer">
+        </div>
+    </div>
     <div id="shopInfoModal" class="shop-info-modal hidden">
         <div class="shop-info-card" role="dialog" aria-modal="true" aria-labelledby="shopInfoTitle">
             <div class="shop-info-head">
@@ -609,6 +620,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261203f"></script>
+    <script src="booking.js?v=20261203g"></script>
 </body>
 </html>

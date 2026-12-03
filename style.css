@@ -1447,6 +1447,18 @@ a.home-create-link {
   text-align: center;
   margin-bottom: 1.7rem;
 }
+.business-logo-btn {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 1.05rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 1.2rem;
+  cursor: zoom-in;
+}
+.business-logo-btn.is-fallback { cursor: default; }
+.business-logo-btn .business-logo { margin: 0; }
 .business-logo {
   width: 86px;
   height: 86px;
@@ -2008,6 +2020,43 @@ select:disabled, .time-dropdown-btn:disabled {
   background: rgba(15, 23, 42, 0.55);
 }
 .success-modal.hidden { display: none !important; }
+.logo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+}
+.logo-modal.hidden { display: none !important; }
+.logo-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.72);
+  cursor: pointer;
+}
+.logo-modal-card {
+  position: relative;
+  z-index: 1;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 1.25rem;
+  padding: 3.1rem 1.15rem 1.15rem;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+}
+.logo-modal-close { position: absolute; top: 0.65rem; right: 0.65rem; }
+.logo-modal-card img {
+  display: block;
+  width: min(86vw, 32rem);
+  height: min(70vh, 32rem);
+  object-fit: contain;
+  border-radius: 1rem;
+  background: var(--field-bg);
+}
+.logo-modal-card img.has-logo-bg { padding: 1.25rem; box-sizing: border-box; }
 .success-card {
   background: var(--card-bg);
   color: var(--text-color);

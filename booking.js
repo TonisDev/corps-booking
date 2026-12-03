@@ -853,6 +853,8 @@
                 const logoBg = /^#[0-9a-fA-F]{6}$/.test(String(businessData.logo_bg || '')) ? businessData.logo_bg : '';
                 businessLogo.classList.toggle('has-logo-bg', !!logoBg);
                 businessLogo.style.backgroundColor = logoBg;
+                const logoBtn = document.getElementById('businessLogoBtn');
+                if (logoBtn) logoBtn.classList.toggle('is-fallback', !logoUrl);
                 document.getElementById('businessSubtitle').textContent =
                     businessData.booking_subtitle || 'Κλείστε το ραντεβού σας εύκολα και γρήγορα';
                 const welcomeText = document.getElementById('welcomeText');
@@ -1203,6 +1205,24 @@
             document.getElementById('successModal').classList.add('hidden');
         }
 
+        function openLogoPreview() {
+            const button = document.getElementById('businessLogoBtn');
+            const source = document.getElementById('businessLogo');
+            const modal = document.getElementById('logoModal');
+            const image = document.getElementById('logoModalImg');
+            if (!button || !source || !modal || !image || button.classList.contains('is-fallback')) return;
+            image.src = source.currentSrc || source.src;
+            image.alt = source.alt || 'Λογότυπο καταστήματος';
+            image.classList.toggle('has-logo-bg', source.classList.contains('has-logo-bg'));
+            image.style.backgroundColor = source.style.backgroundColor || '';
+            modal.classList.remove('hidden');
+            document.getElementById('logoModalClose')?.focus();
+        }
+
+        function closeLogoPreview() {
+            document.getElementById('logoModal')?.classList.add('hidden');
+        }
+
         function revealBookingResponse() {
             responseContainer.classList.remove('hidden');
             const card = responseContainer.closest('.booking-card');
@@ -1324,6 +1344,12 @@ document.getElementById('takenYes')?.addEventListener('click', acceptTakenNotify
 document.getElementById('takenNo')?.addEventListener('click', closeTakenDialog);
 document.getElementById('takenModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'takenModal') closeTakenDialog();
+});
+document.getElementById('businessLogoBtn')?.addEventListener('click', openLogoPreview);
+document.getElementById('logoModalClose')?.addEventListener('click', closeLogoPreview);
+document.getElementById('logoModalBackdrop')?.addEventListener('click', closeLogoPreview);
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeLogoPreview();
 });
 document.getElementById('shopInfoBtn')?.addEventListener('click', openShopInfo);
 document.getElementById('sharePageBtn')?.addEventListener('click', shareBookingPage);
