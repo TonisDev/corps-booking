@@ -820,25 +820,31 @@
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const slides = [
                 {
-                    src: 'landing/slide-form.png',
+                    src: 'landing/slide-form.png?v=20261204a',
                     alt: 'Η φόρμα του πελάτη, συμπληρωμένη για αίτημα ραντεβού',
                     caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.',
                     w: 496,
-                    h: 1091
+                    h: 637,
+                    maxW: 520,
+                    maxH: 560
                 },
                 {
-                    src: 'landing/slide-approve.png',
+                    src: 'landing/slide-approve.png?v=20261204a',
                     alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
                     caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.',
                     w: 680,
-                    h: 590
+                    h: 590,
+                    maxW: 500,
+                    maxH: 440
                 },
                 {
-                    src: 'landing/slide-calendar.png',
+                    src: 'landing/slide-calendar.png?v=20261204a',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
                     caption: 'Και το βλέπεις στο πρόγραμμα.',
-                    w: 1112,
-                    h: 790
+                    w: 678,
+                    h: 482,
+                    maxW: 600,
+                    maxH: 420
                 }
             ];
             let index = 0;
@@ -847,8 +853,8 @@
             let animating = false;
 
             const fit = (slide) => {
-                const maxW = Math.max(220, stage.clientWidth || root.clientWidth);
-                const maxH = Math.max(260, Math.min(520, Math.round(window.innerHeight * 0.56)));
+                const maxW = Math.min(slide.maxW, Math.max(220, stage.clientWidth || root.clientWidth));
+                const maxH = Math.max(220, Math.min(slide.maxH, Math.round(window.innerHeight * 0.5)));
                 const scale = Math.min(maxW / slide.w, maxH / slide.h);
                 return { w: Math.round(slide.w * scale), h: Math.round(slide.h * scale) };
             };
