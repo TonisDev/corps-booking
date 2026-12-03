@@ -74,34 +74,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .header-brand h2 { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-brand span { font-size: 0.75rem; color: var(--text-muted); }
-.header-public {
-  align-items: center;
-  gap: 0.7rem;
-  margin-top: 0.05rem;
-}
-.header-phone-only { display: none; }
-.header-public-share,
-.header-public-open {
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-  padding: 0.15rem 0;
-  min-height: 1.7rem;
-  line-height: 1.2;
-}
-.header-public-share {
-  color: #4f46e5;
-  font-size: 0.84rem;
-  font-weight: 700;
-}
-html[data-theme="dark"] .header-public-share,
-body[data-theme="dark"] .header-public-share { color: #a5b4fc; }
-.header-public-open {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
+.btn.customer-page-phone { display: none; }
 .header-actions { grid-area: actions; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 /* Τετράγωνο logout πάνω δεξιά — το Lucide svg παίρνει μέγεθος από εδώ, όχι από HTML attrs */
 .btn-logout {
@@ -1950,11 +1923,11 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     padding: max(0.65rem, env(safe-area-inset-top)) 0.75rem 0.7rem;
   }
   .header-brand h2 { font-size: 1.05rem; }
-  .header-phone-only { display: flex; }
-  .header-public-share,
-  .header-public-open {
-    min-height: 2.25rem;
-    padding: 0.35rem 0.1rem;
+  .btn.customer-page-phone {
+    display: inline-flex;
+    order: 0;
+    align-self: flex-start;
+    margin: 0 0 0.65rem;
   }
   .header-logo { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
   .header-desk-only { display: none !important; }

@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203c">
+    <link rel="stylesheet" href="manager_style.css?v=20261203e">
 </head>
 <body data-theme="light">
 
@@ -141,10 +141,6 @@
         <div class="header-brand-text">
           <h2 id="storeTitle">Διαχείριση Καταστήματος</h2>
           <span id="storeCodeSpan"></span>
-          <div class="header-public header-phone-only">
-            <button type="button" class="header-public-share" onclick="sharePublicPage()">Σελίδα πελάτη</button>
-            <button type="button" class="header-public-open" onclick="openPublicPage()">Άνοιγμα</button>
-          </div>
         </div>
       </div>
       <div class="header-actions">
@@ -172,6 +168,7 @@
     </aside>
 
     <div class="container">
+      <button type="button" class="btn customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
       <!-- Στατιστικά -->
       <div class="stats-grid">
         <button type="button" class="stat-card clickable" onclick="openAppointmentList('all')" title="Εκκρεμή και εγκεκριμένα της σημερινής μέρας">
