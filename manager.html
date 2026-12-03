@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203e">
+    <link rel="stylesheet" href="manager_style.css?v=20261203f">
 </head>
 <body data-theme="light">
 
@@ -168,7 +168,6 @@
     </aside>
 
     <div class="container">
-      <button type="button" class="btn customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
       <!-- Στατιστικά -->
       <div class="stats-grid">
         <button type="button" class="stat-card clickable" onclick="openAppointmentList('all')" title="Εκκρεμή και εγκεκριμένα της σημερινής μέρας">
@@ -299,6 +298,7 @@
       </div>
     </div>
 
+    <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
     <button type="button" id="notesFloatBtn" class="notes-float" data-feature="notes" onclick="openStickyBoard()" aria-label="Σημειώσεις" title="Σημειώσεις">
       <i data-lucide="sticky-note" size="18"></i>
     </button>

@@ -74,7 +74,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 .header-brand h2 { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-brand span { font-size: 0.75rem; color: var(--text-muted); }
-.btn.customer-page-phone { display: none; }
+.customer-page-phone { display: none; }
 .header-actions { grid-area: actions; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 /* Τετράγωνο logout πάνω δεξιά — το Lucide svg παίρνει μέγεθος από εδώ, όχι από HTML attrs */
 .btn-logout {
@@ -1737,6 +1737,26 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     cursor: pointer;
   }
   .mobile-fab svg { width: 1.35rem; height: 1.35rem; }
+  .customer-page-phone {
+    display: inline-flex;
+    position: fixed;
+    z-index: 46;
+    left: 0.7rem;
+    bottom: calc(4.55rem + env(safe-area-inset-bottom));
+    align-items: center;
+    height: 2.15rem;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: color-mix(in srgb, var(--header-bg) 88%, transparent);
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 650;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+  }
   .mobile-nav {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -1923,12 +1943,6 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     padding: max(0.65rem, env(safe-area-inset-top)) 0.75rem 0.7rem;
   }
   .header-brand h2 { font-size: 1.05rem; }
-  .btn.customer-page-phone {
-    display: inline-flex;
-    order: 0;
-    align-self: flex-start;
-    margin: 0 0 0.65rem;
-  }
   .header-logo { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
   .header-desk-only { display: none !important; }
   .header-actions { width: auto; justify-content: flex-end; }
