@@ -2911,16 +2911,16 @@ function openAppointmentDetails(item, opts) {
       <div>
         <p class="guide-note" style="margin-top:0;">Δεν έχει κλείσει ακόμα μέρα και ώρα. Όταν τις ορίσεις, μπαίνει στο ημερολόγιο. Αν έχεις βάλει email, ενημερώνεται και ο πελάτης.</p>
         <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
-        <div class="form-group" style="margin:0.55rem 0 0;">
+        <div class="form-group" style="margin:1.15rem 0 0;">
           <label for="bucketServiceSelect">Υπηρεσία</label>
           <select class="field" id="bucketServiceSelect" onchange="syncBucketCustomDuration()">${bucketServiceOptionsHtml(item.service_name, item.duration)}</select>
-          <div class="form-group" id="bucketDurationGroup" style="margin:0.55rem 0 0;" ${isCustomSession(item.service_name) ? '' : 'hidden'}>
+          <div class="form-group" id="bucketDurationGroup" style="margin:1.15rem 0 0;" ${isCustomSession(item.service_name) ? '' : 'hidden'}>
             <label for="bucketCustomDuration">Διάρκεια</label>
             <select class="field" id="bucketCustomDuration">${durationOptionHtml(isCustomSession(item.service_name) ? (Number(item.duration) || 60) : 60)}</select>
           </div>
           <p class="muted" style="margin:0.35rem 0 0;">Μπορείς να την αλλάξεις πριν το βάλεις σε μέρα.</p>
         </div>
-        <div class="form-group" style="margin:0.75rem 0 0;">
+        <div class="form-group" style="margin:1.15rem 0 0;">
           <label for="bucketCustomerEmail">Email πελάτη (προαιρετικό)</label>
           <input class="field" type="email" id="bucketCustomerEmail" value="${escapeHtml(item.customer_email || '')}" placeholder="για επιβεβαίωση όταν μπει στο πρόγραμμα" maxlength="120">
           <p class="muted" style="margin:0.35rem 0 0;">Αν δεν έχει email, ενημέρωσέ τον κατ’ ιδίαν (τηλ./μήνυμα) αφού το βάλεις σε μέρα.</p>

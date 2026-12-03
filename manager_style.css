@@ -1010,6 +1010,24 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   border-color: var(--brand-color, #4f46e5);
 }
 .form-group label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-color); letter-spacing: 0.01em; }
+#loginScreen .form-group { margin: 0 0 1.15rem; }
+#loginScreen .form-group.remember-row { margin-bottom: 0; }
+#bookingModal .book-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+#blockModal form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+#blockModal .modal-form-actions { margin-top: 0; }
+#bookingModal .form-grid,
+#blockModal .form-grid,
+#actionModal #rescheduleGroup { gap: 1.15rem; }
+#actionModal #rescheduleGroup { margin: 0 0 1.15rem; }
+#actionModal #reasonGroup { margin-top: 1.15rem; }
 .field { width: 100%; padding: 0.65rem; border: 1px solid var(--field-border); background: var(--field-bg); color: var(--text-color); border-radius: 0.5rem; box-sizing: border-box; font-size: 0.9rem; }
 .field-with-toggle { position: relative; }
 .field-with-toggle .field { padding-right: 5.6rem; }
