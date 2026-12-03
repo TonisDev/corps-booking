@@ -3,9 +3,31 @@
         const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember'];
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const urlParams = new URLSearchParams(window.location.search);
-        const business_code = urlParams.get('business_code');
+        const demoMode = urlParams.get('demo') === '1' && !urlParams.get('business_code');
+        const business_code = demoMode ? null : urlParams.get('business_code');
+        const DEMO_SHOP = {
+            name: 'Barber Shop Νίκος',
+            client_theme: 'warm',
+            brand_color: '#c2410c',
+            booking_subtitle: 'Διάλεξε υπηρεσία και ώρα. Το κατάστημα εγκρίνει το αίτημα.',
+            intake_mode: 'request',
+            work_days: [1, 2, 3, 4, 5, 6],
+            working_hours: [{ start: '09:00', end: '20:00' }],
+            services: [
+                { name: 'Κούρεμα', duration: 30, price: 15 },
+                { name: 'Κούρεμα + περιποίηση', duration: 45, price: 22 },
+                { name: 'Fade', duration: 40, price: 18 }
+            ],
+            form_fields: { phone: true, email: false, instagram: false, notes: true },
+            address: 'Ερμού 12, Αθήνα',
+            phone: '210 000 0000',
+            buffer_minutes: 0,
+            questions_enabled: false,
+            waitlist_enabled: 0,
+            success_message: 'Σε πραγματικό κατάστημα αυτό το αίτημα θα έφτανε για έγκριση. Εδώ δεν καταχωρήθηκε τίποτα.'
+        };
 
-        if (!business_code && urlParams.get('embed') !== '1') {
+        if (!business_code && !demoMode && urlParams.get('embed') !== '1') {
             fetch(`${API_BASE_URL}/api/landing/visit`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -418,6 +440,11 @@
                 && businessData.pay_shop_enabled !== false);
             const onlineOn = !!(businessData.client_hold_enabled && businessData.connect_ready
                 && businessData.pay_online_enabled !== false);
+            if (demoMode) {
+                el.hidden = true;
+                el.textContent = '';
+                return;
+            }
             el.hidden = false;
             if (holdOn) {
                 el.textContent = `Επιτρέπεται ακύρωση online ${until}. Η εγγύηση δεν επιστρέφεται αν ακυρώσετε ${late} ή αν δεν εμφανιστείτε χωρίς ενημέρωση. Αν προσέλθετε κανονικά, η εγγύηση αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα.`;
@@ -534,6 +561,16 @@
             responseContainer.closest('.booking-card')?.classList.remove('is-answered');
             gcalBtn.classList.add('hidden');
             try {
+                if (demoMode) {
+                    bookingForm.reset();
+                    resetTimePickers();
+                    hideWaitlistBox();
+                    slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
+                    slotHint.className = 'field-help';
+                    fp.clear();
+                    showSuccessDialog(DEMO_SHOP.success_message, '');
+                    return;
+                }
                 const res = await fetch(`${API_BASE_URL}/api/${business_code}/bookings`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -613,16 +650,29 @@
             history.replaceState({}, '', `${location.pathname}${query ? `?${query}` : ''}`);
         }
 
+        function demoOccupied() {
+            return [
+                { start_time: '11:00', end_time: '11:45', status: 'BOOKED' },
+                { start_time: '17:00', end_time: '17:30', status: 'BOOKED' }
+            ];
+        }
+
         async function initPage() {
-            if (!business_code) return;
-            handleHoldReturn();
+            if (!business_code && !demoMode) return;
+            if (!demoMode) handleHoldReturn();
 
             try {
-                const res = await fetch(`${API_BASE_URL}/api/${business_code}/info`, { cache: 'no-store' });
-                let payload = {};
-                try { payload = await res.json(); } catch (e) {}
-                if (!res.ok) {
-                    throw new Error(payload.error || 'Η επιχείρηση δεν βρέθηκε.');
+                let payload;
+                if (demoMode) {
+                    payload = DEMO_SHOP;
+                    document.getElementById('demoBanner')?.classList.remove('hidden');
+                } else {
+                    const res = await fetch(`${API_BASE_URL}/api/${business_code}/info`, { cache: 'no-store' });
+                    payload = {};
+                    try { payload = await res.json(); } catch (e) {}
+                    if (!res.ok) {
+                        throw new Error(payload.error || 'Η επιχείρηση δεν βρέθηκε.');
+                    }
                 }
 
                 businessData = payload;
@@ -922,9 +972,14 @@
             }
 
             try {
-                const response = await fetch(`${API_BASE_URL}/api/${business_code}/availability?date=${dateStr}`, { cache: 'no-store' });
-                if (!response.ok) throw new Error('Availability request failed');
-                const data = await response.json();
+                let data;
+                if (demoMode) {
+                    data = { occupied: demoOccupied() };
+                } else {
+                    const response = await fetch(`${API_BASE_URL}/api/${business_code}/availability?date=${dateStr}`, { cache: 'no-store' });
+                    if (!response.ok) throw new Error('Availability request failed');
+                    data = await response.json();
+                }
 
                 if (requestId !== availabilityRequestId) return;
                 window._lastOccupied = data.occupied || [];

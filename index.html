@@ -263,35 +263,25 @@
         <header class="home-nav">
             <img class="home-mark" src="logos/quickbook_logo.png" alt="QuickBook">
             <span class="home-nav-actions">
-                <a class="home-nav-link" href="signup.html">Δημιουργία</a>
                 <a class="home-nav-link" href="manager.html">Είσοδος</a>
+                <a class="home-nav-cta" href="signup.html">Δημιουργία προφίλ</a>
             </span>
         </header>
         <section class="home-hero">
-            <p class="home-kicker">Έξυπνη διαχείριση online κρατήσεων</p>
-            <h1>Οργανώστε τα ραντεβού σας εύκολα, <span class="home-hero-accent">μέσα από έναν μοναδικό σύνδεσμο</span></h1>
-            <p class="home-hero-lead">Οι πελάτες σας επιλέγουν την υπηρεσία και την ώρα που επιθυμούν. Το αίτημα φτάνει αμέσως στον πίνακα ελέγχου σας για έγκριση, απόρριψη ή προσαρμογή. Όλα γίνονται άμεσα και απλά, χωρίς λήψη εφαρμογής ή δημιουργία λογαριασμού από τον πελάτη.</p>
-            <p class="home-free">Το στήσιμο είναι δωρεάν. Ο πρώτος μήνας είναι κι αυτός δωρεάν, χωρίς κάρτα και χωρίς δέσμευση.</p>
-        </section>
-        <section class="home-samples" aria-label="Παράδειγμα">
-            <figure class="home-sample">
-                <figcaption>Η εμπειρία του πελάτη σας</figcaption>
-                <div class="home-sample-card">
-                    <strong>Barber Shop Νίκος</strong>
-                    <label>Όνομα<input readonly tabindex="-1" value="Γιώργος Παπαδόπουλος"></label>
-                    <label>Υπηρεσία<input readonly tabindex="-1" value="Κούρεμα + περιποίηση"></label>
-                    <label>Ημέρα<input readonly tabindex="-1" value="Τετάρτη 7 Οκτωβρίου"></label>
-                    <label>Ώρα<input readonly tabindex="-1" value="17:00"></label>
-                    <span class="home-sample-btn">Αίτημα για ραντεβού</span>
-                </div>
-            </figure>
+            <div class="home-hero-copy">
+                <p class="home-kicker">Έξυπνη διαχείριση online κρατήσεων</p>
+                <h1>Οι πελάτες κλείνουν από έναν σύνδεσμο. <span class="home-hero-accent">Εσύ εγκρίνεις από το κινητό.</span></h1>
+                <p class="home-hero-lead">Χωρίς εφαρμογή και χωρίς λογαριασμό για τον πελάτη.</p>
+                <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
+                <p class="home-hero-note">1 μήνας δωρεάν · χωρίς κάρτα</p>
+            </div>
             <figure class="home-sample home-sample-cal">
-                <figcaption>Ο δικός σας πίνακας ελέγχου — Εβδομαδιαίο ημερολόγιο</figcaption>
+                <figcaption>Ο πίνακας σου</figcaption>
                 <div class="home-sample-card home-cal" aria-hidden="true">
                     <div class="home-cal-top">
                         <div>
                             <strong>Barber Shop Νίκος</strong>
-                            <span class="home-cal-range">Δευ 5 – Παρ 9 Οκτ</span>
+                            <span class="home-cal-range">Δευ 5 – Τετ 7 Οκτ</span>
                         </div>
                         <div class="home-cal-tabs">
                             <span>Μήνας</span>
@@ -304,8 +294,6 @@
                         <span>Δευ <b>5</b></span>
                         <span>Τρι <b>6</b></span>
                         <span class="is-today">Τετ <b>7</b></span>
-                        <span>Πεμ <b>8</b></span>
-                        <span>Παρ <b>9</b></span>
                     </div>
                     <div class="home-cal-body">
                         <div class="home-cal-times">
@@ -314,29 +302,64 @@
                         <div class="home-cal-cols">
                             <div class="home-cal-col">
                                 <div class="home-cal-event is-ok" style="top:0.6%;height:13%;">09:00 · Μάκης<br>Κούρεμα</div>
-                                <div class="home-cal-event is-wait" style="top:66.8%;height:13%;">17:00 · Λεωνίδας<br>Εκκρεμεί</div>
                             </div>
                             <div class="home-cal-col">
                                 <div class="home-cal-event is-ok" style="top:16.9%;height:13%;">11:00 · Αντώνης<br>Fade</div>
                             </div>
                             <div class="home-cal-col is-today">
-                                <div class="home-cal-event is-ok" style="top:0.6%;height:13%;">09:00 · Κώστας<br>Κούρεμα</div>
                                 <div class="home-cal-event is-move" style="top:50.2%;height:13%;">15:00 · Πέτρος<br>Αλλαγή ώρας</div>
                                 <div class="home-cal-event is-wait" style="top:66.8%;height:13%;">17:00 · Γιώργος<br>Εκκρεμεί</div>
                             </div>
-                            <div class="home-cal-col">
-                                <div class="home-cal-event is-ok" style="top:33.5%;height:13%;">13:00 · Δημήτρης<br>Κούρεμα</div>
-                            </div>
-                            <div class="home-cal-col">
-                                <div class="home-cal-event is-wait" style="top:16.9%;height:13%;">11:00 · Στέφανος<br>Εκκρεμεί</div>
-                                <div class="home-cal-event is-ok" style="top:50.2%;height:13%;">15:00 · Νίκος<br>Κούρεμα</div>
-                            </div>
                         </div>
                     </div>
-                    <p class="home-cal-caption">Έγκριση, απόρριψη ή μεταφορά ραντεβού με ένα κλικ — εύκολα, γρήγορα και οργανωμένα.</p>
+                    <ul class="home-cal-legend">
+                        <li><i class="is-ok"></i>Κλεισμένο</li>
+                        <li><i class="is-wait"></i>Εκκρεμεί</li>
+                        <li><i class="is-move"></i>Αλλαγή ώρας</li>
+                    </ul>
                 </div>
             </figure>
         </section>
+        <section class="home-steps" aria-label="Πώς δουλεύει">
+            <h2>Πώς δουλεύει</h2>
+            <ol class="home-step-list">
+                <li>
+                    <b>1</b>
+                    <strong>Στέλνεις τον σύνδεσμο</strong>
+                    <span>Bio, QR ή Instagram. Ο πελάτης δεν κατεβάζει τίποτα.</span>
+                </li>
+                <li>
+                    <b>2</b>
+                    <strong>Διαλέγει υπηρεσία και ώρα</strong>
+                    <span>Βλέπει μόνο τις ώρες που χωράνε στο ωράριό σου.</span>
+                </li>
+                <li>
+                    <b>3</b>
+                    <strong>Εσύ αποφασίζεις</strong>
+                    <span>Εγκρίνεις, αλλάζεις ή απορρίπτεις από το κινητό.</span>
+                </li>
+            </ol>
+        </section>
+        <section class="home-client" aria-label="Τι βλέπει ο πελάτης">
+            <div class="home-client-copy">
+                <h2>Τι βλέπει ο πελάτης</h2>
+                <p>Η ίδια φόρμα, με τις δικές σου υπηρεσίες και το δικό σου ωράριο. Στο παράδειγμα μπορείς να τη συμπληρώσεις. Δεν φεύγει κράτηση και δεν στέλνεται email.</p>
+                <a class="home-demo-link" href="?demo=1">Δες ζωντανό παράδειγμα</a>
+            </div>
+            <div class="home-sample-card home-fake" aria-hidden="true">
+                <strong>Barber Shop Νίκος</strong>
+                <p class="home-fake-row"><span>Όνομα</span><b>Γιώργος Παπαδόπουλος</b></p>
+                <p class="home-fake-row"><span>Υπηρεσία</span><b>Κούρεμα + περιποίηση</b></p>
+                <p class="home-fake-row"><span>Ημέρα</span><b>Τετάρτη 7 Οκτωβρίου</b></p>
+                <p class="home-fake-row"><span>Ώρα</span><b>17:00</b></p>
+                <span class="home-sample-btn">Αίτημα για ραντεβού</span>
+            </div>
+        </section>
+        <ul class="home-points">
+            <li><strong>Δικός σου σύνδεσμος.</strong> Οι πελάτες κλείνουν χωρίς εγγραφή.</li>
+            <li><strong>Email και Telegram.</strong> Το αίτημα δεν χάνεται στα μηνύματα του Instagram.</li>
+            <li><strong>Χωρίς προμήθεια ανά ραντεβού.</strong> Το στήσιμο το αναλαμβάνουμε εμείς.</li>
+        </ul>
         <!-- [START PRICING SECTION - COMMENTED OUT]
         <section class="home-pricing" id="times" aria-label="Τιμές">
             <p class="home-pricing-kicker">Χωρίς προμήθειες ανά ραντεβού</p>
@@ -390,7 +413,7 @@
             <div class="home-request">
                 <div class="home-request-inner">
                     <h2>Δημιούργησε το προφίλ σου</h2>
-                    <p>1 μήνας δωρεάν χρήσης! Χωρίς δέσμευση κάρτας.</p>
+                    <p>1 μήνας δωρεάν. Χωρίς κάρτα.</p>
                     <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
                     <p class="home-lead-hint">Έχεις ήδη προφίλ; <a href="manager.html">Είσοδος</a></p>
                 </div>
@@ -404,6 +427,7 @@
     </div>
     <!-- [SECTION: FORM-HTML] -->
     <div class="booking-card">
+        <p id="demoBanner" class="demo-banner hidden">Αυτό είναι παράδειγμα. Η κράτηση δεν καταχωρείται και δεν στέλνεται email. <a href="./">Πίσω στην αρχική</a></p>
         <!-- Loading State Αρχικής Φόρτωσης Επιχείρησης -->
         <div id="initialLoader" class="form-loader">
             <span class="form-loader-dot"></span>
@@ -577,6 +601,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261201e"></script>
+    <script src="booking.js?v=20261203a"></script>
 </body>
 </html>
