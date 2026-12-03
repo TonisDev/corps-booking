@@ -1334,6 +1334,9 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 [data-theme="dark"] .fc-theme-standard td, [data-theme="dark"] .fc-theme-standard th, [data-theme="dark"] .fc-theme-standard .fc-scrollgrid { border-color: #334155; }
 [data-theme="dark"] .fc-button-primary { background-color: #4f46e5; border-color: #4f46e5; }
 .fc-timegrid-slot, .fc-daygrid-day { cursor: pointer; }
+.fc .fc-col-header-cell.is-day-action,
+.fc .fc-list-day.is-day-action,
+.week-line { cursor: pointer; }
 .fc-dayGridMonth-view .fc-event-title,
 .fc-dayGridWeek-view .fc-event-title {
   font-weight: 650;

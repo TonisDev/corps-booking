@@ -1882,9 +1882,12 @@ function syncPhoneWeekBoard() {
     `);
   }
   board.innerHTML = rows.join('');
-  board.querySelectorAll('.week-line-label').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const [y, m, d] = btn.getAttribute('data-date').split('-').map(Number);
+  board.querySelectorAll('.week-line').forEach((line) => {
+    line.addEventListener('click', (event) => {
+      if (event.target.closest('.week-chip')) return;
+      const btn = line.querySelector('.week-line-label');
+      const [y, m, d] = String(btn && btn.getAttribute('data-date') || '').split('-').map(Number);
+      if (!y || !m || !d) return;
       openSlotChoice({ date: new Date(y, m - 1, d, 12, 0, 0), view: { type: 'dayGridWeek' } });
     });
   });
@@ -2222,6 +2225,17 @@ function initCalendar() {
       const timed = type === 'timeGridWeek' || type === 'timeGridDay' || type === 'listWeek';
       if (!timed || !dayHeaderHasOutside(arg.date)) return arg.text;
       return { html: `${arg.text}<span class="outside-mark">εκτός</span>` };
+    },
+    dayHeaderDidMount: (arg) => {
+      const type = arg.view && arg.view.type;
+      if (type !== 'timeGridWeek' && type !== 'dayGridWeek' && type !== 'listWeek') return;
+      if (!arg.date) return;
+      arg.el.classList.add('is-day-action');
+      arg.el.addEventListener('click', (event) => {
+        if (calendarClickIgnored()) return;
+        if (event.target.closest('.fc-event')) return;
+        openSlotChoice({ date: arg.date, view: { type: 'dayGridWeek' } });
+      });
     },
     headerToolbar: calendarToolbar(),
     buttonText: calendarButtonText(),
