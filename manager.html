@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203f">
+    <link rel="stylesheet" href="manager_style.css?v=20261203h">
 </head>
 <body data-theme="light">
 
@@ -153,16 +153,14 @@
 
     <div class="manager-body">
     <aside class="manager-side" aria-label="Μενού">
-      <div class="side-public">
-        <button type="button" class="manager-side-btn side-public-share" onclick="sharePublicPage()" title="Αντιγραφή συνδέσμου για τον πελάτη"><i data-lucide="share-2" size="18"></i><span>Σελίδα πελάτη</span></button>
-        <button type="button" class="side-public-open" onclick="openPublicPage()" title="Άνοιγμα σελίδας">Άνοιγμα</button>
-      </div>
+      <button type="button" class="manager-side-btn side-public-share" onclick="openPublicPage()" title="Άνοιγμα σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
       <button type="button" class="manager-side-btn" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
+      <button type="button" class="manager-side-btn" onclick="openMyQr()" title="QR της σελίδας πελάτη — λήψη ή κοινοποίηση"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
       <button type="button" class="manager-side-btn" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
       <button type="button" class="manager-side-btn manager-side-btn-bottom" id="supportSideBtn" onclick="openSupportModal()" title="Chat με τον δημιουργό του QuickBook"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="supportUnreadDot" class="side-unread-dot" hidden></span></button>
     </aside>
@@ -293,6 +291,7 @@
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
         <button type="button" class="mobile-more-action" id="mobileSupportBtn" onclick="closeMobileMore(); openSupportModal()"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="mobileSupportDot" class="side-unread-dot" hidden></span></button>
       </div>
@@ -1059,6 +1058,25 @@
     </div>
   </div>
 
+  <div class="modal" id="myQrModal">
+    <div class="modal-content my-qr-card">
+      <div class="modal-head">
+        <h3>το QR μου</h3>
+        <button type="button" class="icon-close" onclick="closeModal('myQrModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="my-qr-lead">Η σελίδα κρατήσεων. Κατέβασέ το ως εικόνα ή κοινοποίησέ το.</p>
+      <div id="myQrBox" aria-label="QR σελίδας πελάτη"></div>
+      <p id="myQrName"></p>
+      <div class="my-qr-actions">
+        <button type="button" class="btn" onclick="downloadMyQr()">Λήψη εικόνας</button>
+        <button type="button" class="btn btn-outline" onclick="shareMyQr()">Κοινοποίηση</button>
+      </div>
+      <p class="my-qr-hint">Στο κινητό, από την κοινοποίηση το αποθηκεύεις στις φωτογραφίες.</p>
+    </div>
+  </div>
+
   <div class="modal" id="homeGuideModal">
     <div class="modal-content home-guide">
       <div class="modal-head">
@@ -1177,7 +1195,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261203a"></script>
+<script src="manager.js?v=20261203c"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

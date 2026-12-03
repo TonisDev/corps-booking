@@ -139,30 +139,12 @@ button, input, select, textarea { font-family: inherit; }
 }
 .manager-side-btn svg { flex: none; width: 1.15rem; height: 1.15rem; }
 .manager-side-btn-bottom { margin-top: auto; }
-.side-public {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.05rem;
-}
 .side-public-share {
   background: color-mix(in srgb, #4f46e5 9%, transparent);
   color: #4338ca;
 }
 html[data-theme="dark"] .side-public-share,
 body[data-theme="dark"] .side-public-share { color: #c7d2fe; }
-.side-public-open {
-  align-self: flex-end;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 650;
-  cursor: pointer;
-  padding: 0.05rem 0.45rem 0.2rem;
-}
-.side-public-open:hover { color: var(--text-color); }
 .mobile-dock, .mobile-more { display: none; }
 .support-modal-content { max-width: min(34rem, 96vw); }
 .home-guide { max-width: min(68rem, 96vw); }
@@ -1304,6 +1286,24 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 }
 .admin-qr-card p { margin: 0 0 0.55rem; font-size: 0.72rem; font-weight: 700; color: var(--text-color); }
 #adminQr { width: 120px; height: 120px; margin: 0 auto; background: #fff; border-radius: 0.5rem; padding: 0.2rem; }
+#myQrModal .modal-content { max-width: 420px; text-align: center; }
+.my-qr-lead { margin: 0 0 0.85rem; color: var(--text-muted); font-size: 0.88rem; line-height: 1.45; }
+#myQrBox {
+  width: 240px;
+  height: 240px;
+  margin: 0 auto 0.75rem;
+  background: #fff;
+  border-radius: 0.85rem;
+  padding: 0.45rem;
+  box-sizing: border-box;
+}
+#myQrBox canvas,
+#myQrBox img { display: block; width: 100% !important; height: auto !important; }
+#myQrBox table { display: none !important; }
+#myQrName { margin: 0 0 0.9rem; font-weight: 700; }
+.my-qr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+.my-qr-actions .btn { flex: 1 1 9rem; justify-content: center; }
+.my-qr-hint { margin: 0.8rem 0 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
 .form-field-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem 1rem; }
 .form-field-toggles label { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--text-color); cursor: pointer; }
 .extra-field-toggle, .extra-field-title { grid-column: 1 / -1; }

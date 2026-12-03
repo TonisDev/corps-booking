@@ -142,12 +142,6 @@ html[data-mode="home"] .page-bg::before {
   max-width: 100%;
   object-fit: contain;
   object-position: left center;
-  filter:
-    drop-shadow(0.3px 0 0 #fff)
-    drop-shadow(-0.3px 0 0 #fff)
-    drop-shadow(0 0.3px 0 #fff)
-    drop-shadow(0 -0.3px 0 #fff)
-    drop-shadow(0 0 0.7px rgba(255, 255, 255, 0.9));
 }
 .home-nav-actions {
   display: flex;
@@ -1267,11 +1261,19 @@ a.home-create-link {
   color: var(--text-muted) !important;
 }
 
+.brand-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.95rem;
+}
 #shopInfoBtn, .shot-info {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 0.95rem;
+  margin-top: 0;
+  min-height: 2.75rem;
   padding: 0.45rem 1.05rem;
   background: var(--brand-color) !important;
   border: 0;
@@ -1288,6 +1290,30 @@ a.home-create-link {
   filter: brightness(1.08);
   box-shadow: 0 0 30px color-mix(in srgb, var(--brand-color) 52%, transparent);
 }
+#sharePageBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1.05rem;
+  background: transparent !important;
+  border: 1.5px solid var(--brand-color);
+  border-radius: 999px;
+  color: var(--brand-color) !important;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+#sharePageBtn svg { width: 1rem; height: 1rem; flex: none; }
+#sharePageBtn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.share-page-note {
+  margin: 0.45rem 0 0;
+  min-height: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted) !important;
+}
+.share-page-note:empty { display: none; }
 .ask-shop-btn {
   position: fixed;
   right: 1rem;

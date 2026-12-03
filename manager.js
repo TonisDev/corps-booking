@@ -351,27 +351,6 @@ function openPublicPage() {
   window.open(publicBookingUrl(), '_blank', 'noopener');
 }
 
-async function sharePublicPage() {
-  if (!currentBusinessCode) return;
-  const url = publicBookingUrl();
-  const name = (currentTenantData && currentTenantData.name) || 'το κατάστημα';
-  const phone = window.matchMedia('(max-width: 760px)').matches;
-  if (phone && navigator.share) {
-    try {
-      await navigator.share({ title: name, text: `Κλείσε ραντεβού στο ${name}`, url });
-      return;
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    showToast('Αντιγράφηκε. Στείλε τον στον πελάτη.');
-  } catch (err) {
-    window.prompt('Αντιγραφή συνδέσμου:', url);
-  }
-}
-
 // [SECTION: JS-AUTH]
 function writeAuth(code, token, remember) {
   localStorage.removeItem('biz_code');
@@ -3546,6 +3525,143 @@ async function copyInstagramPack() {
   } catch (err) {
     window.prompt('Αντίγραψε για Share:', text);
   }
+}
+
+function renderMyQr() {
+  const box = document.getElementById('myQrBox');
+  if (!box || !currentBusinessCode) return;
+  const url = publicBookingUrl();
+  if (box.dataset.url === url && box.querySelector('canvas, img')) return;
+  box.innerHTML = '';
+  box.dataset.url = url;
+  if (typeof QRCode === 'undefined') {
+    box.textContent = url;
+    return;
+  }
+  new QRCode(box, {
+    text: url,
+    width: 240,
+    height: 240,
+    colorDark: '#0f172a',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+}
+
+function openMyQr() {
+  if (!currentBusinessCode) return;
+  renderMyQr();
+  const nameEl = document.getElementById('myQrName');
+  if (nameEl) nameEl.textContent = (currentTenantData && currentTenantData.name) || '';
+  openModal('myQrModal');
+}
+
+function myQrSource() {
+  const box = document.getElementById('myQrBox');
+  if (!box) return null;
+  return box.querySelector('canvas') || box.querySelector('img');
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  words.forEach((word) => {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  });
+  if (line) lines.push(line);
+  const shown = lines.slice(0, 2);
+  const start = y - ((shown.length - 1) * lineHeight) / 2;
+  shown.forEach((row, i) => ctx.fillText(row, x, start + i * lineHeight));
+}
+
+async function myQrImageBlob() {
+  const src = myQrSource();
+  if (!src) return null;
+  if (document.fonts && document.fonts.load) {
+    try { await document.fonts.load('700 46px "IBM Plex Sans"'); } catch (err) {}
+  }
+  const name = ((currentTenantData && currentTenantData.name) || 'QuickBook').trim();
+  const canvas = document.createElement('canvas');
+  const w = 900;
+  const h = 1120;
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#0f172a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 46px "IBM Plex Sans", sans-serif';
+  wrapCanvasText(ctx, name, w / 2, 88, w - 120, 56);
+  const qrSize = 640;
+  const qrX = (w - qrSize) / 2;
+  const qrY = 170;
+  ctx.drawImage(src, qrX, qrY, qrSize, qrSize);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '600 34px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Κλείσε ραντεβού', w / 2, qrY + qrSize + 78);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '500 24px "IBM Plex Sans", sans-serif';
+  ctx.fillText('Σκάναρε τον κωδικό', w / 2, qrY + qrSize + 124);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+function myQrFileName() {
+  const code = String(currentBusinessCode || 'quickbook').replace(/[^\w.-]+/g, '-');
+  return `qr-${code}.png`;
+}
+
+async function downloadMyQr() {
+  const blob = await myQrImageBlob();
+  if (!blob) {
+    showToast('Το QR δεν είναι έτοιμο.', true);
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = myQrFileName();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast('Η εικόνα κατέβηκε.');
+}
+
+async function shareMyQr() {
+  const blob = await myQrImageBlob();
+  const name = (currentTenantData && currentTenantData.name) || 'QuickBook';
+  const page = publicBookingUrl();
+  if (blob && navigator.share) {
+    const file = new File([blob], myQrFileName(), { type: 'image/png' });
+    try {
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: name,
+          text: `Κλείσε ραντεβού στο ${name}`,
+          files: [file]
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    try {
+      await navigator.share({ title: name, text: `Κλείσε ραντεβού στο ${name}`, url: page });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await downloadMyQr();
 }
 
 let pendingWaitlistOffer = null;

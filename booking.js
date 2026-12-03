@@ -217,6 +217,26 @@
             document.body.classList.remove('shop-info-open');
         }
 
+        async function shareBookingPage() {
+            const name = (document.getElementById('businessName')?.textContent || '').trim() || 'Ραντεβού';
+            const url = window.location.href.split('#')[0];
+            const note = document.getElementById('sharePageNote');
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: name, text: `Κλείσε ραντεβού στο ${name}`, url });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            try {
+                await navigator.clipboard.writeText(url);
+                if (note) note.textContent = 'Ο σύνδεσμος αντιγράφηκε.';
+            } catch (err) {
+                window.prompt('Αντιγραφή συνδέσμου:', url);
+            }
+        }
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') closeShopInfo();
         });
@@ -1172,6 +1192,7 @@ document.getElementById('takenModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'takenModal') closeTakenDialog();
 });
 document.getElementById('shopInfoBtn')?.addEventListener('click', openShopInfo);
+document.getElementById('sharePageBtn')?.addEventListener('click', shareBookingPage);
 document.getElementById('successOk')?.addEventListener('click', closeSuccessDialog);
 document.getElementById('shopInfoModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'shopInfoModal') closeShopInfo();
