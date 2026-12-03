@@ -2594,7 +2594,7 @@ function statusBadge(item) {
   if (item.status === 'NO_SHOW') cls = 'badge-rejected';
   const pendingReason = item.status === 'PENDING' && item.hold_status === 'failed' ? ' · αδυναμία εγγύησης' : '';
   const bits = [`<span class="badge ${cls}">${statusLabel(item.status)}${pendingReason}</span>`];
-  if (past) bits.push('<span class="badge badge-past">Παρελθόν</span>');
+  if (past && currentListKind !== 'history') bits.push('<span class="badge badge-past">Παρελθόν</span>');
   if (item.proposed_date && item.propose_token) {
     bits.push(`<span class="badge badge-pending">Πρόταση ${escapeHtml(formatGreekDate(item.proposed_date))} ${escapeHtml((item.proposed_start_time || '').slice(0, 5))}</span>`);
   }
@@ -2820,27 +2820,31 @@ function renderAppointmentList() {
     <section class="apt-day-group">
       <h3 class="apt-day">${escapeHtml(formatLongGreekDate(group.date))} · ${group.items.length}</h3>
       <div class="apt-day-box">
-      ${group.items.map((item) => `
+      ${group.items.map((item) => {
+        const blocked = item.status === 'BLOCKED';
+        const start = String(item.start_time || '').slice(0, 5);
+        const end = String(item.end_time || '').slice(0, 5);
+        const timeText = isUnscheduled(item)
+          ? appointmentTimeLabel(item)
+          : (blocked ? [start, end].filter(Boolean).join('–') : start);
+        return `
         <div class="apt-row${bucketList ? ' apt-row-bucket' : ''}" data-id="${escapeHtml(item.id)}">
           ${bucketList ? '' : `<input type="checkbox" class="bulk-check" data-id="${escapeHtml(item.id)}" onclick="event.stopPropagation(); syncBulkBar()">`}
-          <div class="apt-time${isUnscheduled(item) ? ' is-bucket' : ''}">${escapeHtml(isUnscheduled(item) ? appointmentTimeLabel(item) : appointmentTimeLabel(item).slice(0, 5))}</div>
+          <div class="apt-time${isUnscheduled(item) ? ' is-bucket' : ''}${blocked ? ' is-range' : ''}">${escapeHtml(timeText || '—')}</div>
           <button type="button" class="apt-row-main">
-            <div style="font-weight:650;">
+            <div class="apt-row-title">
               ${waitlistRank.has(item.id) ? `<span class="badge badge-waitlist">#${waitlistRank.get(item.id)}</span> ` : ''}
-              ${item.status === 'BLOCKED'
+              ${blocked
                 ? `<span>${escapeHtml(blockedLabel(item))}</span>`
                 : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`}
             </div>
-            <div class="apt-row-meta">
-              ${item.status === 'BLOCKED'
-                ? escapeHtml([String(item.start_time || '').slice(0, 5), String(item.end_time || '').slice(0, 5)].filter(Boolean).join('–') || 'Κλειδωμένες ώρες')
-                : `${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}`}
-            </div>
+            ${blocked ? '' : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
           </button>
           ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}
           ${showBadge ? `<div class="apt-badges">${statusBadge(item)}</div>` : ''}
         </div>
-      `).join('')}
+      `;
+      }).join('')}
       </div>
     </section>
   `).join('');
@@ -3235,23 +3239,40 @@ function openQuestionsModal(focusId) {
   refreshQuestionBadge();
 }
 
+function questionStamp(iso) {
+  if (!iso) return '';
+  const when = new Date(iso);
+  if (!Number.isFinite(when.getTime())) return '';
+  return when.toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
 function renderQuestions() {
   const list = document.getElementById('questionsList');
   if (!list) return;
   const rows = window.__qbQuestions || [];
+  const drafts = {};
+  const openBoxes = new Set();
+  list.querySelectorAll('[data-mail-for]').forEach((box) => {
+    drafts[box.getAttribute('data-mail-for')] = box.value;
+  });
+  list.querySelectorAll('[data-mail-box]').forEach((box) => {
+    if (!box.hidden) openBoxes.add(box.getAttribute('data-mail-box'));
+  });
   if (!rows.length) {
     list.innerHTML = '<p class="muted">Δεν έχει έρθει μήνυμα από τη φόρμα.</p>';
     return;
   }
   const focus = window.__qbQuestionFocus || '';
   list.innerHTML = rows.map((row) => {
-    const when = row.created_at ? new Date(row.created_at).toLocaleString('el-GR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const when = questionStamp(row.created_at);
     const id = escapeHtml(row.id);
     const email = escapeHtml(row.customer_email || '');
-    const replied = row.replied_at
-      ? `<p class="muted" style="margin:0.45rem 0 0;">Τελευταίο email: ${escapeHtml(row.reply_body || '')}</p>`
+    const sentWhen = questionStamp(row.replied_at);
+    const replied = row.reply_body
+      ? `<div class="question-sent"><div class="question-sent-label">Η απάντηση που έστειλες${sentWhen ? ' · ' + escapeHtml(sentWhen) : ''}</div><p>${escapeHtml(row.reply_body)}</p></div>`
       : '';
-    const mailOpen = focus === row.id ? '' : 'hidden';
+    const mailOpen = focus === row.id || openBoxes.has(row.id) ? '' : 'hidden';
+    const draft = escapeHtml(drafts[row.id] || '');
     return `<article class="apt-row question-card${focus === row.id ? ' is-focus' : ''}" data-question-id="${id}" style="display:block;">
       <div style="font-weight:700;">
         <button type="button" class="question-email" data-open-mail="${id}">${email || 'Χωρίς email'}</button>${row.customer_phone ? ' · ' + escapeHtml(row.customer_phone) : ''}
@@ -3260,8 +3281,8 @@ function renderQuestions() {
       <p style="margin:0.45rem 0 0; white-space:pre-wrap;">${escapeHtml(row.body || '')}</p>
       ${replied}
       <div class="support-reply" data-mail-box="${id}" ${mailOpen} style="margin-top:0.55rem;">
-        <p class="muted" style="margin:0 0 0.35rem;">Στείλε email σε αυτόν τον πελάτη.</p>
-        <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Το μήνυμα"></textarea>
+        <p class="muted" style="margin:0 0 0.35rem;">Γράψε την απάντηση. Φεύγει το ίδιο email είτε από εδώ είτε από το Telegram.</p>
+        <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Η απάντηση">${draft}</textarea>
         <button type="button" class="btn" data-send-mail="${id}" style="margin-top:0.4rem;">Αποστολή</button>
       </div>
     </article>`;
