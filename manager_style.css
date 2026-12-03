@@ -181,6 +181,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
   margin-top: 0.7rem;
 }
 .home-guide-steps figure { margin: 0; }
+.home-guide-android .home-guide-steps figure { max-width: 16rem; }
 .home-guide-steps img {
   width: 100%;
   height: auto;
@@ -1753,7 +1754,8 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     pointer-events: none;
   }
   .mobile-fab,
-  .mobile-nav { pointer-events: auto; }
+  .mobile-nav,
+  .customer-page-phone { pointer-events: auto; }
   .mobile-fab {
     position: absolute;
     right: 0.85rem;
@@ -1776,10 +1778,10 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .mobile-fab svg { width: 1.35rem; height: 1.35rem; }
   .customer-page-phone {
     display: inline-flex;
-    position: fixed;
-    z-index: 46;
+    position: absolute;
+    z-index: 1;
     left: 0.7rem;
-    bottom: calc(4.55rem + env(safe-area-inset-bottom));
+    bottom: calc(100% + 0.7rem);
     align-items: center;
     height: 2.15rem;
     padding: 0 0.75rem;

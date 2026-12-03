@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203k">
+    <link rel="stylesheet" href="manager_style.css?v=20261203l">
 </head>
 <body data-theme="light">
 
@@ -254,6 +254,7 @@
     </div><!-- /.manager-shell -->
 
     <div class="mobile-dock" id="mobileDock">
+      <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
       <button type="button" class="mobile-fab" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
         <i data-lucide="plus" size="22"></i>
         <span>Νέο</span>
@@ -297,7 +298,6 @@
       </div>
     </div>
 
-    <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
     <button type="button" id="notesFloatBtn" class="notes-float" data-feature="notes" onclick="openStickyBoard()" aria-label="Σημειώσεις" title="Σημειώσεις">
       <i data-lucide="sticky-note" size="18"></i>
     </button>
