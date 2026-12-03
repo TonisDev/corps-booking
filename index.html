@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203f">
+    <link rel="stylesheet" href="style.css?v=20261203g">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -273,7 +273,7 @@
             <img class="home-mark" src="logos/quickbook_logo.png?v=20261203c" alt="QuickBook">
             <span class="home-nav-actions">
                 <a class="home-nav-link" href="manager.html">Είσοδος</a>
-                <a class="home-nav-cta" href="#aitima">Ξεκινήστε δωρεάν</a>
+                <a class="home-nav-cta" href="#aitima">Ξεκίνα δωρεάν</a>
             </span>
         </header>
         <section class="home-hero">
@@ -284,7 +284,7 @@
                 <li>Έγκριση με ένα κλικ</li>
                 <li>Δικός σου σύνδεσμος</li>
             </ul>
-            <a class="home-lead-submit home-create-link" href="#aitima">Ξεκινήστε δωρεάν</a>
+            <a class="home-lead-submit home-create-link" href="#aitima">Ξεκίνα δωρεάν</a>
             <p class="home-hero-note">Δωρεάν στήσιμο · 1 μήνας δωρεάν · Χωρίς κάρτα</p>
         </section>
         <section class="home-flow" aria-label="Πώς δουλεύει">
@@ -632,50 +632,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261203e"></script>
-    <script>
-    (function () {
-        const form = document.getElementById('leadForm');
-        if (!form) return;
-        const status = document.getElementById('leadStatus');
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const phone = document.getElementById('leadPhone').value.trim();
-            const email = document.getElementById('leadEmail').value.trim();
-            if (!phone && !email) {
-                status.className = 'home-lead-status is-err';
-                status.textContent = 'Συμπλήρωσε τηλέφωνο ή email.';
-                return;
-            }
-            const button = form.querySelector('button');
-            button.disabled = true;
-            status.className = 'home-lead-status';
-            status.textContent = 'Αποστολή…';
-            try {
-                const res = await fetch('https://corporate-bookings.tonisdevv.workers.dev/api/install-requests', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contact_name: document.getElementById('leadName').value.trim(),
-                        business_name: document.getElementById('leadBusiness').value.trim(),
-                        phone,
-                        email,
-                        website: form.querySelector('[name="website"]').value
-                    })
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || 'Το αίτημα δεν στάλθηκε.');
-                form.reset();
-                status.className = 'home-lead-status is-ok';
-                status.textContent = 'Το λάβαμε. Θα επικοινωνήσουμε στο τηλέφωνο ή στο email που έβαλες.';
-            } catch (err) {
-                status.className = 'home-lead-status is-err';
-                status.textContent = err.message || 'Το αίτημα δεν στάλθηκε.';
-            } finally {
-                button.disabled = false;
-            }
-        });
-    })();
-    </script>
+    <script src="booking.js?v=20261203f"></script>
 </body>
 </html>

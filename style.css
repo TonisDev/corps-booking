@@ -169,13 +169,13 @@ html[data-mode="home"] .page-bg::before {
 }
 .home-nav-cta {
   color: #fff !important;
-  background: #0f172a !important;
-  border-color: #0f172a !important;
+  background: var(--brand-color) !important;
+  border-color: var(--brand-color) !important;
 }
 .home-nav-cta:hover {
   color: #fff !important;
-  background: #1e293b !important;
-  border-color: #1e293b !important;
+  background: color-mix(in srgb, var(--brand-color) 84%, #0f172a) !important;
+  border-color: color-mix(in srgb, var(--brand-color) 84%, #0f172a) !important;
 }
 .home-hero {
   max-width: 40rem;
@@ -1306,13 +1306,13 @@ html[data-demo="1"] .demo-desk {
   padding: 0 1.15rem;
   border: 0;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, #0f172a, #1e293b);
+  background: var(--brand-color);
   color: #fff;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 650;
   cursor: pointer;
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--brand-color) 28%, transparent);
   transition: all 0.3s ease;
 }
 .home-lead-submit:hover {
