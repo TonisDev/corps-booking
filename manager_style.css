@@ -865,6 +865,8 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
 .service-row { margin-bottom: 0.75rem; }
 .service-row .field { width: 100%; min-width: 0; }
 #dayAppointmentsList { display: none; flex-direction: column; gap: 0.45rem; max-height: 42vh; overflow-y: auto; margin: 1rem 0 0; }
+#dayBriefList { display: flex; flex-direction: column; gap: 0.4rem; max-height: 55vh; overflow-y: auto; margin-top: 1rem; }
+#dayBriefList .apt-day { margin: 0.35rem 0 0; }
 #slotChoiceModal .modal-content { max-width: 480px; }
 .rhapsodus-stamp {
   position: fixed; right: 0.9rem; bottom: 0.75rem; z-index: 30;

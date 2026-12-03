@@ -2354,7 +2354,9 @@ async function fetchAppointments() {
     renderHoldRiskBanner();
     appointmentsLoaded = true;
     noteOpenRequests();
-    applyPendingNav();
+    await applyPendingNav();
+    maybeOpenDayBrief();
+    if (document.getElementById('dayBriefModal')?.style.display === 'flex') renderDayBrief();
     if (document.getElementById('listModal').style.display === 'flex') {
       renderAppointmentList();
     }
@@ -2510,6 +2512,75 @@ function renderTodayList() {
       openAppointmentDetails(found);
     });
   });
+}
+
+function dayBriefKey() {
+  return `qb_daybrief_${currentBusinessCode || ''}_${todayISO()}`;
+}
+
+function dayProgramRows() {
+  const today = todayISO();
+  return allAppointments
+    .filter((item) => item.date === today && (item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item))
+    .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
+}
+
+function dayBriefLine(item) {
+  const bucket = isUnscheduled(item);
+  const time = bucket ? appointmentTimeLabel(item) : String(item.start_time || '').slice(0, 5);
+  return `
+    <button type="button" class="apt-row" data-id="${escapeHtml(item.id)}">
+      <div class="apt-time${bucket ? ' is-bucket' : ''}">${escapeHtml(time)}</div>
+      <div>
+        <div style="font-weight:650;">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</div>
+        <div class="apt-row-meta">${escapeHtml(item.service_name || '—')}</div>
+      </div>
+    </button>`;
+}
+
+function renderDayBrief() {
+  const rows = dayProgramRows();
+  const bucket = featureOn('bucket') ? allAppointments.filter(isActiveBucketItem) : [];
+  const sub = document.getElementById('dayBriefSubtitle');
+  if (sub) {
+    const count = rows.length === 1 ? '1 ραντεβού' : `${rows.length} ραντεβού`;
+    sub.textContent = `${formatLongGreekDate(todayISO())} · ${count}`;
+  }
+  const list = document.getElementById('dayBriefList');
+  if (!list) return;
+  const program = rows.length
+    ? rows.map(dayBriefLine).join('')
+    : '<p class="today-empty">Δεν υπάρχουν ραντεβού για σήμερα.</p>';
+  const bucketHtml = bucket.length
+    ? `<h3 class="apt-day">Bucket List · ${bucket.length}</h3>${bucket.map(dayBriefLine).join('')}`
+    : '';
+  list.innerHTML = program + bucketHtml;
+  list.querySelectorAll('.apt-row').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const found = allAppointments.find((row) => row.id === btn.getAttribute('data-id'));
+      if (found) openAppointmentDetails(found);
+    });
+  });
+}
+
+let dayBriefOffered = false;
+
+function openDayBrief(force) {
+  const rows = dayProgramRows();
+  if (!force && !rows.length) return;
+  let seen = false;
+  try { seen = localStorage.getItem(dayBriefKey()) === '1'; } catch (err) { seen = false; }
+  if (!force && seen) return;
+  if (!force && overlayStack.length) return;
+  renderDayBrief();
+  openModal('dayBriefModal');
+  try { localStorage.setItem(dayBriefKey(), '1'); } catch (err) {}
+}
+
+function maybeOpenDayBrief() {
+  if (dayBriefOffered) return;
+  dayBriefOffered = true;
+  openDayBrief(false);
 }
 
 function statusBadge(item) {
@@ -5615,6 +5686,7 @@ function openFreshRequests() {
 
 function navFromParts(parts) {
   const kind = parts[0];
+  if (kind === 'day') return { t: 'day' };
   if (kind === 'list' && LIST_KINDS.includes(parts[1])) return { t: 'list', list: parts[1] };
   if (kind === 'pay') return { t: 'pay' };
   if (kind === 'questions') {
@@ -5665,6 +5737,10 @@ async function applyPendingNav() {
   }
   if (nav.t === 'list') {
     openAppointmentList(nav.list);
+    return;
+  }
+  if (nav.t === 'day') {
+    openDayBrief(true);
     return;
   }
   let item = allAppointments.find((row) => row.id === nav.id);

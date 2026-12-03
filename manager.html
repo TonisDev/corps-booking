@@ -875,6 +875,21 @@
     </div>
   </div>
 
+  <div class="modal" id="dayBriefModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <div>
+          <h3 style="margin:0;">Ημερήσια σύνοψη προγράμματος</h3>
+          <p id="dayBriefSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
+        </div>
+        <button type="button" class="icon-close" onclick="closeModal('dayBriefModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="dayBriefList"></div>
+    </div>
+  </div>
+
   <!-- Modal: Λίστα / Ιστορικό ραντεβού -->
   <div class="modal" id="listModal">
     <div class="modal-content">
