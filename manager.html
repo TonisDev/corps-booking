@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203l">
+    <link rel="stylesheet" href="manager_style.css?v=20261203m">
 </head>
 <body data-theme="light">
 
@@ -46,6 +46,7 @@
         </label>
       </div>
       <div id="loginError" style="color:#dc2626; font-size:0.85rem; margin-bottom: 0.5rem; display:none;"></div>
+      <button type="button" class="login-quiet" id="resendVerify" hidden onclick="resendVerification()">Στείλε ξανά τον σύνδεσμο</button>
       <button class="btn" type="submit" style="width:100%; justify-content:center; margin-top: 1rem;">Σύνδεση</button>
     </form>
     <button type="button" class="login-quiet" id="forgotOpen" onclick="showForgotForm()">Ξέχασα τον κωδικό</button>
@@ -1212,7 +1213,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261203f"></script>
+<script src="manager.js?v=20261203g"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

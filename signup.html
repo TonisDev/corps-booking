@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203d">
+    <link rel="stylesheet" href="style.css?v=20261203e">
     <style>
         :root {
             color-scheme: light;
@@ -146,12 +146,14 @@
             </form>
         </div>
         <section id="wizardDone" class="wizard-done" hidden>
-            <p class="wizard-kicker">Έτοιμο</p>
-            <h1>Το προφίλ δημιουργήθηκε</h1>
+            <p class="wizard-kicker" id="wizardDoneKicker">Ένα βήμα ακόμα</p>
+            <h1 id="wizardDoneTitle">Κοίτα το email σου</h1>
             <p class="wizard-lead" id="wizardDoneText"></p>
-            <a class="home-lead-submit home-create-link" id="wizardDoneLink" href="manager.html">Είσοδος στον πίνακα</a>
+            <a class="home-lead-submit home-create-link" id="wizardDoneLink" href="manager.html" hidden>Είσοδος στον πίνακα</a>
+            <button type="button" class="home-lead-submit" id="wizardResend" hidden>Στείλε ξανά τον σύνδεσμο</button>
+            <p class="wizard-lead" id="wizardResendStatus"></p>
         </section>
     </main>
-    <script src="signup.js?v=20261203d"></script>
+    <script src="signup.js?v=20261203e"></script>
 </body>
 </html>

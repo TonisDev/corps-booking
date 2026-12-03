@@ -142,17 +142,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   pendingNav = navFromHash(location.hash);
   document.getElementById('newToast')?.addEventListener('click', () => openFreshRequests());
-  if (currentBusinessCode && currentSessionToken && !new URLSearchParams(location.search).get('reset')) {
+  const authParams = new URLSearchParams(location.search);
+  if (currentBusinessCode && currentSessionToken && !authParams.get('reset') && !authParams.get('verify')) {
     loadDashboard(currentBusinessCode);
   } else {
     const rememberEl = document.getElementById('rememberMe');
     if (rememberEl) rememberEl.checked = localStorage.getItem('remember_me') !== '0';
-    const params = new URLSearchParams(location.search);
+    const params = authParams;
     const resetToken = params.get('reset');
+    const verifyToken = params.get('verify');
     if (resetToken) {
       pendingResetToken = resetToken;
       history.replaceState({}, '', location.pathname);
       showResetForm();
+    } else if (verifyToken) {
+      history.replaceState({}, '', location.pathname);
+      verifyEmailFromLink(verifyToken);
     } else {
       const preset = params.get('code');
       if (preset) {
@@ -399,7 +404,9 @@ async function handleLogin(event) {
   const pass = document.getElementById('loginPass').value;
   const remember = Boolean(document.getElementById('rememberMe')?.checked);
   const errorEl = document.getElementById('loginError');
+  const resendBtn = document.getElementById('resendVerify');
   errorEl.style.display = 'none';
+  if (resendBtn) resendBtn.hidden = true;
 
   if (!code || !pass) {
     errorEl.textContent = 'Συμπλήρωσε business code και κωδικό. Όχι το Super Admin Key — αυτό είναι μόνο στο onboarding.';
@@ -419,6 +426,7 @@ async function handleLogin(event) {
     if (!res.ok || !data.token) {
       const failure = new Error(data.error || (res.status === 429 ? 'Πολλές προσπάθειες. Περίμενε λίγο.' : 'Αποτυχία σύνδεσης'));
       failure.warning = Boolean(data.warning);
+      failure.unverified = data.code === 'email_unverified';
       throw failure;
     }
 
@@ -430,6 +438,7 @@ async function handleLogin(event) {
     errorEl.style.color = err.warning ? '#b45309' : '#dc2626';
     errorEl.textContent = err.message;
     errorEl.style.display = 'block';
+    if (resendBtn && err.unverified) resendBtn.hidden = false;
   } finally {
     actionLock = false;
   }
@@ -457,6 +466,58 @@ function showResetForm() {
   document.getElementById('forgotForm').style.display = 'none';
   document.getElementById('resetForm').style.display = '';
   document.getElementById('resetPass').focus();
+}
+
+async function verifyEmailFromLink(token) {
+  showLoginForm();
+  const errorEl = document.getElementById('loginError');
+  try {
+    const res = await fetch(`${WORKER_URL}/api/admin/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Ο σύνδεσμος δεν άνοιξε τον πίνακα.');
+    if (data.business_code) document.getElementById('loginCode').value = data.business_code;
+    document.getElementById('loginPass').focus();
+    errorEl.textContent = 'Το email επαληθεύτηκε. Μπες με τον κωδικό που έβαλες στη δημιουργία.';
+    errorEl.style.color = '#166534';
+    errorEl.style.display = 'block';
+  } catch (err) {
+    errorEl.textContent = err.message || 'Ο σύνδεσμος δεν άνοιξε τον πίνακα.';
+    errorEl.style.color = '#dc2626';
+    errorEl.style.display = 'block';
+    const resendBtn = document.getElementById('resendVerify');
+    if (resendBtn) resendBtn.hidden = false;
+  }
+}
+
+async function resendVerification() {
+  const code = document.getElementById('loginCode').value.trim().toLowerCase();
+  const errorEl = document.getElementById('loginError');
+  if (!code) {
+    errorEl.textContent = 'Γράψε το business code για να σταλεί νέος σύνδεσμος.';
+    errorEl.style.color = '#dc2626';
+    errorEl.style.display = 'block';
+    return;
+  }
+  try {
+    const res = await fetch(`${WORKER_URL}/api/admin/resend-verification`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ business_code: code })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Ο σύνδεσμος δεν στάλθηκε.');
+    errorEl.textContent = data.message || 'Αν ο λογαριασμός περιμένει επαλήθευση, θα λάβεις νέο σύνδεσμο.';
+    errorEl.style.color = '#166534';
+    errorEl.style.display = 'block';
+  } catch (err) {
+    errorEl.textContent = err.message || 'Ο σύνδεσμος δεν στάλθηκε.';
+    errorEl.style.color = '#dc2626';
+    errorEl.style.display = 'block';
+  }
 }
 
 function showAuthNote(id, text, isError) {

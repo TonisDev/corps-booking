@@ -6,7 +6,7 @@ const STEPS = [
   },
   {
     title: 'Πού σε βρίσκουμε;',
-    lead: 'Το email είναι υποχρεωτικό. Εκεί έρχεται ο σύνδεσμος αν ξεχάσεις τον κωδικό.'
+    lead: 'Το email είναι υποχρεωτικό. Εκεί έρχεται ο σύνδεσμος που ανοίγει τον πίνακα, και αργότερα ο νέος κωδικός αν τον ξεχάσεις.'
   },
   {
     title: 'Διάλεξε κωδικό',
@@ -611,10 +611,40 @@ form.addEventListener('submit', async (event) => {
     if (!res.ok) throw new Error(data.error || 'Το προφίλ δεν δημιουργήθηκε.');
     document.getElementById('wizardLive').hidden = true;
     document.getElementById('wizardDone').hidden = false;
-    document.getElementById('wizardDoneText').textContent = data.message || 'Το προφίλ είναι έτοιμο. Μπες στον πίνακα με τον κωδικό που έβαλες.';
-    document.getElementById('wizardDoneLink').href = `manager.html?code=${encodeURIComponent(data.business_code || payload.business_code)}`;
+    const code = data.business_code || payload.business_code;
+    document.getElementById('wizardDoneText').textContent = data.message || 'Στείλαμε σύνδεσμο στο email σου. Άνοιξέ τον για να ενεργοποιηθεί ο πίνακας.';
+    const pending = data.pending_verification !== false;
+    document.getElementById('wizardDoneKicker').textContent = pending ? 'Ένα βήμα ακόμα' : 'Έτοιμο';
+    document.getElementById('wizardDoneTitle').textContent = pending ? 'Κοίτα το email σου' : 'Το προφίλ δημιουργήθηκε';
+    const doneLink = document.getElementById('wizardDoneLink');
+    doneLink.hidden = pending;
+    doneLink.href = `manager.html?code=${encodeURIComponent(code)}`;
+    const resend = document.getElementById('wizardResend');
+    resend.hidden = !pending;
+    resend.dataset.code = code;
   } catch (err) {
     setStatus(err.message || 'Το προφίλ δεν δημιουργήθηκε.', 'err');
+    button.disabled = false;
+  }
+});
+
+document.getElementById('wizardResend').addEventListener('click', async () => {
+  const button = document.getElementById('wizardResend');
+  const note = document.getElementById('wizardResendStatus');
+  const code = button.dataset.code || '';
+  button.disabled = true;
+  note.textContent = '';
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/admin/resend-verification`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ business_code: code })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Ο σύνδεσμος δεν στάλθηκε.');
+    note.textContent = data.message || 'Αν ο λογαριασμός περιμένει επαλήθευση, θα λάβεις νέο σύνδεσμο.';
+  } catch (err) {
+    note.textContent = err.message || 'Ο σύνδεσμος δεν στάλθηκε.';
     button.disabled = false;
   }
 });

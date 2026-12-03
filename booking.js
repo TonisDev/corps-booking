@@ -812,34 +812,52 @@
 
         function initHomeShow() {
             const root = document.querySelector('.home-show');
-            if (!root) return;
-            const img = root.querySelector('img');
+            const stage = root && root.querySelector('.home-show-stage');
+            const reel = root && root.querySelector('.home-show-reel');
+            if (!root || !stage || !reel) return;
             const caption = root.querySelector('.home-show-caption');
             const dots = [...root.querySelectorAll('.home-show-dots button')];
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const slides = [
                 {
                     src: 'landing/slide-form.png',
                     alt: 'Η φόρμα του πελάτη, συμπληρωμένη για αίτημα ραντεβού',
-                    caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.'
+                    caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.',
+                    w: 496,
+                    h: 1091
                 },
                 {
                     src: 'landing/slide-approve.png',
                     alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
-                    caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.'
+                    caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.',
+                    w: 680,
+                    h: 590
                 },
                 {
                     src: 'landing/slide-calendar.png',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
-                    caption: 'Και το βλέπεις στο πρόγραμμα.'
+                    caption: 'Και το βλέπεις στο πρόγραμμα.',
+                    w: 1112,
+                    h: 790
                 }
             ];
+            const widest = Math.max(...slides.map((slide) => slide.w / slide.h));
             let index = 0;
             let timer = 0;
-            const show = (next) => {
-                index = (next + slides.length) % slides.length;
+            let current = reel.querySelector('img');
+            let animating = false;
+
+            const slideHeight = () => {
+                const column = stage.clientWidth || root.clientWidth;
+                return Math.max(280, Math.round(column / widest));
+            };
+            const applySize = (slide) => {
+                const height = slideHeight();
+                stage.style.height = `${height}px`;
+                reel.style.width = `${Math.round(height * slide.w / slide.h)}px`;
+            };
+            const paintChrome = () => {
                 const slide = slides[index];
-                img.src = slide.src;
-                img.alt = slide.alt;
                 caption.textContent = slide.caption;
                 dots.forEach((dot, i) => {
                     const on = i === index;
@@ -848,25 +866,71 @@
                     else dot.removeAttribute('aria-current');
                 });
             };
+            const show = (next, dir) => {
+                const n = (next + slides.length) % slides.length;
+                if (n === index && current) return;
+                if (animating) return;
+                const slide = slides[n];
+                const direction = dir || 1;
+                applySize(slide);
+                if (!current || reduce) {
+                    if (!current) {
+                        current = document.createElement('img');
+                        reel.appendChild(current);
+                    }
+                    current.src = slide.src;
+                    current.alt = slide.alt;
+                    current.className = 'is-on';
+                    index = n;
+                    paintChrome();
+                    return;
+                }
+                animating = true;
+                const incoming = document.createElement('img');
+                incoming.src = slide.src;
+                incoming.alt = slide.alt;
+                incoming.className = direction > 0 ? 'is-enter-next' : 'is-enter-prev';
+                current.className = direction > 0 ? 'is-leave-next' : 'is-leave-prev';
+                reel.appendChild(incoming);
+                const outgoing = current;
+                current = incoming;
+                index = n;
+                paintChrome();
+                let finished = false;
+                const done = () => {
+                    if (finished) return;
+                    finished = true;
+                    outgoing.remove();
+                    incoming.className = 'is-on';
+                    animating = false;
+                };
+                outgoing.addEventListener('animationend', done, { once: true });
+                window.setTimeout(done, 800);
+            };
             const start = () => {
                 window.clearInterval(timer);
-                timer = window.setInterval(() => show(index + 1), 5000);
+                timer = window.setInterval(() => show(index + 1, 1), 5000);
             };
             root.querySelectorAll('.home-show-nav').forEach((button) => {
                 button.addEventListener('click', () => {
-                    show(index + Number(button.dataset.dir || 1));
+                    const dir = Number(button.dataset.dir || 1);
+                    show(index + dir, dir);
                     start();
                 });
             });
             dots.forEach((dot, i) => {
                 dot.addEventListener('click', () => {
-                    show(i);
+                    if (i === index) return;
+                    show(i, i > index ? 1 : -1);
                     start();
                 });
             });
             root.addEventListener('mouseenter', () => window.clearInterval(timer));
             root.addEventListener('mouseleave', start);
-            show(0);
+            window.addEventListener('resize', () => applySize(slides[index]));
+            if (current) current.className = 'is-on';
+            applySize(slides[0]);
+            paintChrome();
             start();
         }
 

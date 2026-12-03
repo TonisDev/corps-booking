@@ -346,6 +346,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
   height: auto;
   margin: 0 auto 1.15rem;
 }
+.login-quiet[hidden] { display: none !important; }
 .login-quiet {
   display: block; width: 100%; margin-top: 0.85rem; padding: 0.35rem 0;
   background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 0.85rem;
