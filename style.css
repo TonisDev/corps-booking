@@ -210,13 +210,15 @@ html[data-mode="home"] .page-bg::before {
 .home-flow-step {
   display: grid;
   gap: 1.35rem;
-  align-items: center;
+  align-items: start;
   margin-top: 3.25rem;
 }
+.home-flow-step:first-child { margin-top: 0; }
 .home-flow-copy b {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 999px;
@@ -225,7 +227,10 @@ html[data-mode="home"] .page-bg::before {
   font-size: 0.78rem;
 }
 .home-flow-copy h3 {
-  margin: 0.7rem 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0;
   font-size: 1.28rem;
   letter-spacing: -0.03em;
   color: #0f172a !important;
@@ -239,6 +244,7 @@ html[data-mode="home"] .page-bg::before {
 }
 .home-quiet {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
 .home-quiet article {
