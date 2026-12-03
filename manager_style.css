@@ -148,8 +148,32 @@ body[data-theme="dark"] .side-public-share { color: #c7d2fe; }
 .mobile-dock, .mobile-more { display: none; }
 .support-modal-content { max-width: min(34rem, 96vw); }
 .home-guide { max-width: min(68rem, 96vw); }
-.home-guide-group + .home-guide-group { margin-top: 1.15rem; }
-.home-guide-group h3 { margin: 0.2rem 0 0; font-size: 1rem; }
+.home-guide-group + .home-guide-group {
+  margin-top: 1.35rem;
+  padding-top: 1.35rem;
+  border-top: 1px solid var(--border-color);
+}
+.home-guide-group h3 {
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+  border-radius: 0.6rem;
+  border-left: 4px solid currentColor;
+}
+.home-guide-ios h3 {
+  color: #1d4ed8;
+  background: color-mix(in srgb, #2563eb 12%, var(--card-bg));
+}
+.home-guide-android h3 {
+  color: #047857;
+  background: color-mix(in srgb, #059669 14%, var(--card-bg));
+}
+html[data-theme="dark"] .home-guide-ios h3,
+body[data-theme="dark"] .home-guide-ios h3 { color: #93c5fd; }
+html[data-theme="dark"] .home-guide-android h3,
+body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 .home-guide-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
