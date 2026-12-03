@@ -415,10 +415,14 @@ function buildProgress() {
   });
 }
 
+function clockValue(value, fallback) {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')) ? String(value) : fallback;
+}
+
 function shiftRow(start, end, removable) {
   const row = document.createElement('div');
   row.className = 'wizard-shift';
-  row.innerHTML = `<input type="time" value="${start}" aria-label="Από"><span>–</span><input type="time" value="${end}" aria-label="Έως">`;
+  row.innerHTML = `<input type="time" value="${clockValue(start, '09:00')}" aria-label="Από"><span>–</span><input type="time" value="${clockValue(end, '17:00')}" aria-label="Έως">`;
   if (removable) {
     const button = document.createElement('button');
     button.type = 'button';

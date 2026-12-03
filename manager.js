@@ -1884,7 +1884,7 @@ function renderClockPicker(spec, opts) {
     renderClockPicker(spec);
   };
   picker.innerHTML = `
-    <div class="book-clock is-wheel" role="group" aria-label="${spec.label || 'Ώρα'}">
+    <div class="book-clock is-wheel" role="group" aria-label="${escapeHtml(spec.label || 'Ώρα')}">
       ${column('Ώρα', hourBtns)}
       ${column('Λεπτά', minuteBtns)}
     </div>`;
@@ -5215,7 +5215,8 @@ function updateAppearancePreview(event) {
 
   const checked = (document.querySelector('input[name="clientTheme"]:checked') || {}).value;
   const theme = checked || (currentTenantData && currentTenantData.client_theme) || 'light';
-  const brandColor = document.getElementById('setColor').value || '#4f46e5';
+  const rawBrand = document.getElementById('setColor').value || '#4f46e5';
+  const brandColor = /^#[0-9a-fA-F]{6}$/.test(rawBrand) ? rawBrand : '#4f46e5';
   const remoteLogo = displayLogoUrl(document.getElementById('setLogo').value.trim());
   const logoUrl = logoLocalPreview || remoteLogo || 'logos/quickbook_cropped.png';
   const logo = document.getElementById('previewLogo');
@@ -5386,8 +5387,10 @@ const DAY_LABELS = { 0: 'Κυριακή', 1: 'Δευτέρα', 2: 'Τρίτη', 
 
 function clockPart(value) {
   const match = String(value || '').match(/(\d{1,2}):(\d{2})/);
-  const hour = match ? String(Math.min(23, Number(match[1]))).padStart(2, '0') : '09';
-  const minute = match ? match[2] : '00';
+  const hourNum = match ? Number(match[1]) : 9;
+  const minuteNum = match ? Number(match[2]) : 0;
+  const hour = match && hourNum <= 23 ? String(hourNum).padStart(2, '0') : '09';
+  const minute = match && minuteNum <= 59 ? match[2] : '00';
   return { hour, minute };
 }
 
@@ -5970,7 +5973,7 @@ function openClientDrawer(phone, name) {
   document.getElementById('clientDrawerTitle').textContent = name || 'Πελάτης';
   document.getElementById('clientDrawerBody').innerHTML = `
     <p><strong>Επισκέψεις:</strong> ${done.length}</p>
-    <p><strong>Τελευταία:</strong> ${last ? `${formatGreekDate(last.date)} · ${escapeHtml(last.service_name || '')}` : '—'}</p>
+    <p><strong>Τελευταία:</strong> ${last ? `${escapeHtml(formatGreekDate(last.date))} · ${escapeHtml(last.service_name || '')}` : '—'}</p>
     <p><strong>Τηλέφωνο:</strong> ${escapeHtml(phone || '—')}</p>
     <h4 style="margin:1rem 0 0.4rem;">Σημειώσεις</h4>
     ${notes.length ? notes.slice(0, 8).map((n) => `<p style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(n)}</p>`).join('') : '<p style="color:var(--text-muted);">Δεν υπάρχουν σημειώσεις.</p>'}

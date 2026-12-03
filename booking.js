@@ -324,7 +324,11 @@
             notifyTakenTime = '';
             programSlots = [];
             takenSlots = [];
-            timeHourSelect.innerHTML = `<option value="">${hourLabel}</option>`;
+            timeHourSelect.replaceChildren();
+            const hourPlaceholder = document.createElement('option');
+            hourPlaceholder.value = '';
+            hourPlaceholder.textContent = String(hourLabel || 'Ώρα').replace(/[<>"']/g, '').slice(0, 40);
+            timeHourSelect.appendChild(hourPlaceholder);
             timeHourSelect.disabled = true;
             timeHourSelect.classList.add('bg-gray-50');
             timeMinuteSelect.innerHTML = '<option value="">--</option><option value="00">00</option><option value="30">30</option>';
@@ -354,8 +358,10 @@
             const hours = [...timeHourSelect.options].filter((o) => o.value).map((o) => o.value);
             const mins = [...timeMinuteSelect.options].filter((o) => o.value).map((o) => o.value);
             const hour = timeHourSelect.value;
-            const item = (on, key, val, taken) =>
-                `<button type="button" class="time-item${on && !taken ? ' is-on' : ''}${taken ? ' is-taken' : ''}" data-${key}="${val}">${val}</button>`;
+            const item = (on, key, val, taken) => {
+                if (!/^\d{2}$/.test(String(val || ''))) return '';
+                return `<button type="button" class="time-item${on && !taken ? ' is-on' : ''}${taken ? ' is-taken' : ''}" data-${key}="${val}">${val}</button>`;
+            };
             document.getElementById('timeHourCol').innerHTML = hours.map((h) => item(timeHourSelect.value === h, 'h', h, hourIsTaken(h))).join('') || '—';
             document.getElementById('timeMinuteCol').innerHTML = mins.map((m) => item(timeMinuteSelect.value === m, 'm', m, takenSlots.includes(`${hour}:${m}`))).join('') || '—';
             timeBtn.disabled = timeHourSelect.disabled;
@@ -972,7 +978,7 @@
 
                 applyClientTheme(businessData.client_theme || 'light');
 
-                if (businessData.brand_color) {
+                if (/^#[0-9a-fA-F]{6}$/.test(String(businessData.brand_color || ''))) {
                     const ink = brandInk(businessData.brand_color);
                     document.documentElement.style.setProperty('--brand-color', businessData.brand_color);
                     document.body.style.setProperty('--brand-color', businessData.brand_color);
