@@ -18,7 +18,7 @@ const STEPS = [
   },
   {
     title: 'Πότε δουλεύεις;',
-    lead: 'Επέλεξε τις μέρες. Το ωράριο από κάτω ισχύει για όλες.'
+    lead: 'Διάλεξε τις μέρες και τις ώρες. Το ωράριο ισχύει για όλες τις ανοιχτές μέρες.'
   },
   {
     title: 'Τι προσφέρεις;',
@@ -88,6 +88,19 @@ function readDays() {
   return [...document.querySelectorAll('#signupDays .wizard-day.is-on')].map((btn) => parseInt(btn.dataset.day, 10));
 }
 
+function extraDaysOn() {
+  return document.getElementById('signupPerDay').checked;
+}
+
+function readExtraDays() {
+  if (!extraDaysOn()) return [];
+  return [...document.querySelectorAll('#signupExtraDays .wizard-day.is-on')].map((btn) => parseInt(btn.dataset.day, 10));
+}
+
+function readWorkDays() {
+  return [...new Set([...readDays(), ...readExtraDays()])];
+}
+
 const DAY_SHORT = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
 
 function dedupeShifts(shifts) {
@@ -129,22 +142,19 @@ function readShifts() {
   return dedupeShifts(rawShifts());
 }
 
+function readExtraShifts() {
+  const root = document.getElementById('signupExtraShifts');
+  return root ? dedupeShifts(readShiftRows(root)) : [];
+}
+
 function readHours() {
   const general = readShifts();
-  const perDay = document.getElementById('signupPerDay').checked;
-  if (!perDay) return general;
+  const extraDays = readExtraDays();
+  if (!extraDays.length) return general;
+  const extra = readExtraShifts();
   const out = {};
-  readDays().forEach((day) => {
-    const row = document.querySelector(`#signupDayHours [data-day="${day}"]`);
-    if (!row) {
-      out[day] = general;
-      return;
-    }
-    const inputs = row.querySelectorAll('input[type="time"]');
-    const shift = { start: inputs[0].value, end: inputs[1].value };
-    const same = general.length === 1 && general[0].start === shift.start && general[0].end === shift.end;
-    out[day] = same ? general : [shift];
-  });
+  readDays().forEach((day) => { out[day] = general; });
+  extraDays.forEach((day) => { out[day] = extra.length ? extra : general; });
   const lists = Object.values(out);
   const allSame = lists.length && lists.every((list) => JSON.stringify(list) === JSON.stringify(lists[0]));
   return allSame ? lists[0] : out;
@@ -168,11 +178,12 @@ function dayLabel(days) {
 
 function hoursSummary() {
   const hours = readHours();
+  const days = readWorkDays();
   if (Array.isArray(hours)) {
     const span = hours.map((shift) => `${shift.start}–${shift.end}`).join(', ');
-    return `${dayLabel(readDays())} · ${span}`;
+    return `${dayLabel(days)} · ${span}`;
   }
-  return readDays().map((day) => {
+  return days.map((day) => {
     const list = hours[day] || [];
     return `${DAY_SHORT[day]} ${list.map((shift) => `${shift.start}–${shift.end}`).join(', ')}`;
   }).join(' · ');
@@ -233,18 +244,20 @@ function validate(index) {
     if (pass !== document.getElementById('signupPass2').value) return 'Οι δύο κωδικοί δεν ταιριάζουν.';
   }
   if (index === 4) {
-    if (!readDays().length) return 'Διάλεξε τουλάχιστον μία ημέρα.';
+    if (!readWorkDays().length) return 'Διάλεξε τουλάχιστον μία ημέρα.';
     const shifts = rawShifts();
-    if (!shifts.length) return 'Βάλε τουλάχιστον μία βάρδια.';
-    if (shifts.some((shift) => shift.end <= shift.start)) return 'Κάθε βάρδια πρέπει να τελειώνει μετά την έναρξή της.';
-    const overlap = shiftOverlap(shifts);
-    if (overlap) return overlapMessage(overlap);
-    if (document.getElementById('signupPerDay').checked) {
-      const bad = [...document.querySelectorAll('#signupDayHours .wizard-day-hours')].some((row) => {
-        const inputs = row.querySelectorAll('input[type="time"]');
-        return !inputs[0].value || !inputs[1].value || inputs[1].value <= inputs[0].value;
-      });
-      if (bad) return 'Κάθε μέρα με δικό της ωράριο πρέπει να τελειώνει μετά την έναρξη.';
+    if (readDays().length) {
+      if (!shifts.length) return 'Βάλε τουλάχιστον μία βάρδια.';
+      if (shifts.some((shift) => shift.end <= shift.start)) return 'Κάθε βάρδια πρέπει να τελειώνει μετά την έναρξή της.';
+      const overlap = shiftOverlap(shifts);
+      if (overlap) return overlapMessage(overlap);
+    }
+    if (readExtraDays().length) {
+      const extra = readShiftRows(document.getElementById('signupExtraShifts'));
+      if (!extra.length) return 'Βάλε βάρδια για τις μέρες με άλλο ωράριο.';
+      if (extra.some((shift) => shift.end <= shift.start)) return 'Κάθε βάρδια πρέπει να τελειώνει μετά την έναρξή της.';
+      const extraOverlap = shiftOverlap(extra);
+      if (extraOverlap) return overlapMessage(extraOverlap);
     }
   }
   if (index === 5 && !readServices().length) return 'Βάλε τουλάχιστον μία υπηρεσία.';
@@ -278,15 +291,12 @@ function paintRules() {
   match.className = pass && pass2 && pass === pass2 ? 'is-ok' : (pass2 ? 'is-bad' : '');
 }
 
-function paintShiftNote() {
-  const note = document.getElementById('signupHoursNote');
-  const rows = [...document.querySelectorAll('#signupShifts .wizard-shift')];
+function markShiftOverlap(root) {
+  const rows = [...root.querySelectorAll(':scope > .wizard-shift')];
   const shifts = rows.map((row) => {
     const inputs = row.querySelectorAll('input[type="time"]');
     return { row, start: inputs[0] ? inputs[0].value : '', end: inputs[1] ? inputs[1].value : '' };
   });
-  rows.forEach((row) => row.classList.remove('is-overlap'));
-  const overlap = shiftOverlap(shifts);
   shifts.forEach((shift, index) => {
     const hits = shifts.some((other, otherIndex) => otherIndex !== index
       && shift.start && shift.end && other.start && other.end
@@ -294,39 +304,66 @@ function paintShiftNote() {
       && shift.start < other.end && shift.end > other.start);
     shift.row.classList.toggle('is-overlap', hits);
   });
+  return shiftOverlap(shifts);
+}
+
+function paintShiftNote() {
+  const note = document.getElementById('signupHoursNote');
+  const overlap = markShiftOverlap(document.getElementById('signupShifts'));
+  const extraRoot = document.getElementById('signupExtraShifts');
+  const extraOverlap = extraRoot && !extraRoot.hidden ? markShiftOverlap(extraRoot) : null;
+  const extraNote = document.getElementById('signupExtraNote');
   if (overlap) {
     note.textContent = `⚠ ${overlapMessage(overlap)} Άλλαξέ τες για να συνεχίσεις.`;
     note.className = 'wizard-rule is-warn';
-    return;
+  } else {
+    note.className = 'wizard-rule';
+    note.textContent = 'Ισχύει για τις μέρες που είναι ανοιχτές από πάνω. Δεύτερη βάρδια είναι για διάλειμμα, π.χ. πρωί και απόγευμα.';
   }
-  note.className = 'wizard-rule';
-  note.textContent = 'Ισχύει για όλες τις μέρες που επέλεξες. Δεύτερη βάρδια είναι για διάλειμμα, π.χ. πρωί και απόγευμα, χωρίς να πέφτει πάνω στην πρώτη.';
+  if (extraNote && extraDaysOn()) {
+    if (extraOverlap) {
+      extraNote.textContent = `⚠ ${overlapMessage(extraOverlap)} Άλλαξέ τες για να συνεχίσεις.`;
+      extraNote.className = 'wizard-rule is-warn';
+    } else if (![...document.querySelectorAll('#signupExtraDays .wizard-day')].length) {
+      extraNote.textContent = 'Όλες οι μέρες είναι στο κοινό ωράριο. Βγάλε από πάνω όποια θέλεις με άλλο πρόγραμμα.';
+      extraNote.className = 'wizard-rule';
+    } else {
+      extraNote.textContent = 'Φαίνονται μόνο οι μέρες που δεν είναι ανοιχτές από πάνω. Διάλεξέ τες και βάλε τις βάρδιες τους.';
+      extraNote.className = 'wizard-rule';
+    }
+  }
+}
+
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function syncExtraShifts() {
+  const shifts = document.getElementById('signupExtraShifts');
+  const addBtn = document.getElementById('signupAddExtraShift');
+  const any = readExtraDays().length > 0;
+  shifts.hidden = !any;
+  addBtn.hidden = !any;
+  if (any && !shifts.querySelector('.wizard-shift')) shifts.appendChild(shiftRow('09:00', '17:00', false));
 }
 
 function renderDayHours() {
   const box = document.getElementById('signupDayHours');
-  const on = document.getElementById('signupPerDay').checked;
+  const on = extraDaysOn();
   box.hidden = !on;
   if (!on) return;
-  const previous = {};
-  box.querySelectorAll('[data-day]').forEach((row) => {
-    const inputs = row.querySelectorAll('input[type="time"]');
-    previous[row.dataset.day] = { start: inputs[0].value, end: inputs[1].value };
+  const taken = new Set(readDays());
+  const keep = new Set(readExtraDays());
+  const host = document.getElementById('signupExtraDays');
+  host.replaceChildren();
+  DAY_ORDER.filter((day) => !taken.has(day)).forEach((day) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wizard-day' + (keep.has(day) ? ' is-on' : '');
+    button.dataset.day = String(day);
+    button.textContent = DAY_SHORT[day];
+    button.setAttribute('aria-pressed', keep.has(day) ? 'true' : 'false');
+    host.appendChild(button);
   });
-  const general = readShifts()[0] || { start: '09:00', end: '21:00' };
-  box.replaceChildren();
-  const hint = document.createElement('p');
-  hint.className = 'wizard-rule';
-  hint.textContent = 'Άλλαξε μόνο τη μέρα που διαφέρει. Οι υπόλοιπες μένουν στο κοινό ωράριο.';
-  box.appendChild(hint);
-  readDays().forEach((day) => {
-    const saved = previous[day] || general;
-    const row = document.createElement('div');
-    row.className = 'wizard-day-hours';
-    row.dataset.day = String(day);
-    row.innerHTML = `<span>${DAY_SHORT[day]}</span><input type="time" value="${saved.start}" aria-label="${DAY_SHORT[day]} από"><span>–</span><input type="time" value="${saved.end}" aria-label="${DAY_SHORT[day]} έως">`;
-    box.appendChild(row);
-  });
+  syncExtraShifts();
 }
 
 function paintNext() {
@@ -378,18 +415,32 @@ function buildProgress() {
   });
 }
 
-function addShift() {
+function shiftRow(start, end, removable) {
   const row = document.createElement('div');
   row.className = 'wizard-shift';
-  row.innerHTML = '<input type="time" value="09:00" aria-label="Από"><span>–</span><input type="time" value="17:00" aria-label="Έως"><button type="button" class="home-lead-mini">Αφαίρεση</button>';
-  row.querySelector('button').addEventListener('click', () => row.remove());
-  document.getElementById('signupShifts').appendChild(row);
+  row.innerHTML = `<input type="time" value="${start}" aria-label="Από"><span>–</span><input type="time" value="${end}" aria-label="Έως">`;
+  if (removable) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wizard-ghost';
+    button.textContent = 'Αφαίρεση';
+    button.addEventListener('click', () => {
+      row.remove();
+      paintNext();
+    });
+    row.appendChild(button);
+  }
+  return row;
+}
+
+function addShift() {
+  document.getElementById('signupShifts').appendChild(shiftRow('09:00', '17:00', true));
 }
 
 function addService() {
   const row = document.createElement('div');
   row.className = 'wizard-service';
-  row.innerHTML = '<input type="text" maxlength="80" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας"><input type="number" min="15" max="480" value="60" aria-label="Διάρκεια λεπτά"><input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή"><button type="button" class="home-lead-mini">Αφαίρεση</button>';
+  row.innerHTML = '<input type="text" maxlength="80" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας"><input type="number" min="15" max="480" value="60" aria-label="Διάρκεια λεπτά"><input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή"><button type="button" class="wizard-ghost">Αφαίρεση</button>';
   row.querySelector('button').addEventListener('click', () => row.remove());
   document.getElementById('signupServices').appendChild(row);
 }
@@ -471,6 +522,21 @@ document.getElementById('signupAddShift').addEventListener('click', () => {
   addShift();
   paintNext();
 });
+document.getElementById('signupAddExtraShift').addEventListener('click', () => {
+  document.getElementById('signupExtraShifts').appendChild(shiftRow('09:00', '17:00', true));
+  paintNext();
+});
+document.getElementById('signupExtraDays').addEventListener('click', (event) => {
+  const button = event.target.closest('.wizard-day');
+  if (!button) return;
+  button.classList.toggle('is-on');
+  button.setAttribute('aria-pressed', button.classList.contains('is-on') ? 'true' : 'false');
+  syncExtraShifts();
+  paintNext();
+});
+document.getElementById('signupExtraShifts').addEventListener('click', (event) => {
+  if (event.target.closest('button')) paintNext();
+});
 document.getElementById('signupAddService').addEventListener('click', () => {
   addService();
   paintNext();
@@ -528,7 +594,7 @@ form.addEventListener('submit', async (event) => {
     password: document.getElementById('signupPass').value,
     accept_terms: true,
     website: form.website.value || '',
-    work_days: readDays(),
+    work_days: readWorkDays(),
     working_hours: readHours(),
     services: readServices(),
     brand_color: colorInput.value,

@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261130c">
+    <link rel="stylesheet" href="style.css?v=20261203d">
     <style>
         :root {
             color-scheme: light;
@@ -108,12 +108,17 @@
                             <input type="time" value="21:00" aria-label="Έως">
                         </div>
                     </div>
-                    <button type="button" class="home-lead-mini" id="signupAddShift">+ Βάρδια</button>
+                    <button type="button" class="wizard-ghost" id="signupAddShift">+ Βάρδια</button>
                     <label class="wizard-check">
                         <input id="signupPerDay" type="checkbox">
                         <span>Κάποια μέρα έχει άλλο ωράριο</span>
                     </label>
-                    <div id="signupDayHours" hidden></div>
+                    <div id="signupDayHours" hidden>
+                        <p class="wizard-rule" id="signupExtraNote"></p>
+                        <div class="wizard-days" id="signupExtraDays"></div>
+                        <div id="signupExtraShifts"></div>
+                        <button type="button" class="wizard-ghost" id="signupAddExtraShift" hidden>+ Βάρδια</button>
+                    </div>
                 </section>
                 <section class="wizard-step" data-step="5" hidden>
                     <div id="signupServices">
@@ -147,6 +152,6 @@
             <a class="home-lead-submit home-create-link" id="wizardDoneLink" href="manager.html">Είσοδος στον πίνακα</a>
         </section>
     </main>
-    <script src="signup.js?v=20261128f"></script>
+    <script src="signup.js?v=20261203d"></script>
 </body>
 </html>

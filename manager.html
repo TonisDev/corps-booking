@@ -740,6 +740,15 @@
               </div>
               <button type="button" class="btn" onclick="changeOwnPassword()">Αποθήκευση κωδικού</button>
             </div>
+            <div class="help-box">
+              <h3>Διαγραφή λογαριασμού</h3>
+              <p class="settings-hint">Η σελίδα κρατήσεων κλείνει και βγαίνεις από τον πίνακα. Για να συνεχίσεις, βάλε τον κωδικό σου.</p>
+              <div class="form-group">
+                <label for="deleteAccountPass">Κωδικός</label>
+                <input class="field" type="password" id="deleteAccountPass" autocomplete="current-password">
+              </div>
+              <button type="button" class="btn btn-danger" onclick="deleteOwnAccount()">Διαγραφή λογαριασμού</button>
+            </div>
           </div>
 
           <div class="settings-save-bar">
@@ -1197,7 +1206,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261203e"></script>
+<script src="manager.js?v=20261203f"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

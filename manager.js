@@ -346,6 +346,27 @@ async function changeOwnPassword() {
   }
 }
 
+async function deleteOwnAccount() {
+  const password = document.getElementById('deleteAccountPass').value;
+  if (!password) {
+    showToast('Βάλε τον κωδικό σου για επιβεβαίωση.', true);
+    return;
+  }
+  if (!confirm('Να διαγραφεί ο λογαριασμός; Η σελίδα κρατήσεων κλείνει και βγαίνεις από τον πίνακα.')) return;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/delete-account`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ current_password: password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Ο λογαριασμός δεν διαγράφηκε.');
+    handleLogout('Ο λογαριασμός διαγράφηκε.');
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Ο λογαριασμός δεν διαγράφηκε.', true);
+  }
+}
+
 function openPublicPage() {
   if (!currentBusinessCode) return;
   window.open(publicBookingUrl(), '_blank', 'noopener');
