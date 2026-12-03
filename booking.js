@@ -847,6 +847,7 @@
                 businessLogo.onerror = () => {
                     businessLogo.onerror = null;
                     businessLogo.src = 'logos/quickbook_cropped.png';
+                    document.getElementById('businessLogoBtn')?.classList.add('is-fallback');
                 };
                 businessLogo.src = logoUrl || 'logos/quickbook_cropped.png';
                 businessLogo.alt = `Λογότυπο ${businessData.name}`;
@@ -1349,7 +1350,8 @@ document.getElementById('businessLogoBtn')?.addEventListener('click', openLogoPr
 document.getElementById('logoModalClose')?.addEventListener('click', closeLogoPreview);
 document.getElementById('logoModalBackdrop')?.addEventListener('click', closeLogoPreview);
 document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeLogoPreview();
+    const modal = document.getElementById('logoModal');
+    if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeLogoPreview();
 });
 document.getElementById('shopInfoBtn')?.addEventListener('click', openShopInfo);
 document.getElementById('sharePageBtn')?.addEventListener('click', shareBookingPage);

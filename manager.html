@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203i">
+    <link rel="stylesheet" href="manager_style.css?v=20261203k">
 </head>
 <body data-theme="light">
 
@@ -1066,14 +1066,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="my-qr-lead">Η σελίδα κρατήσεων. Κατέβασέ το ως εικόνα ή κοινοποίησέ το.</p>
+      <p class="my-qr-lead my-qr-lead-desk">Η σελίδα κρατήσεων. Κατέβασέ το ως εικόνα ή αντίγραψε τον σύνδεσμο.</p>
+      <p class="my-qr-lead my-qr-lead-phone">Η σελίδα κρατήσεων. Κατέβασέ το ως εικόνα ή κοινοποίησέ το.</p>
       <div id="myQrBox" aria-label="QR σελίδας πελάτη"></div>
       <p id="myQrName"></p>
       <div class="my-qr-actions">
         <button type="button" class="btn" onclick="downloadMyQr()">Λήψη εικόνας</button>
-        <button type="button" class="btn btn-outline" onclick="shareMyQr()">Κοινοποίηση</button>
+        <button type="button" class="btn btn-outline my-qr-copy" onclick="copyMyQrLink()">Αντιγραφή συνδέσμου</button>
+        <button type="button" class="btn btn-outline my-qr-share" onclick="shareMyQr()">Κοινοποίηση</button>
       </div>
-      <p class="my-qr-hint">Στο κινητό, από την κοινοποίηση το αποθηκεύεις στις φωτογραφίες.</p>
+      <p class="my-qr-hint">Από την κοινοποίηση το αποθηκεύεις στις φωτογραφίες.</p>
     </div>
   </div>
 
@@ -1195,7 +1197,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261203c"></script>
+<script src="manager.js?v=20261203e"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

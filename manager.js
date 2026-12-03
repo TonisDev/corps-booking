@@ -2036,10 +2036,56 @@ function calendarPhoneHeight() {
 function calendarHeight() {
   if (!managerIsPhone()) return 'auto';
   const viewType = calendar && calendar.view && calendar.view.type;
-  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek') {
+  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek' || viewType === 'timeGridDay') {
     return 'auto';
   }
   return calendarPhoneHeight();
+}
+
+function calendarSlotMinutes() {
+  const raw = calendar && calendar.getOption('slotDuration');
+  if (raw && typeof raw === 'object') {
+    const mins = (Number(raw.days) || 0) * 24 * 60
+      + (Number(raw.hours) || 0) * 60
+      + (Number(raw.minutes) || 0)
+      + Math.round((Number(raw.milliseconds) || 0) / 60000);
+    if (mins > 0) return mins;
+  }
+  const parts = String(raw || '00:30:00').split(':').map(Number);
+  const mins = (parts[0] || 0) * 60 + (parts[1] || 0);
+  return mins > 0 ? mins : 30;
+}
+
+function fitDaySlotHeight() {
+  const root = document.getElementById('calendar');
+  if (!root || !calendar) return;
+  if (!calendar.view || calendar.view.type !== 'timeGridDay') {
+    root.style.removeProperty('--day-slot-h');
+    return;
+  }
+  const bounds = calendarSlotBounds();
+  const span = Math.max(calendarSlotMinutes(), timeToMinutesLocal(bounds.slotMaxTime) - timeToMinutesLocal(bounds.slotMinTime));
+  const slots = Math.max(1, Math.round(span / calendarSlotMinutes()));
+  const toolbar = root.querySelector('.fc-header-toolbar');
+  const dayHead = root.querySelector('.fc-scrollgrid-section-header');
+  const allDay = root.querySelector('.fc-daygrid-body');
+  const chrome = (toolbar ? toolbar.offsetHeight : 44)
+    + (dayHead ? dayHead.offsetHeight : 32)
+    + (allDay ? allDay.offsetHeight : 0);
+  const topBar = managerIsPhone() ? 64 : 84;
+  const bottom = managerIsPhone() ? 92 : 16;
+  const available = Math.max(180, window.innerHeight - topBar - chrome - bottom);
+  const minPx = 28;
+  const maxPx = 40;
+  const px = Math.max(minPx, Math.min(maxPx, Math.floor(available / slots)));
+  const next = `${px}px`;
+  if (root.style.getPropertyValue('--day-slot-h') === next) return;
+  root.style.setProperty('--day-slot-h', next);
+  if (calendar.getOption('height') === 'auto') {
+    requestAnimationFrame(() => {
+      if (calendar) calendar.updateSize();
+    });
+  }
 }
 
 function applyCalendarLayout() {
@@ -2049,6 +2095,7 @@ function applyCalendarLayout() {
   calendar.setOption('buttonText', calendarButtonText());
   calendar.setOption('height', calendarHeight());
   calendar.setOption('expandRows', !phone);
+  fitDaySlotHeight();
   calendar.setOption('displayEventTime', !phone);
   const views = calendar.getOption('views') || {};
   calendar.setOption('views', Object.assign({}, views, {
@@ -2283,6 +2330,7 @@ function initCalendar() {
         calendar.setOption('height', nextHeight);
       }
       applyVisibleSlotBounds();
+      fitDaySlotHeight();
       paintMonthDayCounts();
       paintOutsideDayMarks();
       paintMiddayGaps();
@@ -3650,6 +3698,20 @@ async function downloadMyQr() {
   showToast('Η εικόνα κατέβηκε.');
 }
 
+async function copyMyQrLink() {
+  const page = publicBookingUrl();
+  if (!page || !currentBusinessCode) {
+    showToast('Ο σύνδεσμος δεν είναι έτοιμος.', true);
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(page);
+    showToast('Ο σύνδεσμος αντιγράφηκε.');
+  } catch (err) {
+    window.prompt('Αντιγραφή συνδέσμου:', page);
+  }
+}
+
 async function shareMyQr() {
   const blob = await myQrImageBlob();
   const name = (currentTenantData && currentTenantData.name) || 'QuickBook';
@@ -3675,7 +3737,7 @@ async function shareMyQr() {
       if (err && err.name === 'AbortError') return;
     }
   }
-  await downloadMyQr();
+  await copyMyQrLink();
 }
 
 let pendingWaitlistOffer = null;

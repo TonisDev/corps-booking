@@ -1288,6 +1288,16 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 #adminQr { width: 120px; height: 120px; margin: 0 auto; background: #fff; border-radius: 0.5rem; padding: 0.2rem; }
 #myQrModal .modal-content { max-width: 420px; text-align: center; }
 .my-qr-lead { margin: 0 0 0.85rem; color: var(--text-muted); font-size: 0.88rem; line-height: 1.45; }
+.my-qr-lead-phone,
+.my-qr-share,
+.my-qr-hint { display: none; }
+@media (pointer: coarse) and (hover: none) {
+  .my-qr-lead-desk,
+  .my-qr-copy { display: none; }
+  .my-qr-lead-phone { display: block; }
+  .my-qr-share { display: inline-flex; }
+  .my-qr-hint { display: block; }
+}
 #myQrBox {
   width: 240px;
   height: 240px;
@@ -1689,7 +1699,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
 .slot-choice-actions .btn { width: 100%; justify-content: center; }
 
 @media (min-width: 761px) {
-  .fc-timeGridDay-view .fc-timegrid-slot { height: 2.45rem; }
+  .fc-timeGridDay-view .fc-timegrid-slot { height: var(--day-slot-h, 1.85rem); }
   .fc-timeGridDay-view .fc-timegrid-event {
     font-size: 0.82rem;
     line-height: 1.25;
@@ -2233,6 +2243,7 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
     padding: 0 3px 0 0;
   }
   .fc .fc-timegrid-slot { height: 1.7rem; }
+  .fc-timeGridDay-view .fc-timegrid-slot { height: var(--day-slot-h, 1.75rem); }
   .fc .fc-timegrid-event { font-size: 0.72rem; line-height: 1.2; border-radius: 4px; }
   .fc .fc-event-main { padding: 1px 3px; }
   .fc .fc-event-title {
