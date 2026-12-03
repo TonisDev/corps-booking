@@ -4526,6 +4526,11 @@ function openSettingsModal() {
     const feats = currentTenantData.features || {};
     pushShop.checked = feats.push !== false;
   }
+  const pushActions = document.getElementById('pushActionsEnabled');
+  if (pushActions) {
+    const feats = currentTenantData.features || {};
+    pushActions.checked = feats.push_actions !== false;
+  }
   refreshPushUi();
   document.getElementById('setName').value = currentTenantData.name || '';
   document.getElementById('setEmail').value = currentTenantData.email || '';
@@ -5344,7 +5349,8 @@ async function saveSettings(e) {
           waitlist: document.getElementById('featWaitlist') ? document.getElementById('featWaitlist').checked : true,
           notes: document.getElementById('featNotes') ? document.getElementById('featNotes').checked : true,
           instagram: document.getElementById('featInstagram') ? document.getElementById('featInstagram').checked : true,
-          push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true
+          push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
+          push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
         }
       })
     });

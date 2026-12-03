@@ -645,6 +645,11 @@
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Ξετσέκαρε και πάτα Αποθήκευση για να σταματήσουν σε όλες τις συσκευές. Το κουμπί από κάτω αφορά μόνο αυτή τη συσκευή.</span>
             </label>
+            <label class="remember-me" style="margin:0.65rem 0 0;">
+              <input type="checkbox" id="pushActionsEnabled" checked>
+              Κουμπιά έγκρισης στην ειδοποίηση
+            </label>
+            <p class="settings-hint">Στα νέα αιτήματα η ειδοποίηση έχει Έγκριση και Απόρριψη. Ξετσέκαρε και πάτα Αποθήκευση για να φύγουν από τις επόμενες. Στο Android εμφανίζονται. Στο iPhone το σύστημα συχνά δεν δείχνει κουμπιά σε ειδοποιήσεις ιστοσελίδας.</p>
             <p id="pushStatus" class="settings-hint"></p>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.7rem;">
               <button type="button" class="btn" id="pushToggleBtn" onclick="toggleAdminPush()" aria-pressed="false">Ενεργοποίηση</button>
