@@ -261,6 +261,31 @@ function managerLoginUrl(code) {
   return page.toString();
 }
 
+function paintCalendarSettings() {
+  const calendarUrl = document.getElementById('calendarUrl');
+  const calendarLink = document.getElementById('calendarGoogleLink');
+  const calendarMissing = document.getElementById('calendarMissing');
+  const copyBtn = document.getElementById('calendarCopy');
+  const disconnectBtn = document.getElementById('calendarDisconnect');
+  const onHint = document.getElementById('calendarConnectedHint');
+  const offHint = document.getElementById('calendarOffHint');
+  const ics = (currentTenantData && currentTenantData.calendar_url) || '';
+  const linked = !!ics;
+  if (calendarUrl) {
+    calendarUrl.value = ics;
+    calendarUrl.style.display = linked ? '' : 'none';
+  }
+  if (calendarLink) {
+    calendarLink.href = googleCalendarSubscribeUrl(ics) || (currentTenantData && currentTenantData.google_calendar_url) || '#';
+    calendarLink.hidden = !linked;
+  }
+  if (calendarMissing) calendarMissing.style.display = 'none';
+  if (copyBtn) copyBtn.hidden = !linked;
+  if (disconnectBtn) disconnectBtn.hidden = !linked;
+  if (onHint) onHint.hidden = !linked;
+  if (offHint) offHint.hidden = linked;
+}
+
 function googleCalendarSubscribeUrl(icsUrl) {
   const httpsUrl = String(icsUrl || '').trim().replace(/^webcal:/i, 'https:');
   if (!httpsUrl) return '';
@@ -268,7 +293,21 @@ function googleCalendarSubscribeUrl(icsUrl) {
 }
 
 async function connectGoogleCalendar() {
-  const url = (document.getElementById('calendarUrl')?.value || '').trim();
+  let url = (document.getElementById('calendarUrl')?.value || '').trim();
+  if (!url) {
+    try {
+      const res = await adminFetch(`/api/${currentBusinessCode}/admin/calendar-connect`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Η σύνδεση δεν ολοκληρώθηκε.');
+      currentTenantData.calendar_url = data.calendar_url || '';
+      currentTenantData.google_calendar_url = data.google_calendar_url || '';
+      paintCalendarSettings();
+      url = currentTenantData.calendar_url;
+    } catch (err) {
+      if (err.message !== 'Unauthorized') showToast(err.message || 'Η σύνδεση δεν ολοκληρώθηκε.', true);
+      return;
+    }
+  }
   const open = googleCalendarSubscribeUrl(url);
   if (!url || !open) {
     showToast('Ο σύνδεσμος ημερολογίου δεν είναι έτοιμος.', true);
@@ -281,6 +320,21 @@ async function connectGoogleCalendar() {
   } catch (err) {}
   window.open(open, '_blank', 'noopener');
   showToast('Ο σύνδεσμος αντιγράφηκε. Στο Google πάτα προσθήκη. Τα εγκεκριμένα μπαίνουν σε ξεχωριστό ημερολόγιο, συχνά μετά από αρκετές ώρες.');
+}
+
+async function disconnectGoogleCalendar() {
+  if (!confirm('Να σταματήσει ο συγχρονισμός με το Google; Το Google δεν θα παίρνει νέα ραντεβού. Το ημερολόγιο που έχεις ήδη προσθέσει μένει εκεί, μέχρι να το αφαιρέσεις από τις ρυθμίσεις του Google Calendar.')) return;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/calendar-disconnect`, { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Η αποσύνδεση δεν ολοκληρώθηκε.');
+    currentTenantData.calendar_url = '';
+    currentTenantData.google_calendar_url = '';
+    paintCalendarSettings();
+    showToast('Ο συγχρονισμός σταμάτησε. Βγάλε και το ημερολόγιο από το Google, αν το είχες προσθέσει.');
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Η αποσύνδεση δεν ολοκληρώθηκε.', true);
+  }
 }
 
 async function copyCalendarLink() {
@@ -5027,14 +5081,7 @@ function openSettingsModal() {
   }
   const mobileUrl = document.getElementById('managerMobileUrl');
   if (mobileUrl) mobileUrl.value = managerLoginUrl();
-  const calendarUrl = document.getElementById('calendarUrl');
-  const calendarLink = document.getElementById('calendarGoogleLink');
-  const calendarMissing = document.getElementById('calendarMissing');
-  const ics = currentTenantData.calendar_url || '';
-  if (calendarUrl) calendarUrl.value = ics;
-  if (calendarLink) calendarLink.href = googleCalendarSubscribeUrl(ics) || currentTenantData.google_calendar_url || '#';
-  if (calendarMissing) calendarMissing.style.display = ics ? 'none' : 'block';
-  if (calendarUrl) calendarUrl.style.display = ics ? '' : 'none';
+  paintCalendarSettings();
   document.getElementById('currentPassword').value = '';
   document.getElementById('newPassword').value = '';
   document.getElementById('newPassword2').value = '';

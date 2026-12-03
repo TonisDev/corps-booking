@@ -19,7 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203m">
+    <link rel="stylesheet" href="manager_style.css?v=20261203n">
 </head>
 <body data-theme="light">
 
@@ -686,12 +686,14 @@
               <span class="info-tip-pop" hidden>Μόνο τα εγκεκριμένα, σε ξεχωριστό ημερολόγιο. Το Google τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες. Δεν γίνεται την ίδια στιγμή.</span>
             </h3>
             <p id="calendarMissing" style="display:none; margin:0 0 0.7rem; color:var(--text-muted); font-size:0.85rem;">Χρειάζεται ενημέρωση της βάσης για να βγει ο σύνδεσμος.</p>
-            <p class="settings-hint">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού, σε ξεχωριστό ημερολόγιο με το όνομα του καταστήματος. Το Google δεν τα παίρνει μόλις πατήσεις το κουμπί. Τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες και καμιά φορά την επόμενη μέρα. Στο iPhone, αν ανοίξει το ημερολόγιο χωρίς να το προσθέσει, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
+            <p class="settings-hint" id="calendarConnectedHint">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού, σε ξεχωριστό ημερολόγιο με το όνομα του καταστήματος. Το Google δεν τα παίρνει μόλις πατήσεις το κουμπί. Τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες και καμιά φορά την επόμενη μέρα. Στο iPhone, αν ανοίξει το ημερολόγιο χωρίς να το προσθέσει, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
+            <p class="settings-hint" id="calendarOffHint" hidden>Ο συγχρονισμός είναι κλειστός. Με τη σύνδεση, τα εγκεκριμένα μπαίνουν σε ξεχωριστό ημερολόγιο στο Google.</p>
             <input class="field readonly-url" id="calendarUrl" readonly>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.7rem 0 0;">
               <button type="button" class="btn" onclick="connectGoogleCalendar()">Σύνδεση με Google</button>
               <a class="btn btn-outline" id="calendarGoogleLink" href="#" target="_blank" rel="noopener" hidden>Άνοιγμα</a>
-              <button type="button" class="btn btn-outline" onclick="copyCalendarLink()">Αντιγραφή συνδέσμου</button>
+              <button type="button" class="btn btn-outline" id="calendarCopy" onclick="copyCalendarLink()">Αντιγραφή συνδέσμου</button>
+              <button type="button" class="btn btn-outline" id="calendarDisconnect" hidden onclick="disconnectGoogleCalendar()">Αποσύνδεση</button>
             </div>
           </div>
 
@@ -1213,7 +1215,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261203g"></script>
+<script src="manager.js?v=20261203h"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
