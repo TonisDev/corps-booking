@@ -810,51 +810,7 @@
             });
         }
 
-        function initLeadForm() {
-            const form = document.getElementById('leadForm');
-            if (!form) return;
-            const status = document.getElementById('leadStatus');
-            form.addEventListener('submit', async (event) => {
-                event.preventDefault();
-                const phone = document.getElementById('leadPhone').value.trim();
-                const email = document.getElementById('leadEmail').value.trim();
-                if (!phone && !email) {
-                    status.className = 'home-lead-status is-err';
-                    status.textContent = 'Συμπλήρωσε τηλέφωνο ή email.';
-                    return;
-                }
-                const button = form.querySelector('button');
-                button.disabled = true;
-                status.className = 'home-lead-status';
-                status.textContent = 'Αποστολή…';
-                try {
-                    const res = await fetch(`${API_BASE_URL}/api/install-requests`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contact_name: document.getElementById('leadName').value.trim(),
-                            business_name: document.getElementById('leadBusiness').value.trim(),
-                            phone,
-                            email,
-                            website: form.querySelector('[name="website"]').value
-                        })
-                    });
-                    const data = await res.json().catch(() => ({}));
-                    if (!res.ok) throw new Error(data.error || 'Το αίτημα δεν στάλθηκε.');
-                    form.reset();
-                    status.className = 'home-lead-status is-ok';
-                    status.textContent = 'Το λάβαμε. Θα επικοινωνήσουμε στο τηλέφωνο ή στο email που έβαλες.';
-                } catch (err) {
-                    status.className = 'home-lead-status is-err';
-                    status.textContent = err.message || 'Το αίτημα δεν στάλθηκε.';
-                } finally {
-                    button.disabled = false;
-                }
-            });
-        }
-
         async function initPage() {
-            initLeadForm();
             if (!business_code && !demoMode) return;
             if (!demoMode) handleHoldReturn();
 
