@@ -582,13 +582,24 @@
             gcalBtn.classList.add('hidden');
             try {
                 if (demoMode) {
+                    const embedded = urlParams.get('embed') === '1' && window.parent !== window;
+                    if (embedded) {
+                        window.parent.postMessage({
+                            type: 'quickbook-demo-book',
+                            name: payload.name,
+                            service: payload.service_name,
+                            date: payload.date,
+                            time: payload.time
+                        }, location.origin);
+                    }
+                    addDemoRequest(payload);
                     bookingForm.reset();
                     resetTimePickers();
                     hideWaitlistBox();
                     slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
                     slotHint.className = 'field-help';
                     fp.clear();
-                    showSuccessDialog(DEMO_SHOP.success_message, '');
+                    showSuccessDialog('Το αίτημα φάνηκε στον πίνακα δίπλα. Σε πραγματικό κατάστημα θα ερχόταν για έγκριση.', '');
                     return;
                 }
                 const res = await fetch(`${API_BASE_URL}/api/${business_code}/bookings`, {
@@ -675,6 +686,128 @@
                 { start_time: '11:00', end_time: '11:45', status: 'BOOKED' },
                 { start_time: '17:00', end_time: '17:30', status: 'BOOKED' }
             ];
+        }
+
+        const demoRows = [
+            { id: 'a', when: 'Δευ 5 Οκτ', time: '09:00', name: 'Μάκης', service: 'Κούρεμα', status: 'ok' },
+            { id: 'b', when: 'Τρι 6 Οκτ', time: '11:00', name: 'Αντώνης', service: 'Fade', status: 'ok' },
+            { id: 'c', when: 'Τετ 7 Οκτ', time: '15:00', name: 'Πέτρος', service: 'Κούρεμα', status: 'move' },
+            { id: 'd', when: 'Τετ 7 Οκτ', time: '17:00', name: 'Γιώργος', service: 'Κούρεμα', status: 'wait' }
+        ];
+        const demoStatusLabel = { ok: 'Κλεισμένο', wait: 'Εκκρεμεί', move: 'Αλλαγή ώρας', no: 'Απορρίφθηκε' };
+
+        function demoWhen(iso) {
+            const parts = String(iso || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some((n) => !n)) return iso || '';
+            return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('el-GR', {
+                weekday: 'short', day: 'numeric', month: 'short'
+            });
+        }
+
+        function renderDemoDesk() {
+            const list = document.getElementById('demoDeskList');
+            if (!list) return;
+            list.innerHTML = '';
+            demoRows.forEach((row) => {
+                const item = document.createElement('li');
+                item.className = 'demo-row' + (row.fresh ? ' is-new' : '');
+                const top = document.createElement('div');
+                top.className = 'demo-row-top';
+                const name = document.createElement('b');
+                name.textContent = row.name;
+                const when = document.createElement('span');
+                when.textContent = `${row.when} · ${row.time}`;
+                top.append(name, when);
+                const service = document.createElement('p');
+                service.textContent = row.service;
+                const chip = document.createElement('span');
+                chip.className = `demo-chip is-${row.status}`;
+                chip.textContent = demoStatusLabel[row.status] || row.status;
+                item.append(top, service, chip);
+                if (row.status === 'wait' || row.status === 'move') {
+                    const actions = document.createElement('div');
+                    actions.className = 'demo-row-actions';
+                    const approve = document.createElement('button');
+                    approve.type = 'button';
+                    approve.className = 'is-yes';
+                    approve.textContent = 'Έγκριση';
+                    approve.addEventListener('click', () => {
+                        row.status = 'ok';
+                        row.fresh = false;
+                        renderDemoDesk();
+                    });
+                    const reject = document.createElement('button');
+                    reject.type = 'button';
+                    reject.className = 'is-no';
+                    reject.textContent = 'Απόρριψη';
+                    reject.addEventListener('click', () => {
+                        row.status = 'no';
+                        row.fresh = false;
+                        renderDemoDesk();
+                    });
+                    actions.append(approve);
+                    if (row.status === 'wait') {
+                        const move = document.createElement('button');
+                        move.type = 'button';
+                        move.textContent = 'Αλλαγή ώρας';
+                        move.addEventListener('click', () => {
+                            row.picking = !row.picking;
+                            renderDemoDesk();
+                        });
+                        actions.append(move);
+                    }
+                    actions.append(reject);
+                    item.append(actions);
+                    if (row.picking) {
+                        const picker = document.createElement('div');
+                        picker.className = 'demo-move';
+                        const select = document.createElement('select');
+                        select.setAttribute('aria-label', 'Νέα ώρα');
+                        ['09:00', '10:00', '11:00', '12:00', '13:00', '15:00', '16:00', '18:00', '19:00'].forEach((time) => {
+                            select.append(new Option(time, time));
+                        });
+                        select.value = row.time;
+                        select.addEventListener('change', () => {
+                            row.time = select.value;
+                            row.status = 'move';
+                            row.picking = false;
+                            row.fresh = false;
+                            renderDemoDesk();
+                        });
+                        picker.append(select);
+                        item.append(picker);
+                    }
+                }
+                list.append(item);
+            });
+        }
+
+        function showDemoPane(pane) {
+            document.documentElement.dataset.demoPane = pane;
+            document.querySelectorAll('.demo-tab').forEach((button) => {
+                button.classList.toggle('is-on', button.dataset.pane === pane);
+            });
+        }
+
+        function addDemoRequest(payload) {
+            demoRows.unshift({
+                id: 'n' + Date.now(),
+                when: demoWhen(payload.date),
+                time: payload.time,
+                name: payload.name,
+                service: payload.service_name,
+                status: 'wait',
+                fresh: true
+            });
+            renderDemoDesk();
+            if (window.matchMedia('(max-width: 800px)').matches) showDemoPane('desk');
+        }
+
+        function initDemoDesk() {
+            renderDemoDesk();
+            document.querySelectorAll('.demo-tab').forEach((button) => {
+                button.addEventListener('click', () => showDemoPane(button.dataset.pane));
+            });
         }
 
         async function initPage() {
@@ -766,6 +899,7 @@
 
                 initialLoader.classList.add('hidden');
                 bookingForm.classList.remove('hidden');
+                if (demoMode) initDemoDesk();
 
                 if (isRequestMode()) {
                     document.getElementById('timeLabel').textContent = 'Προτιμώμενη ώρα *';

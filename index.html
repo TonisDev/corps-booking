@@ -6,13 +6,13 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://npmcdn.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://corporate-bookings.tonisdevv.workers.dev">
     <title id="pageTitle">Κράτηση Ραντεβού</title>
     <link rel="icon" href="logos/quickbook_cropped.png" type="image/png">
-    <script src="booking-boot.js?v=20261203a"></script>
+    <script src="booking-boot.js?v=20261203d"></script>
     <!-- Flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203c">
+    <link rel="stylesheet" href="style.css?v=20261203e">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -259,6 +259,15 @@
     <div class="page-bg" aria-hidden="true"></div>
     <!-- [SECTION: LANDING-HTML] — φαίνεται μόνο χωρίς business_code -->
     <main class="booking-shell">
+    <div class="demo-bar">
+        <a href="./">Πίσω στην αρχική</a>
+        <strong>Παράδειγμα</strong>
+        <span>Δεν καταχωρείται κράτηση</span>
+    </div>
+    <div class="demo-tabs" role="tablist">
+        <button type="button" class="demo-tab is-on" data-pane="form">Πελάτης</button>
+        <button type="button" class="demo-tab" data-pane="desk">Πίνακας</button>
+    </div>
     <div class="home">
         <header class="home-nav">
             <img class="home-mark" src="logos/quickbook_logo.png?v=20261203b" alt="QuickBook">
@@ -271,7 +280,7 @@
             <div class="home-hero-copy">
                 <p class="home-kicker">Έξυπνη διαχείριση online κρατήσεων</p>
                 <h1>Οι πελάτες κλείνουν από έναν σύνδεσμο. <span class="home-hero-accent">Εσύ εγκρίνεις από το κινητό.</span></h1>
-                <p class="home-hero-lead">Χωρίς εφαρμογή και χωρίς λογαριασμό για τον πελάτη.</p>
+                <p class="home-hero-lead">Χωρίς εφαρμογή ή λογαριασμό για τον πελάτη.</p>
                 <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
                 <p class="home-hero-note">1 μήνας δωρεάν · χωρίς κάρτα</p>
             </div>
@@ -325,26 +334,20 @@
             <ol class="home-step-list">
                 <li>
                     <b>1</b>
-                    <strong>Στέλνεις τον σύνδεσμο</strong>
-                    <span>Bio, QR ή Instagram. Ο πελάτης δεν κατεβάζει τίποτα.</span>
-                </li>
-                <li>
-                    <b>2</b>
-                    <strong>Διαλέγει υπηρεσία και ώρα</strong>
+                    <strong>Πελάτης διαλέγει υπηρεσία και ώρα</strong>
                     <span>Βλέπει μόνο τις ώρες που χωράνε στο ωράριό σου.</span>
                 </li>
                 <li>
-                    <b>3</b>
-                    <strong>Εσύ αποφασίζεις</strong>
-                    <span>Εγκρίνεις, αλλάζεις ή απορρίπτεις από το κινητό.</span>
+                    <b>2</b>
+                    <strong>Εσύ εγκρίνεις, αλλάζεις ώρα ή απορρίπτεις από το κινητό</strong>
                 </li>
             </ol>
         </section>
         <section class="home-client" aria-label="Τι βλέπει ο πελάτης">
             <div class="home-client-copy">
                 <h2>Τι βλέπει ο πελάτης</h2>
-                <p>Η ίδια φόρμα, με τις δικές σου υπηρεσίες και το δικό σου ωράριο. Στο παράδειγμα μπορείς να τη συμπληρώσεις. Δεν φεύγει κράτηση και δεν στέλνεται email.</p>
-                <a class="home-demo-link" href="?demo=1">Δες ζωντανό παράδειγμα</a>
+                <p>Η ίδια φόρμα, με τις δικές σου υπηρεσίες και το δικό σου ωράριο.</p>
+                <a class="home-lead-submit home-create-link home-demo-btn" href="?demo=1">Δες ζωντανό παράδειγμα</a>
             </div>
             <div class="home-sample-card home-fake" aria-hidden="true">
                 <strong>Barber Shop Νίκος</strong>
@@ -357,8 +360,6 @@
         </section>
         <ul class="home-points">
             <li><strong>Δικός σου σύνδεσμος.</strong> Οι πελάτες κλείνουν χωρίς εγγραφή.</li>
-            <li><strong>Email και Telegram.</strong> Το αίτημα δεν χάνεται στα μηνύματα του Instagram.</li>
-            <li><strong>Χωρίς προμήθεια ανά ραντεβού.</strong> Το στήσιμο το αναλαμβάνουμε εμείς.</li>
         </ul>
         <!-- [START PRICING SECTION - COMMENTED OUT]
         <section class="home-pricing" id="times" aria-label="Τιμές">
@@ -414,6 +415,7 @@
                 <div class="home-request-inner">
                     <h2>Δημιούργησε το προφίλ σου</h2>
                     <p>1 μήνας δωρεάν. Χωρίς κάρτα.</p>
+                    <a class="home-packs-link" href="paketa.html">Δες τα πακέτα εδώ</a>
                     <a class="home-lead-submit home-create-link" href="signup.html">Δημιουργία προφίλ</a>
                     <p class="home-lead-hint">Έχεις ήδη προφίλ; <a href="manager.html">Είσοδος</a></p>
                 </div>
@@ -440,9 +442,8 @@
             <p id="businessSubtitle">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
             <div class="brand-actions">
                 <button type="button" id="shopInfoBtn">Πληροφορίες καταστήματος</button>
-                <button type="button" id="sharePageBtn">
+                <button type="button" id="sharePageBtn" aria-label="Κοινοποίηση" title="Κοινοποίηση">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-                    <span>Κοινοποίηση</span>
                 </button>
             </div>
             <p id="sharePageNote" class="share-page-note" role="status"></p>
@@ -553,8 +554,15 @@
             <p id="askShopNote" class="field-help" role="status"></p>
         </form>
     </div>
+    <aside class="demo-desk" aria-label="Πίνακας διαχείρισης">
+        <header class="demo-desk-head">
+            <strong>Barber Shop Νίκος</strong>
+            <p>Ό,τι κλείνει ο πελάτης εμφανίζεται εδώ. Έγκριση, αλλαγή ώρας ή απόρριψη.</p>
+        </header>
+        <ul id="demoDeskList" class="demo-desk-list"></ul>
+    </aside>
     </main>
-    <p class="powered-by rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
+        <p class="powered-by rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
     <!-- Flatpickr JS & Ελληνική γλώσσα -->
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://npmcdn.com/flatpickr/dist/l10n/gr.js"></script>
@@ -608,6 +616,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261203c"></script>
+    <script src="booking.js?v=20261203e"></script>
 </body>
 </html>
