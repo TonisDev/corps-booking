@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style id="qb-frame-hide">html{display:none !important}</style>
+  <script src="frame-guard.js"></script>
   <title>Ακύρωση κράτησης — QuickBook</title>
   <link rel="icon" href="logos/quickbook_cropped.png" type="image/png">
   <meta name="robots" content="noindex">
@@ -31,10 +33,14 @@
 <script>
 (function () {
   const API = 'https://corporate-bookings.tonisdevv.workers.dev';
+  const root = document.getElementById('root');
   const p = new URLSearchParams(location.search);
+  if (p.getAll('b').length > 1 || p.getAll('t').length > 1) {
+    root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Ο σύνδεσμος δεν ισχύει.</p>';
+    return;
+  }
   const b = (p.get('b') || '').trim();
   const t = (p.get('t') || '').trim();
-  const root = document.getElementById('root');
   if (!b || !/^[a-f0-9]{32}$/.test(t)) {
     root.innerHTML = '<h1>Ακύρωση</h1><p class="err">Ο σύνδεσμος δεν ισχύει.</p>';
     return;

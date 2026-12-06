@@ -143,7 +143,10 @@ document.addEventListener('DOMContentLoaded', () => {
   pendingNav = navFromHash(location.hash);
   document.getElementById('newToast')?.addEventListener('click', () => openFreshRequests());
   const authParams = new URLSearchParams(location.search);
-  if (currentBusinessCode && currentSessionToken && !authParams.get('reset') && !authParams.get('verify')) {
+  const authPolluted = ['reset', 'verify', 'code', 'billing', 'connect'].some((name) => authParams.getAll(name).length > 1);
+  if (authPolluted) {
+    history.replaceState({}, '', location.pathname);
+  } else if (currentBusinessCode && currentSessionToken && !authParams.get('reset') && !authParams.get('verify')) {
     loadDashboard(currentBusinessCode);
   } else {
     const rememberEl = document.getElementById('rememberMe');
@@ -911,11 +914,17 @@ async function loadDashboard(code) {
       sessionStorage.setItem('email_nudge_' + code, '1');
       showToast('Βάλε email επιχείρησης στις ρυθμίσεις. Χωρίς αυτό δεν γίνεται ανάκτηση κωδικού.', true);
     }
-    const billingFlag = new URLSearchParams(location.search).get('billing');
-    const connectFlag = new URLSearchParams(location.search).get('connect');
+    const returnParams = new URLSearchParams(location.search);
+    const billingFlag = returnParams.getAll('billing').length > 1 ? '' : returnParams.get('billing');
+    const connectFlag = returnParams.getAll('connect').length > 1 ? '' : returnParams.get('connect');
     if (billingFlag || connectFlag) history.replaceState({}, '', location.pathname);
-    if (billingFlag) {
-      showToast(billingFlag === 'ok' ? 'Η πληρωμή καταχωρήθηκε.' : 'Η πληρωμή ακυρώθηκε.', billingFlag !== 'ok');
+    if (billingFlag === 'ok' || billingFlag === 'cancel') {
+      showToast(
+        billingFlag === 'ok'
+          ? 'Επέστρεψες από την πληρωμή. Η κατάσταση της συνδρομής φαίνεται στις ρυθμίσεις.'
+          : 'Η σελίδα πληρωμής έκλεισε χωρίς ολοκλήρωση.',
+        billingFlag !== 'ok'
+      );
     }
     if (connectFlag === 'refresh') startStripeConnect();
     if (connectFlag === 'return') refreshStripeConnect();
@@ -1354,9 +1363,9 @@ function renderDayClickList(dateStr) {
   list.innerHTML = rows.map(item => `
     <button type="button" class="apt-row" data-id="${escapeHtml(item.id)}">
       <div>
-        <div style="font-weight:600;">${escapeHtml(appointmentTimeLabel(item))} · ${escapeHtml(item.status === 'BLOCKED' ? blockedLabel(item) : (item.customer_name || 'Χωρίς όνομα'))}</div>
+        <div style="font-weight:600;">${escapeHtml(appointmentTimeLabel(item))} · ${escapeHtml(item.status === 'BLOCKED' ? blockedLabel(item) : (item.status === 'REMINDER' ? reminderTitle(item) : (item.customer_name || 'Χωρίς όνομα')))}</div>
         <div class="apt-row-meta">
-          ${escapeHtml(item.service_name || '-')}
+          ${item.status === 'REMINDER' ? 'Υπενθύμιση' : escapeHtml(item.service_name || '-')}
           ${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}
         </div>
       </div>
@@ -1442,6 +1451,10 @@ function openBlockFromToolbar() {
 
 function chooseSlotBooking() {
   openBookingModal(pendingSlot);
+}
+
+function chooseSlotReminder() {
+  openReminderModal(pendingSlot, null);
 }
 
 function chooseSlotBlock() {
@@ -2006,7 +2019,7 @@ function syncPhoneWeekBoard() {
     const aptHtml = apts.length
       ? apts.map((item) => {
         const time = String(item.start_time || '').slice(0, 5);
-        const name = item.status === 'BLOCKED' ? 'Κλειστό' : customerFirstName(item.customer_name);
+        const name = item.status === 'BLOCKED' ? 'Κλειστό' : (item.status === 'REMINDER' ? reminderTitle(item) : customerFirstName(item.customer_name));
         return `<button type="button" class="week-chip" data-id="${escapeHtml(item.id)}" style="background-color:${monthDotColor(item.status)}">${escapeHtml(name)} ${escapeHtml(time)}</button>`;
       }).join('')
       : '<span class="week-empty">—</span>';
@@ -2038,7 +2051,7 @@ function syncPhoneWeekBoard() {
 
 function isOutsideHoursAppointment(item) {
   if (!item || !item.date || !item.start_time) return false;
-  if (item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || item.status === 'BLOCKED') return false;
+  if (item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW' || item.status === 'BLOCKED' || item.status === 'REMINDER') return false;
   return !timeWithinWorkingHours(item.date, String(item.start_time).slice(0, 5));
 }
 
@@ -2272,6 +2285,14 @@ function blockedLabel(item) {
 }
 
 function calendarEventTitle(item, viewType) {
+  if (item && item.status === 'REMINDER') {
+    const text = reminderTitle(item);
+    const time = item.start_time ? String(item.start_time).slice(0, 5) : '';
+    if (viewType === 'listWeek' || viewType === 'dayGridMonth' || viewType === 'dayGridWeek') {
+      return time ? `${time} ${text}` : text;
+    }
+    return text;
+  }
   if (item && item.status === 'BLOCKED') {
     const label = blockedLabel(item);
     if (viewType === 'listWeek' && item.start_time) return `${String(item.start_time).slice(0, 5)} ${label}`;
@@ -2505,6 +2526,7 @@ async function fetchAppointments() {
       if (item.status === 'PENDING') color = '#d97706';
       if (item.status === 'WAITLIST') color = '#7c3aed';
       if (item.status === 'BLOCKED') color = '#64748b';
+      if (item.status === 'REMINDER') color = '#0369a1';
       if (item.status === 'REJECTED') color = '#ef4444';
       if (item.status === 'CANCELLED') color = '#facc15';
       if (item.status === 'NO_SHOW') color = '#ea580c';
@@ -2515,7 +2537,7 @@ async function fetchAppointments() {
         title: calendarEventTitle(item, calendar.view && calendar.view.type),
         allDay: floating,
         start: floating ? item.date : `${item.date}T${item.start_time}`,
-        end: floating ? undefined : `${item.date}T${item.end_time}`,
+        end: floating ? undefined : (item.status === 'REMINDER' ? reminderDisplayEnd(item) : `${item.date}T${item.end_time}`),
         backgroundColor: color,
         borderColor: color,
         textColor: (item.status === 'CANCELLED' || item.status === 'NO_SHOW') ? '#713f12' : '#ffffff',
@@ -2632,7 +2654,7 @@ function formatLongGreekDate(dateStr) {
 function appointmentsOnDate(dateStr) {
   return allAppointments.filter(item => {
     if (item.date !== dateStr || isUnscheduled(item)) return false;
-    return item.status !== 'BLOCKED' && item.status !== 'REJECTED' && item.status !== 'CANCELLED' && item.status !== 'NO_SHOW';
+    return item.status !== 'BLOCKED' && item.status !== 'REJECTED' && item.status !== 'CANCELLED' && item.status !== 'NO_SHOW' && item.status !== 'REMINDER';
   });
 }
 
@@ -2640,6 +2662,7 @@ function monthDotColor(status) {
   if (status === 'PENDING') return '#d97706';
   if (status === 'WAITLIST') return '#7c3aed';
   if (status === 'BLOCKED') return '#64748b';
+  if (status === 'REMINDER') return '#0369a1';
   if (status === 'REJECTED') return '#ef4444';
   if (status === 'CANCELLED') return '#facc15';
   if (status === 'NO_SHOW') return '#ea580c';
@@ -2702,9 +2725,9 @@ function renderTodayList() {
   }
 
   list.innerHTML = rows.map(item => {
-    const name = customerFirstName(item.customer_name);
+    const name = item.status === 'REMINDER' ? reminderTitle(item) : customerFirstName(item.customer_name);
     const time = item.start_time ? String(item.start_time).slice(0, 5) : '';
-    const service = String(item.service_name || '').trim();
+    const service = item.status === 'REMINDER' ? '' : String(item.service_name || '').trim();
     const line = `${name}${time ? ' ' + time : ''}${service ? ' (' + service + ')' : ''}`;
     return `<button type="button" class="today-line" data-id="${escapeHtml(item.id)}"><i style="background:${monthDotColor(item.status)}"></i><span>${escapeHtml(line)}</span></button>`;
   }).join('');
@@ -2796,7 +2819,7 @@ function statusBadge(item) {
   if (item.status === 'CANCELLED') cls = 'badge-cancelled';
   if (item.status === 'NO_SHOW') cls = 'badge-rejected';
   const pendingReason = item.status === 'PENDING' && item.hold_status === 'failed' ? ' · αδυναμία εγγύησης' : '';
-  const bits = [`<span class="badge ${cls}">${statusLabel(item.status)}${pendingReason}</span>`];
+  const bits = [`<span class="badge ${cls}">${escapeHtml(statusLabel(item.status))}${pendingReason}</span>`];
   if (past && currentListKind !== 'history') bits.push('<span class="badge badge-past">Παρελθόν</span>');
   if (item.proposed_date && item.propose_token) {
     bits.push(`<span class="badge badge-pending">Πρόταση ${escapeHtml(formatGreekDate(item.proposed_date))} ${escapeHtml((item.proposed_start_time || '').slice(0, 5))}</span>`);
@@ -3041,9 +3064,11 @@ function renderAppointmentList() {
               ${waitlistRank.has(item.id) ? `<span class="badge badge-waitlist">#${waitlistRank.get(item.id)}</span> ` : ''}
               ${blocked
                 ? `<span>${escapeHtml(blockedLabel(item))}</span>`
-                : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`}
+                : (item.status === 'REMINDER'
+                  ? `<span>${escapeHtml(reminderTitle(item))}</span>`
+                  : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`)}
             </div>
-            ${blocked ? '' : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
+            ${blocked || item.status === 'REMINDER' ? (item.status === 'REMINDER' ? '<div class="apt-row-meta">Υπενθύμιση</div>' : '') : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
           </button>
           ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}
           ${showBadge ? `<div class="apt-badges">${statusBadge(item)}</div>` : ''}
@@ -3076,8 +3101,20 @@ function renderAppointmentList() {
 }
 
 function statusLabel(status) {
-  const labels = { BOOKED: 'Εγκεκριμένο', PENDING: 'Εκκρεμές', WAITLIST: 'Ουρά', BLOCKED: 'Κλειδωμένο', REJECTED: 'Απορρίφθηκε', CONFIRMED: 'Εγκεκριμένο', CANCELLED: 'Ακυρώθηκε', NO_SHOW: 'Δεν προσήλθε' };
+  const labels = { BOOKED: 'Εγκεκριμένο', PENDING: 'Εκκρεμές', WAITLIST: 'Ουρά', BLOCKED: 'Κλειδωμένο', REMINDER: 'Υπενθύμιση', REJECTED: 'Απορρίφθηκε', CONFIRMED: 'Εγκεκριμένο', CANCELLED: 'Ακυρώθηκε', NO_SHOW: 'Δεν προσήλθε' };
   return labels[status] || status;
+}
+
+function appointmentOwnNotes(item) {
+  return String((item && item.notes) || '')
+    .replace(/\n?Λίστα αναμονής — χωρίς συγκεκριμένη ώρα/gi, '')
+    .trim();
+}
+
+function notesDetailRow(item) {
+  const notes = appointmentOwnNotes(item);
+  if (!notes) return '';
+  return `<div class="detail-row"><span class="detail-k">Σημειώσεις</span> <strong class="detail-v" style="white-space:pre-wrap;">${escapeHtml(notes)}</strong></div>`;
 }
 
 // [SECTION: JS-ACTIONS] — overlap προτάσεις, reschedule, CANCELLED ≠ REJECTED
@@ -3099,11 +3136,114 @@ function showOverlapBox(message, suggestions, onPick) {
   box.style.display = 'block';
 }
 
+function isReminder(item) {
+  return !!(item && item.status === 'REMINDER');
+}
+
+function reminderTitle(item) {
+  const line = String((item && item.notes) || '').trim().split('\n')[0].trim();
+  return line || 'Υπενθύμιση';
+}
+
+function reminderDisplayEnd(item) {
+  const match = String(item && item.start_time || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!match || !item.date) return `${item.date || ''}T${String(item.start_time || '').slice(0, 5)}`;
+  const total = Number(match[1]) * 60 + Number(match[2]) + 20;
+  if (total >= 24 * 60) return `${item.date}T23:59`;
+  return `${item.date}T${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+}
+
+function openReminderModal(slot, item) {
+  const idEl = document.getElementById('reminderId');
+  const bodyEl = document.getElementById('reminderBody');
+  const dateEl = document.getElementById('reminderDate');
+  const timeEl = document.getElementById('reminderTime');
+  const title = document.getElementById('reminderModalTitle');
+  if (!idEl || !bodyEl || !dateEl || !timeEl) return;
+  idEl.value = item ? item.id : '';
+  bodyEl.value = item ? (item.notes || '') : '';
+  dateEl.value = (item && item.date) || (slot && slot.date) || todayISO();
+  timeEl.value = item && item.start_time
+    ? String(item.start_time).slice(0, 5)
+    : (slot && slot.hasTime ? `${slot.hour}:${slot.minute}` : '');
+  if (title) title.textContent = item ? 'Υπενθύμιση' : 'Νέα υπενθύμιση';
+  closeModal('slotChoiceModal');
+  closeModal('actionModal');
+  openModal('reminderModal');
+  setTimeout(() => bodyEl.focus({ preventScroll: true }), 40);
+}
+
+function openReminderFromDetails() {
+  const item = allAppointments.find((row) => row.id === selectedEventId);
+  if (item) openReminderModal(null, item);
+}
+
+async function saveDayReminder(event) {
+  event.preventDefault();
+  const body = document.getElementById('reminderBody')?.value.trim() || '';
+  const date = document.getElementById('reminderDate')?.value || '';
+  const time = document.getElementById('reminderTime')?.value || '';
+  const id = document.getElementById('reminderId')?.value || '';
+  if (!body) {
+    showToast('Γράψε την υπενθύμιση.', true);
+    return;
+  }
+  if (!date || !time) {
+    showToast('Βάλε ημέρα και ώρα ειδοποίησης.', true);
+    return;
+  }
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, date, time, body })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Η υπενθύμιση δεν αποθηκεύτηκε.');
+    closeModal('reminderModal');
+    showToast(id ? 'Η υπενθύμιση ενημερώθηκε.' : 'Η υπενθύμιση μπήκε στη μέρα.');
+    await fetchAppointments();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Η υπενθύμιση δεν αποθηκεύτηκε.', true);
+  }
+}
+
+function openReminderDetails(item) {
+  document.getElementById('actTitle').textContent = 'Υπενθύμιση';
+  document.getElementById('actDetails').innerHTML = `
+    <div>
+      <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))} · ${escapeHtml(String(item.start_time || '').slice(0, 5))}</strong></div>
+      <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
+      <button type="button" class="btn" style="margin-top:1rem;" onclick="openReminderFromDetails()">Αλλαγή</button>
+    </div>`;
+  document.getElementById('rescheduleGroup').style.display = 'none';
+  const editGroup = document.getElementById('editApptGroup');
+  if (editGroup) editGroup.style.display = 'none';
+  hideOverlapBox();
+  ['btnApprove', 'btnReject', 'btnCancelAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnReschedule', 'btnEditAppt'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.getElementById('reasonGroup').style.display = 'none';
+  const deleteBtn = document.getElementById('btnDeleteAppt');
+  deleteBtn.style.display = 'inline-flex';
+  deleteBtn.innerHTML = '<i data-lucide="trash-2" size="16"></i> Διαγραφή';
+  openModal('actionModal');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
 function openAppointmentDetails(item, opts) {
   if (!item) return;
   selectedEventId = item.id;
   hideOverlapBox();
   rescheduleClock.outside = false;
+  const detailsBox = document.getElementById('actDetails');
+  if (detailsBox) detailsBox.style.display = '';
+
+  if (isReminder(item)) {
+    openReminderDetails(item);
+    return;
+  }
 
   if (isUnscheduled(item)) {
     document.getElementById('actTitle').textContent = item.customer_name || 'Χωρίς όνομα';
@@ -3120,6 +3260,7 @@ function openAppointmentDetails(item, opts) {
           </div>
           <p class="muted" style="margin:0.35rem 0 0;">Μπορείς να την αλλάξεις πριν το βάλεις σε μέρα.</p>
         </div>
+        ${notesDetailRow(item)}
         <div class="form-group" style="margin:1.15rem 0 0;">
           <label for="bucketCustomerEmail">Email πελάτη (προαιρετικό)</label>
           <input class="field" type="email" id="bucketCustomerEmail" value="${escapeHtml(item.customer_email || '')}" placeholder="για επιβεβαίωση όταν μπει στο πρόγραμμα" maxlength="120">
@@ -3150,6 +3291,13 @@ function openAppointmentDetails(item, opts) {
     document.getElementById('reasonGroup').style.display = 'none';
     document.getElementById('actReason').value = '';
     document.getElementById('rescheduleGroup').style.display = 'grid';
+    const editGroup = document.getElementById('editApptGroup');
+    if (editGroup) editGroup.style.display = 'none';
+    const editBtn = document.getElementById('btnEditAppt');
+    if (editBtn) {
+      editBtn.style.display = 'inline-flex';
+      editBtn.innerHTML = '<i data-lucide="pencil" size="16"></i> Επεξεργασία';
+    }
     const rescheduleBtn = document.getElementById('btnReschedule');
     rescheduleBtn.style.display = 'inline-flex';
     rescheduleBtn.innerHTML = '<i data-lucide="calendar-plus" size="16"></i> Βάλε σε μέρα';
@@ -3197,10 +3345,11 @@ function openAppointmentDetails(item, opts) {
       <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
       <div class="detail-row"><span class="detail-k">Email</span> <strong class="detail-v">${escapeHtml(item.customer_email || '-')}</strong></div>
       ${item.instagram ? `<div class="detail-row"><span class="detail-k">${escapeHtml(extraFieldTitle())}</span> <strong class="detail-v">${escapeHtml(item.instagram)}</strong></div>` : ''}
-      <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(item.service_name || '-')}</strong></div>
-      <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${item.start_time || '-'} – ${item.end_time || '-'}`}</strong></div>
+      <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(item.service_name || '-')}${item.duration ? ` · ${escapeHtml(String(item.duration))} λεπτά` : ''}</strong></div>
+      <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${escapeHtml(item.start_time || '-')} – ${escapeHtml(item.end_time || '-')}`}</strong></div>
+      ${notesDetailRow(item)}
       ${item.proposed_date && item.propose_token ? `<div class="detail-row"><span class="detail-k">Πρόταση</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.proposed_date))} · ${escapeHtml((item.proposed_start_time || '').slice(0, 5))} (εκκρεμεί αποδοχή)</strong></div>` : ''}
-      <div class="detail-row"><span class="detail-k">Κατάσταση</span> <strong class="detail-v">${statusLabel(item.status)}</strong></div>
+      <div class="detail-row"><span class="detail-k">Κατάσταση</span> <strong class="detail-v">${escapeHtml(statusLabel(item.status))}</strong></div>
       ${holdLabel(item.hold_status, item) ? `<div class="detail-row"><span class="detail-k">Κάρτα</span> <strong class="detail-v">${escapeHtml(holdLabel(item.hold_status, item))}${item.hold_cents ? ` · ${(Number(item.hold_cents) / 100).toFixed(2)}€` : ''}</strong></div>` : ''}
       ${pastNote}
       ${emailNote}
@@ -3264,6 +3413,13 @@ function openAppointmentDetails(item, opts) {
     : '<i data-lucide="trash-2" size="16"></i> Διαγραφή οριστικά';
   const canReschedule = item.status !== 'BLOCKED' && item.status !== 'NO_SHOW' && !past;
   document.getElementById('rescheduleGroup').style.display = 'none';
+  const editGroup = document.getElementById('editApptGroup');
+  if (editGroup) editGroup.style.display = 'none';
+  const editBtn = document.getElementById('btnEditAppt');
+  if (editBtn) {
+    editBtn.style.display = item.status === 'BLOCKED' ? 'none' : 'inline-flex';
+    editBtn.innerHTML = '<i data-lucide="pencil" size="16"></i> Επεξεργασία';
+  }
   const rescheduleBtn = document.getElementById('btnReschedule');
   rescheduleBtn.style.display = canReschedule ? 'inline-flex' : 'none';
   rescheduleBtn.innerHTML = waitlistNeedsTime(item)
@@ -3279,7 +3435,15 @@ function openAppointmentDetails(item, opts) {
 }
 
 function jsString(value) {
-  return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  return String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, '\\\'')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/"/g, '\\u0022')
+    .replace(/&/g, '\\u0026')
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e');
 }
 
 async function withLock(fn) {
@@ -4001,10 +4165,12 @@ function setRescheduleEditorUi(open) {
   group.style.display = 'grid';
   if (approve) approve.style.display = 'none';
   if (reject) reject.style.display = 'none';
-  ['btnCancelAppt', 'btnDeleteAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund'].forEach((id) => {
+  ['btnCancelAppt', 'btnDeleteAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnEditAppt'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
+  const editGroup = document.getElementById('editApptGroup');
+  if (editGroup) editGroup.style.display = 'none';
   const revive = current && (current.status === 'CANCELLED' || current.status === 'REJECTED');
   const immediateBox = document.getElementById('rescheduleImmediate');
   if (immediateBox && revive) {
@@ -4024,6 +4190,199 @@ function backFromReschedule() {
     return;
   }
   openAppointmentDetails(current, { parent: true });
+}
+
+function selectedEditService() {
+  const sel = document.getElementById('editServiceSelect');
+  if (!sel) return null;
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return null;
+  const custom = opt.getAttribute('data-custom') === '1';
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  const sameName = current && String(opt.value || '').trim() === String(current.service_name || '').trim();
+  let duration = custom
+    ? sessionMinutes(document.getElementById('editCustomDuration')?.value)
+    : (Number(opt.getAttribute('data-duration')) || 60);
+  if (!custom && sameName && current) duration = Number(current.duration) || duration;
+  return {
+    service_name: String(opt.value || '').trim(),
+    duration,
+    custom
+  };
+}
+
+function syncEditCustomDuration() {
+  const sel = document.getElementById('editServiceSelect');
+  const group = document.getElementById('editDurationGroup');
+  const input = document.getElementById('editCustomDuration');
+  if (!sel || !group || !input) return;
+  const opt = sel.options[sel.selectedIndex];
+  const custom = !!(opt && opt.getAttribute('data-custom') === '1');
+  group.hidden = !custom;
+  if (!custom) return;
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  const minutes = Number(current && current.duration) || Number(opt.getAttribute('data-duration')) || 60;
+  input.innerHTML = durationOptionHtml(minutes);
+}
+
+function fillEditAppointmentForm(item) {
+  const fields = formFieldsFromTenant(currentTenantData);
+  document.getElementById('editCustName').value = item.customer_name || '';
+  document.getElementById('editCustPhone').value = item.customer_phone || '';
+  document.getElementById('editCustEmail').value = item.customer_email || '';
+  const extraGroup = document.getElementById('editExtraGroup');
+  const showExtra = fields.instagram || String(item.instagram || '').trim();
+  if (extraGroup) extraGroup.hidden = !showExtra;
+  const extraLabel = document.getElementById('editExtraLabel');
+  if (extraLabel) extraLabel.textContent = extraFieldTitle();
+  document.getElementById('editCustExtra').value = item.instagram || '';
+  const service = document.getElementById('editServiceSelect');
+  if (service) service.innerHTML = bucketServiceOptionsHtml(item.service_name, item.duration);
+  document.getElementById('editApptNotes').value = appointmentOwnNotes(item);
+  const hint = document.getElementById('editApptHint');
+  if (hint) {
+    hint.textContent = isUnscheduled(item)
+      ? 'Αλλάζεις όνομα, επικοινωνία, υπηρεσία και σημειώσεις. Η μέρα και η ώρα ορίζονται από «Βάλε σε μέρα».'
+      : 'Αλλάζεις όνομα, επικοινωνία, υπηρεσία και σημειώσεις. Η κατάσταση μένει ίδια. Για άλλη μέρα ή ώρα χρησιμοποίησε «Αλλαγή ώρας».';
+  }
+  const emailHint = document.getElementById('editEmailHint');
+  if (emailHint) {
+    if (isUnscheduled(item)) {
+      emailHint.textContent = 'Η επιβεβαίωση φεύγει όταν το βάλεις σε μέρα. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+    } else if (item.status === 'PENDING' || item.status === 'WAITLIST') {
+      emailHint.textContent = 'Το email μένει για την έγκριση ή την πρόταση ώρας. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν από εγκεκριμένο ραντεβού.';
+    } else if (item.status === 'BOOKED' || item.status === 'CONFIRMED') {
+      emailHint.textContent = (item.customer_email || '').trim()
+        ? 'Αν αλλάξεις τη διεύθυνση, η υπενθύμιση πάει στη νέα, περίπου 24 ώρες πριν.'
+        : 'Αν το προσθέσεις τώρα, φεύγει η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+    } else {
+      emailHint.textContent = 'Ακύρωση, νέα ώρα και υπενθύμιση πάνε σε αυτή τη διεύθυνση.';
+    }
+  }
+  syncEditCustomDuration();
+}
+
+function setEditAppointmentUi(open) {
+  const group = document.getElementById('editApptGroup');
+  const btn = document.getElementById('btnEditAppt');
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  if (!group || !btn) return;
+  if (!open) {
+    group.style.display = 'none';
+    return;
+  }
+  if (!current || current.status === 'BLOCKED') return;
+  const reschedule = document.getElementById('rescheduleGroup');
+  if (reschedule) reschedule.style.display = 'none';
+  const details = document.getElementById('actDetails');
+  if (details) details.style.display = 'none';
+  hideOverlapBox();
+  fillEditAppointmentForm(current);
+  group.style.display = 'grid';
+  ['btnApprove', 'btnReject', 'btnCancelAppt', 'btnDeleteAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnReschedule'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  const reason = document.getElementById('reasonGroup');
+  if (reason) reason.style.display = 'none';
+  btn.style.display = 'inline-flex';
+  btn.innerHTML = '<i data-lucide="check" size="16"></i> Αποθήκευση';
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function backFromEditAppointment() {
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  if (!current) {
+    closeModal('actionModal');
+    return;
+  }
+  openAppointmentDetails(current, { parent: true });
+}
+
+function toggleEditAppointment() {
+  const group = document.getElementById('editApptGroup');
+  if (group && group.style.display === 'grid') {
+    saveAppointmentDetails();
+    return;
+  }
+  setEditAppointmentUi(true);
+}
+
+function editSavedToast(data) {
+  if (data.email_sent && data.email_kind === 'confirm') {
+    return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+  }
+  if (data.email_sent && data.email_kind === 'propose') {
+    return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η πρόταση ώρας στον πελάτη.';
+  }
+  if (data.email_sent && data.email_kind === 'waitlist') {
+    return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η πρόταση από την ουρά.';
+  }
+  if (!data.email_sent && data.email_kind === 'later') {
+    return 'Το email αποθηκεύτηκε. Θα σταλεί όταν εγκριθεί ή μπει σε μέρα. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+  }
+  if (data.email_moved) {
+    return 'Το email άλλαξε. Η υπενθύμιση πάει στη νέα διεύθυνση, περίπου 24 ώρες πριν.';
+  }
+  if (data.email_error) {
+    return 'Τα στοιχεία ενημερώθηκαν. Το email δεν στάλθηκε.';
+  }
+  return 'Τα στοιχεία του ραντεβού ενημερώθηκαν.';
+}
+
+async function saveAppointmentDetails() {
+  await withLock(async () => {
+    const current = allAppointments.find((a) => a.id === selectedEventId);
+    if (!current) return;
+    const name = document.getElementById('editCustName')?.value.trim() || '';
+    if (!name) {
+      showToast('Γράψε το όνομα του πελάτη.', true);
+      document.getElementById('editCustName')?.focus();
+      return;
+    }
+    const email = document.getElementById('editCustEmail')?.value.trim() || '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast('Το email δεν είναι έγκυρο.', true);
+      document.getElementById('editCustEmail')?.focus();
+      return;
+    }
+    const picked = selectedEditService();
+    if (!picked || !picked.service_name) {
+      showToast('Διάλεξε υπηρεσία.', true);
+      return;
+    }
+    if (picked.custom && !picked.duration) {
+      showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
+      return;
+    }
+    try {
+      const res = await adminFetch(`/api/${currentBusinessCode}/admin/update-details`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: selectedEventId,
+          name,
+          phone: document.getElementById('editCustPhone')?.value.trim() || '',
+          email,
+          instagram: document.getElementById('editCustExtra')?.value.trim() || '',
+          service_name: picked.service_name,
+          duration: picked.duration || 60,
+          notes: document.getElementById('editApptNotes')?.value.trim() || ''
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.overlap) {
+        showToast(data.error || 'Η νέα διάρκεια πέφτει πάνω σε άλλο ραντεβού.', true);
+        return;
+      }
+      if (!res.ok) throw new Error(data.error || 'Σφάλμα αποθήκευσης');
+      closeModal('actionModal');
+      showToast(editSavedToast(data));
+      await fetchAppointments();
+    } catch (err) {
+      if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα αποθήκευσης.', true);
+    }
+  });
 }
 
 function syncRescheduleProposeCopy() {
@@ -4159,8 +4518,8 @@ async function deleteAppointmentById(id) {
 async function deleteAppointment() {
   const current = allAppointments.find((a) => a.id === selectedEventId);
   const fromBucket = current && isUnscheduled(current);
-  // Bucket: χωρίς ενημέρωση πελάτη. Τα υπόλοιπα κρατάνε confirm.
-  if (!fromBucket && !confirm('Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')) return;
+  const reminder = current && isReminder(current);
+  if (!fromBucket && !confirm(reminder ? 'Διαγραφή υπενθύμισης; Μπορείτε να αναιρέσετε αμέσως μετά.' : 'Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')) return;
   await withLock(async () => {
     try {
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/delete`, {
@@ -4172,7 +4531,7 @@ async function deleteAppointment() {
       if (!res.ok) throw new Error(data.error || 'Σφάλμα διαγραφής');
       closeModal('actionModal');
       lastUndo = current ? { type: 'delete', id: current.id, snapshot: current } : null;
-      showToast(fromBucket ? 'Διαγράφηκε από τη Bucket List.' : 'Το ραντεβού διαγράφηκε.', false, !fromBucket);
+      showToast(fromBucket ? 'Διαγράφηκε από τη Bucket List.' : (reminder ? 'Η υπενθύμιση διαγράφηκε.' : 'Το ραντεβού διαγράφηκε.'), false, !fromBucket);
       await fetchAppointments();
       if (fromBucket && currentListKind === 'unscheduled' && isOverlayVisible('modal', 'listModal')) {
         renderAppointmentList();
@@ -4671,6 +5030,7 @@ function filterSettingsNav() {
 
 function embedSnippetFor(code) {
   const shop = String(code || '').trim();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shop)) return '';
   return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/widget.js?v=20261126f" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
 }
 
@@ -5849,6 +6209,7 @@ function canDeleteAppointment(item) {
   if (!item) return false;
   if (isUnscheduled(item)) return true;
   if (item.status === 'BLOCKED') return true;
+  if (item.status === 'REMINDER') return true;
   if (item.status === 'REJECTED' || item.status === 'CANCELLED') return true;
   return isPastAppointment(item);
 }

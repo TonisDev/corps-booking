@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <style id="qb-frame-hide">html{display:none !important}</style>
+    <script src="frame-guard.js"></script>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://corporate-bookings.tonisdevv.workers.dev https://unpkg.com">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,9 +18,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
     <!-- FullCalendar & Lucide Icons -->
-    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="manager_style.css?v=20261203n">
 </head>
 <body data-theme="light">
@@ -782,6 +784,7 @@
       <div id="dayAppointmentsList"></div>
       <div class="slot-choice-actions">
         <button type="button" class="btn" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
+        <button type="button" class="btn btn-outline" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Υπενθύμιση</button>
         <button type="button" class="btn btn-outline" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
       </div>
     </div>
@@ -849,6 +852,38 @@
         <div class="modal-form-actions book-save-actions">
           <button type="button" class="book-bucket-btn" id="bookBucketBtn" onclick="saveBookingToBucket()" disabled>προσθήκη στο bucket</button>
           <button type="submit" class="btn" id="bookSaveBtn" disabled>Αποθήκευση</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="reminderModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3 id="reminderModalTitle">Νέα υπενθύμιση</h3>
+        <button type="button" class="icon-close" onclick="closeModal('reminderModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form onsubmit="saveDayReminder(event)">
+        <input type="hidden" id="reminderId" value="">
+        <div class="form-group">
+          <label for="reminderBody">Υπενθύμιση</label>
+          <textarea class="field" id="reminderBody" rows="4" maxlength="400" required placeholder="Τι να σου θυμίσει η ειδοποίηση"></textarea>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="reminderDate">Ημέρα</label>
+            <input class="field" type="date" id="reminderDate" required>
+          </div>
+          <div class="form-group">
+            <label for="reminderTime">Ώρα ειδοποίησης</label>
+            <input class="field" type="time" id="reminderTime" required>
+          </div>
+        </div>
+        <p class="guide-note">Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.</p>
+        <div class="modal-form-actions">
+          <button type="submit" class="btn">Αποθήκευση</button>
         </div>
       </form>
     </div>
@@ -1035,6 +1070,39 @@
           Εφαρμογή άμεσα (συμφωνήσατε στο τηλέφωνο)
         </label>
       </div>
+      <div class="form-grid" id="editApptGroup" style="display:none;">
+        <button type="button" class="btn btn-outline" id="btnEditApptBack" onclick="backFromEditAppointment()">Πίσω</button>
+        <p id="editApptHint" class="guide-note">Αλλάζεις τα στοιχεία του ραντεβού. Η κατάσταση μένει ίδια.</p>
+        <div class="form-group">
+          <label for="editCustName">Όνομα πελάτη</label>
+          <input class="field" type="text" id="editCustName" maxlength="80" placeholder="Ονοματεπώνυμο">
+        </div>
+        <div class="form-group">
+          <label for="editCustPhone">Τηλέφωνο</label>
+          <input class="field" type="tel" id="editCustPhone" maxlength="24" placeholder="69XXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label for="editCustEmail">Email</label>
+          <input class="field" type="email" id="editCustEmail" maxlength="120" inputmode="email" autocomplete="email" placeholder="name@email.com">
+          <p class="muted" id="editEmailHint" style="margin:0.35rem 0 0;">Αν το προσθέσεις σε εγκεκριμένο ραντεβού, φεύγει η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.</p>
+        </div>
+        <div class="form-group" id="editExtraGroup">
+          <label for="editCustExtra" id="editExtraLabel">Instagram</label>
+          <input class="field" type="text" id="editCustExtra" maxlength="80">
+        </div>
+        <div class="form-group">
+          <label for="editServiceSelect">Υπηρεσία</label>
+          <select class="field" id="editServiceSelect" onchange="syncEditCustomDuration()"></select>
+        </div>
+        <div class="form-group" id="editDurationGroup" hidden>
+          <label for="editCustomDuration">Διάρκεια</label>
+          <select class="field" id="editCustomDuration"></select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label for="editApptNotes">Σημειώσεις</label>
+          <textarea class="field" id="editApptNotes" rows="3" maxlength="400" placeholder="Προαιρετικό — φαίνεται στο ραντεβού"></textarea>
+        </div>
+      </div>
       <div id="noShowChoice" class="overlap-box" hidden>
         <p style="margin:0 0 0.6rem;">Θα καταχωρηθεί «δεν προσήλθε» <strong>χωρίς</strong> χρέωση εγγύησης. Σίγουρα;</p>
         <div class="overlap-suggestions">
@@ -1050,6 +1118,7 @@
       <div class="sheet-actions">
         <div class="action-bar-main">
           <button type="button" class="btn btn-danger" id="btnReject" onclick="updateStatus('REJECTED')" style="display:none;"><i data-lucide="x" size="16"></i> Απόρριψη</button>
+          <button type="button" class="btn btn-outline" id="btnEditAppt" onclick="toggleEditAppointment()" style="display:none;"><i data-lucide="pencil" size="16"></i> Επεξεργασία</button>
           <button type="button" class="btn btn-outline" id="btnReschedule" onclick="toggleRescheduleEditor()" style="display:none;"><i data-lucide="clock" size="16"></i> Αλλαγή ώρας</button>
           <button type="button" class="btn" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
           <button type="button" class="btn btn-warning" id="btnCancelAppt" onclick="updateStatus('CANCELLED')" style="display:none;">Ακύρωση ραντεβού</button>

@@ -1805,6 +1805,36 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   gap: 1.05rem;
 }
 .field-block { min-width: 0; }
+.when-split { display: flex; flex-direction: column; gap: 0.35rem; }
+.when-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  align-items: end;
+}
+.when-row .field-label {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.when-row #date,
+.when-row .time-dropdown-btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.when-row .time-dropdown-btn { font-size: 0.9rem; }
+.when-row #date {
+  padding-left: 0.3rem;
+  padding-right: 0.3rem;
+}
+.when-row #date::placeholder { font-size: 0.78rem; }
+.when-row .time-dropdown-btn {
+  padding-left: 0.4rem !important;
+  padding-right: 1.5rem !important;
+  background-position: right 0.35rem center;
+}
+.when-split.is-waitlist .when-row { grid-template-columns: 1fr; }
+.when-split.is-waitlist .when-time { display: none; }
 .field-label {
   display: block;
   margin: 0 0 0.4rem;

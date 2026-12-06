@@ -313,6 +313,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 .action-bar-main #btnNoShow,
 .action-bar-main #btnNoShowWaive,
 .action-bar-main #btnHoldCapture { order: 1; }
+.action-bar-main #btnEditAppt,
 .action-bar-main #btnReschedule,
 .action-bar-main #btnHoldRefund { order: 2; }
 .action-bar-main #btnApprove { order: 3; }

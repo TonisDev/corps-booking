@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style id="qb-frame-hide">html{display:none !important}</style>
+  <script src="frame-guard.js"></script>
   <title>Επίλεξε πακέτο — QuickBook</title>
   <link rel="icon" href="logos/quickbook_cropped.png" type="image/png">
   <meta name="robots" content="noindex">
@@ -27,8 +29,13 @@
 <script>
 (function () {
   const API = 'https://corporate-bookings.tonisdevv.workers.dev';
-  const token = new URLSearchParams(location.search).get('token') || '';
   const root = document.getElementById('root');
+  const payParams = new URLSearchParams(location.search);
+  if (payParams.getAll('token').length > 1) {
+    root.innerHTML = '<p class="err">Ο σύνδεσμος δεν ισχύει.</p>';
+    return;
+  }
+  const token = payParams.get('token') || '';
   let selected = 'year';
 
   if (!token) {

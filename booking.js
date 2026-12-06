@@ -3,8 +3,9 @@
         const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember'];
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const urlParams = new URLSearchParams(window.location.search);
-        const demoMode = urlParams.get('demo') === '1' && !urlParams.get('business_code');
-        const business_code = demoMode ? null : urlParams.get('business_code');
+        const queryPolluted = ['business_code', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
+        const demoMode = !queryPolluted && urlParams.get('demo') === '1' && !urlParams.get('business_code');
+        const business_code = queryPolluted || demoMode ? null : urlParams.get('business_code');
         const DEMO_SHOP = {
             name: 'Barber Shop Νίκος',
             client_theme: 'warm',
@@ -127,6 +128,7 @@
             if (box) box.classList.add('hidden');
             if (wrap) wrap.style.display = '';
             document.getElementById('timeLabel').style.display = '';
+            document.getElementById('whenSplit')?.classList.remove('is-waitlist');
         }
 
         function showWaitlistCta(dateStr) {
@@ -135,6 +137,7 @@
             const wrap = document.getElementById('timePickerWrap');
             if (wrap) wrap.style.display = 'none';
             document.getElementById('timeLabel').style.display = 'none';
+            document.getElementById('whenSplit')?.classList.add('is-waitlist');
             const box = document.getElementById('waitlistBox');
             document.getElementById('waitlistCopy').textContent =
                 'Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.';
@@ -656,35 +659,31 @@
 
         // [SECTION: JS-INIT] — GET /info, εμφάνιση επιχείρησης, ημερολόγιο
         function handleHoldReturn() {
+            if (queryPolluted) return;
             const hold = urlParams.get('hold');
             const apt = urlParams.get('apt');
+            const token = urlParams.get('t') || '';
             if (!hold) return;
-            if (hold === 'cancel' && apt && business_code) {
-                fetch(`${API_BASE_URL}/api/${business_code}/bookings/abandon`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ id: apt })
-                }).catch(() => {});
-                showSuccessDialog('Η εγγύηση ακυρώθηκε. Δεν κρατήθηκε κάρτα.');
-            } else if (hold === 'ok') {
-                const mode = urlParams.get('mode');
-                const later = urlParams.get('rebook') === 'later';
-                const base = mode === 'online'
-                    ? 'Η online πληρωμή καταχωρήθηκε.'
-                    : 'Η εγγύηση καταχωρήθηκε. Δεν υπάρχει χρέωση σήμερα. Αν προσέλθετε κανονικά, αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Δεν επιστρέφεται μόνο σε καθυστερημένη ακύρωση ή απουσία χωρίς ενημέρωση.';
-                const extra = later
-                    ? (mode === 'online'
-                        ? ' Η προηγούμενη πληρωμή επιστράφηκε.'
-                        : ' Η προηγούμενη δέσμευση αποδεσμεύτηκε. Νέα δέσμευση θα γίνει κοντά στη νέα ημερομηνία.')
-                    : '';
-                showSuccessDialog(base + extra);
-            }
             urlParams.delete('hold');
             urlParams.delete('apt');
             urlParams.delete('mode');
             urlParams.delete('rebook');
+            urlParams.delete('t');
             const query = urlParams.toString();
             history.replaceState({}, '', `${location.pathname}${query ? `?${query}` : ''}`);
+            if (hold === 'cancel' && apt && business_code) {
+                fetch(`${API_BASE_URL}/api/${business_code}/bookings/abandon`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: apt, token })
+                }).then((res) => res.json()).then((data) => {
+                    if (data && data.removed) showSuccessDialog('Η εγγύηση ακυρώθηκε. Δεν κρατήθηκε κάρτα.');
+                }).catch(() => {});
+                return;
+            }
+            if (hold === 'ok') {
+                showSuccessDialog('Επέστρεψες από την πληρωμή. Αν ολοκληρώθηκε, η επιβεβαίωση έρχεται στο email.');
+            }
         }
 
         function demoOccupied() {
@@ -957,6 +956,15 @@
 
         async function initPage() {
             initHomeShow();
+            if (queryPolluted) {
+                const el = document.getElementById('responseMessage');
+                if (el) {
+                    el.textContent = 'Ο σύνδεσμος δεν είναι έγκυρος.';
+                    el.className = 'text-red-600';
+                }
+                document.getElementById('initialLoader')?.classList.add('hidden');
+                return;
+            }
             if (!business_code && !demoMode) return;
             if (!demoMode) handleHoldReturn();
 

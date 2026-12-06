@@ -3,16 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://npmcdn.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://corporate-bookings.tonisdevv.workers.dev">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://corporate-bookings.tonisdevv.workers.dev">
     <title id="pageTitle">Κράτηση Ραντεβού</title>
     <link rel="icon" href="logos/quickbook_cropped.png" type="image/png">
     <script src="booking-boot.js?v=20261203d"></script>
     <!-- Flatpickr CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" integrity="sha384-RkASv+6KfBMW9eknReJIJ6b3UnjKOKC5bOUaNgIY778NFbQ8MtWq9Lr/khUgqtTt" crossorigin="anonymous">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203o">
+    <link rel="stylesheet" href="style.css?v=20261206a">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -449,11 +449,13 @@
                     <div id="servicePickerList" class="service-picker-list hidden" role="listbox"></div>
                 </div>
             </div>
+            <div class="when-split" id="whenSplit">
+            <div class="when-row">
             <div class="field-block">
                 <label class="field-label" for="date">Ημερομηνία</label>
                 <input type="text" id="date" required placeholder="Επιλέξτε ημερομηνία" readonly>
             </div>
-            <div class="field-block">
+            <div class="field-block when-time">
                 <!-- Ώρα: ένα dropdown · δύο ρολάκια (ώρα | λεπτά 00/30) -->
                 <label class="field-label" id="timeLabel" for="timeDropdownBtn">Ώρα</label>
                 <div id="timePickerWrap" class="time-picker-wrap">
@@ -470,6 +472,8 @@
                         <option value="">--</option>
                     </select>
                 </div>
+            </div>
+            </div>
                 <p id="slotHint" class="field-help">Επιλέξτε ώρα από τις διαθέσιμες.</p>
                 <div id="waitlistBox" class="hidden">
                     <p id="waitlistCopy">Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.</p>
@@ -532,9 +536,9 @@
     </main>
         <p class="powered-by rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
     <!-- Flatpickr JS & Ελληνική γλώσσα -->
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://npmcdn.com/flatpickr/dist/l10n/gr.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js" integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/gr.js" integrity="sha384-7STUK95jMuLzt8TQwLkG9iO+1guhYjTNS5z4xnFzHc+P3tsRBeD6E5JdfdPEkdM9" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
     <div id="payModal" class="success-modal hidden">
         <div class="pay-card" role="dialog" aria-modal="true" aria-labelledby="payTitle">
             <h2 id="payTitle">Πώς θέλετε να πληρώσετε;</h2>
@@ -593,6 +597,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261204a"></script>
+    <script src="booking.js?v=20261206a"></script>
 </body>
 </html>
