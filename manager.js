@@ -4248,16 +4248,16 @@ function fillEditAppointmentForm(item) {
   const emailHint = document.getElementById('editEmailHint');
   if (emailHint) {
     if (isUnscheduled(item)) {
-      emailHint.textContent = 'Η επιβεβαίωση φεύγει όταν το βάλεις σε μέρα. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+      emailHint.textContent = 'Η επιβεβαίωση φεύγει όταν το βάλεις σε μέρα. Οι ανοιχτές υπενθυμίσεις φεύγουν 3 μέρες, 1 μέρα και 1 ώρα πριν.';
     } else if (item.status === 'PENDING' || item.status === 'WAITLIST') {
-      emailHint.textContent = 'Το email μένει για την έγκριση ή την πρόταση ώρας. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν από εγκεκριμένο ραντεβού.';
+      emailHint.textContent = 'Το email μένει για την έγκριση ή την πρόταση ώρας. Οι ανοιχτές υπενθυμίσεις φεύγουν 3 μέρες, 1 μέρα και 1 ώρα πριν από εγκεκριμένο ραντεβού.';
     } else if (item.status === 'BOOKED' || item.status === 'CONFIRMED') {
       if (isPastAppointment(item)) {
         emailHint.textContent = 'Σε περασμένο ραντεβού δεν φεύγει επιβεβαίωση.';
       } else if ((item.customer_email || '').trim()) {
-        emailHint.textContent = 'Αν αλλάξεις τη διεύθυνση, σε ρωτάει αν θα φύγει επιβεβαίωση στη νέα. Η υπενθύμιση πάει εκεί περίπου 24 ώρες πριν.';
+        emailHint.textContent = 'Αν αλλάξεις τη διεύθυνση, σε ρωτάει αν θα φύγει επιβεβαίωση στη νέα. Οι ανοιχτές υπενθυμίσεις πάνε εκεί, 3 μέρες, 1 μέρα και 1 ώρα πριν.';
       } else {
-        emailHint.textContent = 'Αν το προσθέσεις τώρα, φεύγει η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+        emailHint.textContent = 'Αν το προσθέσεις τώρα, φεύγει η επιβεβαίωση. Οι ανοιχτές υπενθυμίσεις φεύγουν 3 μέρες, 1 μέρα και 1 ώρα πριν.';
       }
     } else {
       emailHint.textContent = 'Ακύρωση, νέα ώρα και υπενθύμιση πάνε σε αυτή τη διεύθυνση.';
@@ -4314,7 +4314,7 @@ function toggleEditAppointment() {
 
 function editSavedToast(data) {
   if (data.email_sent && data.email_kind === 'confirm') {
-    return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+    return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η επιβεβαίωση. Οι ανοιχτές υπενθυμίσεις φεύγουν 3 μέρες, 1 μέρα και 1 ώρα πριν.';
   }
   if (data.email_sent && data.email_kind === 'propose') {
     return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η πρόταση ώρας στον πελάτη.';
@@ -4323,14 +4323,14 @@ function editSavedToast(data) {
     return 'Τα στοιχεία ενημερώθηκαν. Στάλθηκε η πρόταση από την ουρά.';
   }
   if (!data.email_sent && data.email_kind === 'later') {
-    return 'Το email αποθηκεύτηκε. Θα σταλεί όταν εγκριθεί ή μπει σε μέρα. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+    return 'Το email αποθηκεύτηκε. Θα σταλεί όταν εγκριθεί ή μπει σε μέρα. Οι ανοιχτές υπενθυμίσεις φεύγουν 3 μέρες, 1 μέρα και 1 ώρα πριν.';
   }
   if (data.email_moved && data.email_error) {
     const what = data.email_kind === 'propose' ? 'η πρόταση ώρας' : 'η επιβεβαίωση';
-    return `Το email άλλαξε. Δεν στάλθηκε ${what}. Η υπενθύμιση πάει στη νέα διεύθυνση, περίπου 24 ώρες πριν.`;
+    return `Το email άλλαξε. Δεν στάλθηκε ${what}. Οι ανοιχτές υπενθυμίσεις πάνε στη νέα διεύθυνση.`;
   }
   if (data.email_moved) {
-    return 'Το email άλλαξε. Η υπενθύμιση πάει στη νέα διεύθυνση, περίπου 24 ώρες πριν.';
+    return 'Το email άλλαξε. Οι ανοιχτές υπενθυμίσεις πάνε στη νέα διεύθυνση.';
   }
   if (data.email_error) {
     return 'Τα στοιχεία ενημερώθηκαν. Το email δεν στάλθηκε.';
@@ -5387,6 +5387,10 @@ function openSettingsModal() {
   if (emailNotify) emailNotify.checked = currentTenantData.email_notify !== false;
   const emailNotifyCustomer = document.getElementById('setEmailNotifyCustomer');
   if (emailNotifyCustomer) emailNotifyCustomer.checked = currentTenantData.email_notify_customer !== false;
+  const emailRemind3d = document.getElementById('setEmailRemind3d');
+  if (emailRemind3d) emailRemind3d.checked = currentTenantData.email_remind_3d !== false;
+  const emailRemind1h = document.getElementById('setEmailRemind1h');
+  if (emailRemind1h) emailRemind1h.checked = currentTenantData.email_remind_1h !== false;
   const clientHold = document.getElementById('setClientHold');
   if (clientHold) clientHold.checked = currentTenantData.client_hold_enabled === true;
   const payOnline = document.getElementById('setPayOnline');
@@ -6181,6 +6185,8 @@ async function saveSettings(e) {
         buffer_minutes, telegram_chat_id, form_fields,
         email_notify: document.getElementById('setEmailNotify').checked,
         email_notify_customer: document.getElementById('setEmailNotifyCustomer') ? document.getElementById('setEmailNotifyCustomer').checked : true,
+        email_remind_3d: document.getElementById('setEmailRemind3d') ? document.getElementById('setEmailRemind3d').checked : true,
+        email_remind_1h: document.getElementById('setEmailRemind1h') ? document.getElementById('setEmailRemind1h').checked : true,
         client_hold_enabled: document.getElementById('setClientHold') ? document.getElementById('setClientHold').checked : false,
         pay_online_enabled: document.getElementById('setPayOnline') ? document.getElementById('setPayOnline').checked : true,
         pay_shop_enabled: document.getElementById('setPayShop') ? document.getElementById('setPayShop').checked : true,
