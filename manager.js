@@ -4252,9 +4252,13 @@ function fillEditAppointmentForm(item) {
     } else if (item.status === 'PENDING' || item.status === 'WAITLIST') {
       emailHint.textContent = 'Το email μένει για την έγκριση ή την πρόταση ώρας. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν από εγκεκριμένο ραντεβού.';
     } else if (item.status === 'BOOKED' || item.status === 'CONFIRMED') {
-      emailHint.textContent = (item.customer_email || '').trim()
-        ? 'Αν αλλάξεις τη διεύθυνση, η υπενθύμιση πάει στη νέα, περίπου 24 ώρες πριν.'
-        : 'Αν το προσθέσεις τώρα, φεύγει η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+      if (isPastAppointment(item)) {
+        emailHint.textContent = 'Σε περασμένο ραντεβού δεν φεύγει επιβεβαίωση.';
+      } else if ((item.customer_email || '').trim()) {
+        emailHint.textContent = 'Αν αλλάξεις τη διεύθυνση, σε ρωτάει αν θα φύγει επιβεβαίωση στη νέα. Η υπενθύμιση πάει εκεί περίπου 24 ώρες πριν.';
+      } else {
+        emailHint.textContent = 'Αν το προσθέσεις τώρα, φεύγει η επιβεβαίωση. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
+      }
     } else {
       emailHint.textContent = 'Ακύρωση, νέα ώρα και υπενθύμιση πάνε σε αυτή τη διεύθυνση.';
     }
@@ -4321,6 +4325,10 @@ function editSavedToast(data) {
   if (!data.email_sent && data.email_kind === 'later') {
     return 'Το email αποθηκεύτηκε. Θα σταλεί όταν εγκριθεί ή μπει σε μέρα. Η υπενθύμιση φεύγει περίπου 24 ώρες πριν.';
   }
+  if (data.email_moved && data.email_error) {
+    const what = data.email_kind === 'propose' ? 'η πρόταση ώρας' : 'η επιβεβαίωση';
+    return `Το email άλλαξε. Δεν στάλθηκε ${what}. Η υπενθύμιση πάει στη νέα διεύθυνση, περίπου 24 ώρες πριν.`;
+  }
   if (data.email_moved) {
     return 'Το email άλλαξε. Η υπενθύμιση πάει στη νέα διεύθυνση, περίπου 24 ώρες πριν.';
   }
@@ -4328,6 +4336,32 @@ function editSavedToast(data) {
     return 'Τα στοιχεία ενημερώθηκαν. Το email δεν στάλθηκε.';
   }
   return 'Τα στοιχεία του ραντεβού ενημερώθηκαν.';
+}
+
+function movedEmailAddress(current, email) {
+  const previous = String(current && current.customer_email || '').trim().toLowerCase();
+  const next = String(email || '').trim().toLowerCase();
+  return !!(previous && next && previous !== next);
+}
+
+function proposeOfferOpen(item) {
+  const token = String(item && item.propose_token || '');
+  if (!/^[a-f0-9]{32}$/.test(token)) return false;
+  if (!item.proposed_date) return false;
+  const exp = String(item.propose_expires_at || '').trim();
+  if (!exp) return true;
+  const ms = Date.parse(exp);
+  if (Number.isNaN(ms)) return true;
+  return ms >= Date.now();
+}
+
+function askMovedEmailConfirm(current, email) {
+  if (!movedEmailAddress(current, email)) return false;
+  if (current.status !== 'BOOKED' && current.status !== 'CONFIRMED') return false;
+  if (isUnscheduled(current) || isPastAppointment(current)) return false;
+  return confirm(proposeOfferOpen(current)
+    ? 'Να σταλεί η πρόταση ώρας στη νέα διεύθυνση;'
+    : 'Να σταλεί η επιβεβαίωση στη νέα διεύθυνση;');
 }
 
 async function saveAppointmentDetails() {
@@ -4355,6 +4389,7 @@ async function saveAppointmentDetails() {
       showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
       return;
     }
+    const notifyMoved = askMovedEmailConfirm(current, email);
     try {
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/update-details`, {
         method: 'POST',
@@ -4367,7 +4402,8 @@ async function saveAppointmentDetails() {
           instagram: document.getElementById('editCustExtra')?.value.trim() || '',
           service_name: picked.service_name,
           duration: picked.duration || 60,
-          notes: document.getElementById('editApptNotes')?.value.trim() || ''
+          notes: document.getElementById('editApptNotes')?.value.trim() || '',
+          notify_moved_email: notifyMoved
         })
       });
       const data = await res.json().catch(() => ({}));
