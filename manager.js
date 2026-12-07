@@ -3000,7 +3000,7 @@ function isPhoneDayGrid(viewType) {
 
 function calendarToolbar() {
   return managerIsPhone()
-    ? { left: 'prev,next', center: 'title', right: 'timeGridDay,listWeek,dayGridMonth' }
+    ? { left: 'prev,next', center: 'title', right: 'listWeek,timeGridDay,dayGridMonth' }
     : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' };
 }
 
@@ -3207,7 +3207,7 @@ function initCalendar() {
   const phone = managerIsPhone();
   const bounds = calendarSlotBounds();
   calendar = new FullCalendar.Calendar(calendarEl, {
-    initialView: phone ? 'timeGridDay' : 'timeGridWeek',
+    initialView: phone ? 'listWeek' : 'timeGridWeek',
     height: phone ? calendarPhoneHeight() : 'auto',
     expandRows: !phone,
     nowIndicator: true,
