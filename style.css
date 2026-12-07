@@ -2737,8 +2737,8 @@ body.shop-info-open { overflow: hidden; }
   font-weight: 650;
   cursor: pointer;
 }
-.wizard-days, .wizard-swatches { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.wizard-day, .wizard-swatch {
+.wizard-days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.wizard-day {
   border: 1px solid #e2e8f0;
   background: #fff;
   color: #334155;
@@ -2751,43 +2751,163 @@ body.shop-info-open { overflow: hidden; }
   padding: 0 0.75rem;
   border-radius: 999px;
 }
-.wizard-day.is-on, .wizard-swatch.is-on {
+.wizard-day.is-on {
   border-color: var(--brand-color, #4f46e5);
   background: color-mix(in srgb, var(--brand-color, #4f46e5) 12%, #fff);
   color: #0f172a;
 }
-.wizard-swatch {
-  width: 2.15rem;
-  height: 2.15rem;
-  border-radius: 999px;
-  padding: 0;
+.wizard.is-theme { max-width: 68rem; }
+.signup-theme-layout {
+  display: grid;
+  grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
 }
-.wizard-swatch.is-on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--brand-color, #4f46e5); }
-.wizard-preview {
-  padding: 1rem;
-  border-radius: 1rem;
+.signup-theme-controls { display: flex; flex-direction: column; gap: 0.85rem; }
+.signup-themes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem 0.4rem;
+}
+.signup-theme {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.signup-theme-swatch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.05;
+  border-radius: 0.55rem;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: var(--swatch-bg, #eef1f6);
+  position: relative;
+  overflow: hidden;
+}
+.signup-theme-swatch i,
+.signup-theme-swatch b {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  border-radius: 0.2rem;
+}
+.signup-theme-swatch i {
+  top: 22%;
+  height: 28%;
+  background: var(--swatch-card, #fff);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+.signup-theme-swatch b {
+  bottom: 18%;
+  height: 16%;
+  border-radius: 999px;
+  background: var(--swatch-brand, #4f46e5);
+}
+.signup-theme.is-on .signup-theme-swatch {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
+}
+.signup-theme:focus-visible .signup-theme-swatch {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
+}
+.signup-theme-controls input[type="color"] {
+  width: 100%;
+  height: 2.6rem;
+  padding: 0.2rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.8rem;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  cursor: pointer;
+}
+.signup-preview-kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.signup-form-stage {
+  --card-radius: 1.35rem;
+  display: flex;
+  justify-content: center;
+  padding: 1.15rem 0.85rem;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, color-mix(in srgb, var(--brand-color, #4f46e5) 28%, transparent), transparent 62%),
+    var(--bg-color, #eef1f6);
+}
+.signup-form-stage .booking-card {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0;
+  padding: 1.45rem 1.2rem 1.25rem;
+}
+.signup-form-stage .brand-block { margin-bottom: 1rem; }
+.signup-form-stage .business-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 0.75rem;
+}
+.signup-form-stage .shot-name { margin: 0; font-size: 1.35rem; }
+.signup-form-stage .booking-fields { gap: 0.75rem; }
+.signup-form-stage .shot-info { cursor: default; }
+.signup-form-stage .shot-submit {
+  cursor: default;
+  background: var(--brand-color, #4f46e5);
+}
+.signup-form-stage .shot-submit:hover { transform: none; }
+.signup-fake-field {
+  min-height: 2.7rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--field-border, #e2e8f0);
+  border-radius: 0.8rem;
+  background: var(--field-bg, #f1f5f9);
+  color: var(--text-muted, #64748b);
+  font-size: 0.9rem;
   text-align: center;
 }
-.wizard-preview img {
-  width: 3.4rem;
-  height: 3.4rem;
-  object-fit: cover;
-  border-radius: 0.85rem;
-  margin-bottom: 0.55rem;
+.signup-fake-field.is-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
 }
-.wizard-preview strong { display: block; margin-bottom: 0.65rem; }
-.wizard-preview span {
-  display: inline-flex;
+.signup-preview-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.signup-preview-times span {
   min-height: 2.3rem;
+  display: flex;
   align-items: center;
-  padding: 0 0.9rem;
-  border-radius: 0.7rem;
-  background: var(--brand-color, #4f46e5);
-  color: var(--on-brand, #fff);
+  justify-content: center;
+  border-radius: 0.65rem;
+  background: var(--field-bg, #f1f5f9);
+  color: var(--text-color, #1e293b);
+  font-size: 0.85rem;
   font-weight: 650;
-  font-size: 0.88rem;
+}
+.signup-preview-times .is-on {
+  background: color-mix(in srgb, var(--brand-color, #4f46e5) 16%, var(--field-bg, #f1f5f9));
+  color: var(--brand-color, #4f46e5);
+}
+@media (max-width: 860px) {
+  .wizard.is-theme { max-width: 32rem; }
+  .signup-theme-layout { grid-template-columns: minmax(0, 1fr); }
+  .signup-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .wizard-shift, .wizard-service {
   display: flex;

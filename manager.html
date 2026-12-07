@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207i">
+    <link rel="stylesheet" href="manager_style.css?v=20261207j">
 </head>
 <body data-theme="light">
 
@@ -66,14 +66,14 @@
       <button type="button" class="login-quiet" onclick="showLoginForm()">Πίσω στη σύνδεση</button>
     </form>
     <form id="resetForm" onsubmit="handleResetPassword(event)" style="display:none;">
-      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0 0.8rem;">Διάλεξε νέο κωδικό. Μετά συνδέσου με αυτόν.</p>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0 0.8rem;">Διάλεξε νέο κωδικό. Τουλάχιστον 10 χαρακτήρες, με γράμμα και αριθμό. Μετά συνδέσου με αυτόν.</p>
       <div class="form-group">
         <label>Νέος κωδικός</label>
-        <input class="field" type="password" id="resetPass" minlength="8" autocomplete="new-password">
+        <input class="field" type="password" id="resetPass" minlength="10" maxlength="200" autocomplete="new-password">
       </div>
       <div class="form-group">
         <label>Επιβεβαίωση</label>
-        <input class="field" type="password" id="resetPass2" minlength="8" autocomplete="new-password">
+        <input class="field" type="password" id="resetPass2" minlength="10" maxlength="200" autocomplete="new-password">
       </div>
       <div id="resetMessage" style="font-size:0.85rem; margin-bottom: 0.5rem; display:none;"></div>
       <button class="btn" type="submit" style="width:100%; justify-content:center;">Αποθήκευση κωδικού</button>
@@ -154,8 +154,8 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn header-desk-only paused-lock" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
-        <button class="btn header-desk-only" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
+        <button class="btn header-desk-only paused-lock" id="tourNewBooking" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
+        <button class="btn header-desk-only" id="tourSettings" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
       </div>
       <button type="button" class="btn btn-danger btn-logout" onclick="handleLogout()" title="Αποσύνδεση" aria-label="Αποσύνδεση"><i data-lucide="log-out"></i></button>
@@ -171,7 +171,7 @@
       <button type="button" class="manager-side-btn" id="analyticsSideBtn" hidden onclick="openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
       <button type="button" class="manager-side-btn" onclick="openMyQr()" title="QR της σελίδας πελάτη — λήψη ή κοινοποίηση"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
-      <button type="button" class="manager-side-btn" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
+      <button type="button" class="manager-side-btn" id="tourInstall" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
       <button type="button" class="manager-side-btn manager-side-btn-bottom" id="supportSideBtn" onclick="openSupportModal()" title="Chat με τον δημιουργό του QuickBook"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="supportUnreadDot" class="side-unread-dot" hidden></span></button>
     </aside>
 
@@ -265,7 +265,7 @@
 
     <div class="mobile-dock" id="mobileDock">
       <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
-      <button type="button" class="mobile-fab paused-lock" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
+      <button type="button" class="mobile-fab paused-lock" id="tourNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
         <i data-lucide="plus" size="22"></i>
         <span>Νέο</span>
       </button>
@@ -279,7 +279,7 @@
         <button type="button" class="mobile-nav-btn" onclick="openPaymentsModal()">
           <i data-lucide="wallet" size="20"></i><span>Πληρωμές</span>
         </button>
-        <button type="button" class="mobile-nav-btn" onclick="openSettingsModal()">
+        <button type="button" class="mobile-nav-btn" id="tourSettingsPhone" onclick="openSettingsModal()">
           <i data-lucide="settings" size="20"></i><span>Ρυθμίσεις</span>
         </button>
         <button type="button" class="mobile-nav-btn" id="mobileMoreBtn" onclick="openMobileMore()" aria-haspopup="dialog">
@@ -758,11 +758,12 @@
               <div class="form-grid">
                 <div class="form-group">
                   <label>Νέος κωδικός</label>
-                  <input class="field" type="password" id="newPassword" autocomplete="new-password" minlength="8">
+                  <input class="field" type="password" id="newPassword" autocomplete="new-password" minlength="10" maxlength="200">
+                  <p class="settings-hint">Τουλάχιστον 10 χαρακτήρες, με γράμμα και αριθμό.</p>
                 </div>
                 <div class="form-group">
                   <label>Επιβεβαίωση</label>
-                  <input class="field" type="password" id="newPassword2" autocomplete="new-password" minlength="8">
+                  <input class="field" type="password" id="newPassword2" autocomplete="new-password" minlength="10" maxlength="200">
                 </div>
               </div>
               <button type="button" class="btn paused-lock" onclick="changeOwnPassword()">Αποθήκευση κωδικού</button>
@@ -1297,7 +1298,21 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261207i"></script>
+<div id="welcomeTour" class="welcome-tour" hidden>
+  <div class="welcome-tour-catch"></div>
+  <div class="welcome-tour-hole" id="welcomeTourHole" hidden></div>
+  <div class="welcome-tour-card" id="welcomeTourCard" role="dialog" aria-modal="true" aria-labelledby="welcomeTourTitle">
+    <p class="welcome-tour-kicker" id="welcomeTourKicker"></p>
+    <h2 id="welcomeTourTitle"></h2>
+    <p class="welcome-tour-text" id="welcomeTourText"></p>
+    <div class="welcome-tour-dots" id="welcomeTourDots"></div>
+    <div class="welcome-tour-actions">
+      <button type="button" class="btn btn-outline" id="welcomeTourSkip"></button>
+      <button type="button" class="btn" id="welcomeTourNext"></button>
+    </div>
+  </div>
+</div>
+<script src="manager.js?v=20261207k"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

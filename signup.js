@@ -13,7 +13,7 @@ const STEPS = [
     lead: ''
   },
   {
-    title: 'Δώσε του χρώμα',
+    title: 'Διάλεξε θέμα',
     lead: ''
   },
   {
@@ -29,7 +29,21 @@ const STEPS = [
     lead: '1 μήνας δωρεάν χρήσης, χωρίς δέσμευση κάρτας. Ό,τι θέλεις το αλλάζεις εύκολα από τις ρυθμίσεις.'
   }
 ];
-const SWATCHES = ['#4f46e5', '#0f766e', '#c2410c', '#be185d', '#0369a1', '#0f172a'];
+const CLIENT_THEMES = [
+  { id: 'light', label: 'Φωτεινό', brand: '#4f46e5', bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', border: '#e2e8f0', field: '#f1f5f9', fieldBorder: '#e2e8f0' },
+  { id: 'dark', label: 'Σκοτεινό', brand: '#818cf8', bg: '#0b1220', card: '#1e293b', text: '#f8fafc', muted: '#94a3b8', border: '#334155', field: '#0f172a', fieldBorder: '#334155' },
+  { id: 'warm', label: 'Ζεστό', brand: '#c2410c', bg: '#f3ebe2', card: '#fff6ee', text: '#3f2a1d', muted: '#8a6d57', border: '#ead9c6', field: '#f3ebe2', fieldBorder: '#ead9c6' },
+  { id: 'ocean', label: 'Θάλασσα', brand: '#0f766e', bg: '#e8f3f3', card: '#f4fbfb', text: '#134e4a', muted: '#5b7c7b', border: '#cfe3e2', field: '#e7f3f3', fieldBorder: '#d5e8e7' },
+  { id: 'blush', label: 'Blush', brand: '#db2777', bg: '#fce7f3', card: '#ffffff', text: '#1f2937', muted: '#9d6b7e', border: '#f5d0e5', field: '#fdf2f8', fieldBorder: '#f5d0e5' },
+  { id: 'medical', label: 'Medical', brand: '#0284c7', bg: '#e0f2fe', card: '#ffffff', text: '#0f172a', muted: '#64748b', border: '#bae6fd', field: '#f0f9ff', fieldBorder: '#bae6fd' },
+  { id: 'botanical', label: 'Botanical', brand: '#2e5a44', bg: '#e4ede7', card: '#ffffff', text: '#1c2b22', muted: '#5f6f66', border: '#d3e0d8', field: '#f2f5f3', fieldBorder: '#d3e0d8' },
+  { id: 'terracotta', label: 'Terracotta', brand: '#c2410c', bg: '#f3ebe2', card: '#ffffff', text: '#292524', muted: '#8a6d57', border: '#ead9c6', field: '#faf6f2', fieldBorder: '#ead9c6' },
+  { id: 'lavender', label: 'Lavender', brand: '#7c3aed', bg: '#ede9fe', card: '#ffffff', text: '#1e1b4b', muted: '#6b6590', border: '#ddd6fe', field: '#f5f3ff', fieldBorder: '#ddd6fe' },
+  { id: 'noir', label: 'Noir', brand: '#d4af37', bg: '#121212', card: '#1e1e1e', text: '#f3f4f6', muted: '#a1a1aa', border: '#3f3f46', field: '#171717', fieldBorder: '#3f3f46' },
+  { id: 'midnight', label: 'Midnight', brand: '#2563eb', bg: '#0b1220', card: '#162033', text: '#f8fafc', muted: '#94a3b8', border: '#2a3a52', field: '#0f172a', fieldBorder: '#334155' },
+  { id: 'ember', label: 'Ember', brand: '#f97316', bg: '#140e0c', card: '#2c1b14', text: '#fafafa', muted: '#a8a29e', border: '#3f2a22', field: '#1c1410', fieldBorder: '#3f2a22' }
+];
+let clientTheme = 'light';
 const GREEK = {
   α: 'a', ά: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', έ: 'e', ζ: 'z', η: 'i', ή: 'i',
   θ: 'th', ι: 'i', ί: 'i', ϊ: 'i', ΐ: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x',
@@ -62,26 +76,46 @@ function setStatus(text, kind) {
   statusEl.className = 'home-lead-status' + (kind ? ' is-' + kind : '');
 }
 
-function paintBrand(color) {
-  const next = /^#[0-9a-fA-F]{6}$/.test(color) ? color : '#4f46e5';
-  document.documentElement.style.setProperty('--brand-color', next);
-  document.querySelectorAll('.wizard-swatch').forEach((swatch) => {
-    const on = swatch.dataset.color.toLowerCase() === next.toLowerCase();
-    swatch.classList.toggle('is-on', on);
-    swatch.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+function brandInk(hex) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff';
+  const channel = (i) => {
+    const value = parseInt(raw.slice(i, i + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  return (1.05 / (luminance + 0.05)) < 3 ? '#111827' : '#ffffff';
+}
+
+function selectedTheme() {
+  return CLIENT_THEMES.find((theme) => theme.id === clientTheme) || CLIENT_THEMES[0];
 }
 
 function paintPreview() {
-  const color = colorInput.value || '#4f46e5';
-  paintBrand(color);
-  const previewName = document.getElementById('signupPreviewName');
+  const theme = selectedTheme();
+  const color = /^#[0-9a-fA-F]{6}$/.test(colorInput.value) ? colorInput.value : theme.brand;
+  const stage = document.getElementById('signupFormStage');
+  stage.dataset.theme = theme.id;
+  stage.style.setProperty('--bg-color', theme.bg);
+  stage.style.setProperty('--card-bg', theme.card);
+  stage.style.setProperty('--text-color', theme.text);
+  stage.style.setProperty('--text-muted', theme.muted);
+  stage.style.setProperty('--border-color', theme.border);
+  stage.style.setProperty('--field-bg', theme.field);
+  stage.style.setProperty('--field-border', theme.fieldBorder);
+  stage.style.setProperty('--brand-color', color);
+  stage.style.setProperty('--on-brand', brandInk(color));
+  document.querySelectorAll('.signup-theme').forEach((button) => {
+    const on = button.dataset.theme === theme.id;
+    button.classList.toggle('is-on', on);
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.getElementById('signupPreviewName').textContent = nameInput.value.trim() || 'Η επιχείρησή σου';
   const previewLogo = document.getElementById('signupPreviewLogo');
-  previewName.textContent = nameInput.value.trim() || 'Η επιχείρησή σου';
   const remote = String(document.getElementById('signupLogoUrl').value || '').trim();
-  const src = logoDataUrl || (/^https:\/\/\S+$/i.test(remote) ? remote : '');
-  previewLogo.hidden = !src;
-  if (src) previewLogo.src = src;
+  const custom = logoDataUrl || (/^https:\/\/\S+$/i.test(remote) ? remote : '');
+  previewLogo.src = custom || 'logos/quickbook_cropped.png';
+  previewLogo.classList.toggle('is-fallback', !custom);
 }
 
 function readDays() {
@@ -197,7 +231,8 @@ function fillSummary() {
     ['Σύνδεσμος', `quickbook.gr/?business_code=${codeInput.value.trim()}`, 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
     ['Ωράριο', hoursSummary(), 4],
-    ['Υπηρεσίες', services, 5]
+    ['Υπηρεσίες', services, 5],
+    ['Θέμα', selectedTheme().label, 3]
   ];
   list.replaceChildren();
   rows.forEach(([label, value, target]) => {
@@ -216,13 +251,23 @@ function fillSummary() {
   const chip = document.createElement('i');
   chip.className = 'wizard-color-chip';
   chip.style.background = colorInput.value;
-  colorText.append('Χρώμα: ', chip, document.createTextNode(` ${colorInput.value}`));
+  colorText.append('Κουμπιά: ', chip, document.createTextNode(` ${colorInput.value}`));
   const colorEdit = document.createElement('button');
   colorEdit.type = 'button';
   colorEdit.textContent = 'Αλλαγή';
   colorEdit.addEventListener('click', () => showStep(3));
   colorItem.append(colorText, colorEdit);
   list.appendChild(colorItem);
+}
+
+function passwordPolicyError(password) {
+  const value = String(password || '');
+  if (value.length > 200) return 'Ο κωδικός είναι πολύ μεγάλος.';
+  if (value.length < 10) return 'Ο κωδικός θέλει τουλάχιστον 10 χαρακτήρες.';
+  if (!/\p{L}/u.test(value) || !/[0-9]/.test(value)) {
+    return 'Ο κωδικός θέλει τουλάχιστον ένα γράμμα και έναν αριθμό.';
+  }
+  return '';
 }
 
 function validate(index) {
@@ -240,7 +285,8 @@ function validate(index) {
   }
   if (index === 2) {
     const pass = document.getElementById('signupPass').value;
-    if (pass.length < 8) return 'Ο κωδικός θέλει τουλάχιστον 8 χαρακτήρες.';
+    const passwordError = passwordPolicyError(pass);
+    if (passwordError) return passwordError;
     if (pass !== document.getElementById('signupPass2').value) return 'Οι δύο κωδικοί δεν ταιριάζουν.';
   }
   if (index === 4) {
@@ -283,11 +329,14 @@ function paintRules() {
   const pass = document.getElementById('signupPass').value;
   const pass2 = document.getElementById('signupPass2').value;
   const len = document.querySelector('#signupPassRules [data-rule="len"]');
+  const mix = document.querySelector('#signupPassRules [data-rule="mix"]');
   const match = document.querySelector('#signupPassRules [data-rule="match"]');
   len.textContent = pass.length
-    ? `Τουλάχιστον 8 χαρακτήρες (${pass.length}/8)`
-    : 'Τουλάχιστον 8 χαρακτήρες';
-  len.className = pass.length >= 8 ? 'is-ok' : (pass.length ? 'is-bad' : '');
+    ? `Τουλάχιστον 10 χαρακτήρες (${pass.length}/10)`
+    : 'Τουλάχιστον 10 χαρακτήρες';
+  len.className = pass.length >= 10 ? 'is-ok' : (pass.length ? 'is-bad' : '');
+  const hasMix = /\p{L}/u.test(pass) && /[0-9]/.test(pass);
+  mix.className = hasMix ? 'is-ok' : (pass.length ? 'is-bad' : '');
   match.className = pass && pass2 && pass === pass2 ? 'is-ok' : (pass2 ? 'is-bad' : '');
 }
 
@@ -392,6 +441,7 @@ function showStep(next) {
     dot.classList.toggle('is-on', index === step);
     dot.classList.toggle('is-done', index < step);
   });
+  document.querySelector('.wizard').classList.toggle('is-theme', step === 3);
   document.getElementById('wizardBack').hidden = step === 0;
   const last = step === STEPS.length - 1;
   document.getElementById('wizardNext').hidden = last;
@@ -451,17 +501,26 @@ function addService() {
   document.getElementById('signupServices').appendChild(row);
 }
 
-function buildSwatches() {
-  const box = document.getElementById('signupSwatches');
-  SWATCHES.forEach((color) => {
+function buildThemes() {
+  const box = document.getElementById('signupThemes');
+  CLIENT_THEMES.forEach((theme) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'wizard-swatch';
-    button.dataset.color = color;
-    button.style.background = color;
-    button.setAttribute('aria-label', color);
+    button.className = 'signup-theme';
+    button.dataset.theme = theme.id;
+    button.setAttribute('aria-label', theme.label);
+    const swatch = document.createElement('span');
+    swatch.className = 'signup-theme-swatch';
+    swatch.style.setProperty('--swatch-bg', theme.bg);
+    swatch.style.setProperty('--swatch-card', theme.card);
+    swatch.style.setProperty('--swatch-brand', theme.brand);
+    swatch.append(document.createElement('i'), document.createElement('b'));
+    const name = document.createElement('span');
+    name.textContent = theme.label;
+    button.append(swatch, name);
     button.addEventListener('click', () => {
-      colorInput.value = color;
+      clientTheme = theme.id;
+      colorInput.value = theme.brand;
       paintPreview();
     });
     box.appendChild(button);
@@ -604,6 +663,7 @@ form.addEventListener('submit', async (event) => {
     working_hours: readHours(),
     services: readServices(),
     brand_color: colorInput.value,
+    client_theme: clientTheme,
     logo_url: document.getElementById('signupLogoUrl').value.trim(),
     logo_image: logoDataUrl
   };
@@ -618,6 +678,7 @@ form.addEventListener('submit', async (event) => {
     document.getElementById('wizardLive').hidden = true;
     document.getElementById('wizardDone').hidden = false;
     const code = data.business_code || payload.business_code;
+    try { localStorage.setItem('qb_welcome_due', code); } catch (err) {}
     document.getElementById('wizardDoneText').textContent = data.message || 'Στείλαμε σύνδεσμο στο email σου. Άνοιξέ τον για να ενεργοποιηθεί ο πίνακας.';
     const pending = data.pending_verification !== false;
     document.getElementById('wizardDoneKicker').textContent = pending ? 'Ένα βήμα ακόμα' : 'Έτοιμο';
@@ -655,6 +716,6 @@ document.getElementById('wizardResend').addEventListener('click', async () => {
   }
 });
 
-buildSwatches();
+buildThemes();
 buildProgress();
 showStep(0);

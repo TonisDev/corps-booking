@@ -113,6 +113,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (welcomeTourOn) {
+      e.preventDefault();
+      finishWelcomeTour(false);
+      return;
+    }
     if (dismissTopOverlay()) e.preventDefault();
   });
   document.getElementById('bookDate')?.addEventListener('change', () => renderBookTimePicker());
@@ -377,6 +382,16 @@ async function shareManagerLink() {
   copyManagerLink();
 }
 
+function passwordPolicyError(password) {
+  const value = String(password || '');
+  if (value.length > 200) return 'Ο κωδικός είναι πολύ μεγάλος.';
+  if (value.length < 10) return 'Ο κωδικός θέλει τουλάχιστον 10 χαρακτήρες.';
+  if (!/\p{L}/u.test(value) || !/[0-9]/.test(value)) {
+    return 'Ο κωδικός θέλει τουλάχιστον ένα γράμμα και έναν αριθμό.';
+  }
+  return '';
+}
+
 async function changeOwnPassword() {
   if (denyIfPaused()) return;
   const current_password = document.getElementById('currentPassword').value;
@@ -386,8 +401,9 @@ async function changeOwnPassword() {
     showToast('Συμπληρώστε τον τρέχοντα και τον νέο κωδικό.', true);
     return;
   }
-  if (new_password.length < 8) {
-    showToast('Ο νέος κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.', true);
+  const passwordError = passwordPolicyError(new_password);
+  if (passwordError) {
+    showToast(passwordError, true);
     return;
   }
   if (new_password !== confirm) {
@@ -865,8 +881,9 @@ async function handleResetPassword(event) {
   event.preventDefault();
   const password = document.getElementById('resetPass').value;
   const confirm = document.getElementById('resetPass2').value;
-  if (password.length < 8) {
-    showAuthNote('resetMessage', 'Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.', true);
+  const passwordError = passwordPolicyError(password);
+  if (passwordError) {
+    showAuthNote('resetMessage', passwordError, true);
     return;
   }
   if (password !== confirm) {
@@ -951,7 +968,186 @@ async function loadDashboard(code) {
   warmManagerWorker().then(() => ensureAdminPush());
   renderAdminQr();
   lucide.createIcons();
+  scheduleWelcomeTour();
 }
+
+let welcomeTourOn = false;
+let welcomeTourIndex = 0;
+
+function welcomeSeenKey() {
+  return 'qb_welcome_seen_' + currentBusinessCode;
+}
+
+function welcomeIsDue() {
+  if (!currentBusinessCode) return false;
+  try {
+    if (localStorage.getItem(welcomeSeenKey()) === '1') return false;
+    if (localStorage.getItem('qb_welcome_due') === currentBusinessCode) return true;
+  } catch (err) {}
+  return Number(currentTenantData && currentTenantData.welcome_pending) === 1;
+}
+
+function welcomeSteps() {
+  const phone = window.matchMedia('(max-width: 760px)').matches;
+  return [
+    {
+      kicker: 'Καλώς ήρθες',
+      title: 'Καλώς ήρθες στο QuickBook',
+      text: 'Ο πίνακας είναι έτοιμος. Θα δεις πού βρίσκεις τα βασικά. Το πρώτο που αξίζει να κάνεις είναι να βάλεις την εφαρμογή στο κινητό σου.',
+      next: 'Δείξε μου',
+      skip: 'Όχι τώρα'
+    },
+    {
+      target: phone ? 'tourNewBookingPhone' : 'tourNewBooking',
+      kicker: 'Βήμα 1',
+      title: 'Νέο ραντεβού',
+      text: 'Από εδώ κλείνεις ραντεβού εσύ, κατευθείαν στο ημερολόγιο.',
+      next: 'Επόμενο',
+      skip: 'Παράλειψη'
+    },
+    {
+      target: phone ? 'tourSettingsPhone' : 'tourSettings',
+      kicker: 'Βήμα 2',
+      title: 'Ρυθμίσεις',
+      text: 'Ωράριο, υπηρεσίες και η εμφάνιση της φόρμας. Ό,τι έβαλες στη δημιουργία το αλλάζεις από εδώ.',
+      next: 'Επόμενο',
+      skip: 'Παράλειψη'
+    },
+    {
+      target: phone ? 'mobileMoreBtn' : 'tourInstall',
+      kicker: 'Πρώτο βήμα',
+      title: 'Πρώτα στο κινητό',
+      text: phone
+        ? 'Πάτα Άλλα και διάλεξε «Εγκατάσταση στο κινητό». Έτσι μπαίνει στην αρχική οθόνη και το ανοίγεις σαν εφαρμογή.'
+        : 'Εδώ είναι η εγκατάσταση. Βάλε το QuickBook στην αρχική οθόνη του κινητού, για να μπαίνεις με ένα πάτημα.',
+      next: 'Άνοιξε την εγκατάσταση',
+      skip: 'Μετά',
+      install: true
+    }
+  ];
+}
+
+function scheduleWelcomeTour() {
+  if (!welcomeIsDue()) return;
+  window.setTimeout(() => {
+    const dash = document.getElementById('dashboardScreen');
+    if (!dash || dash.style.display === 'none' || welcomeTourOn) return;
+    openWelcomeTour();
+  }, 400);
+}
+
+function openWelcomeTour() {
+  const root = document.getElementById('welcomeTour');
+  if (!root) return;
+  welcomeTourOn = true;
+  welcomeTourIndex = 0;
+  root.hidden = false;
+  paintWelcomeStep();
+  document.getElementById('welcomeTourNext')?.focus();
+}
+
+function paintWelcomeStep(options) {
+  options = options || {};
+  const steps = welcomeSteps();
+  const step = steps[welcomeTourIndex];
+  const root = document.getElementById('welcomeTour');
+  const hole = document.getElementById('welcomeTourHole');
+  const card = document.getElementById('welcomeTourCard');
+  if (!root || !step || !card) return;
+  document.getElementById('welcomeTourKicker').textContent = step.kicker;
+  document.getElementById('welcomeTourTitle').textContent = step.title;
+  document.getElementById('welcomeTourText').textContent = step.text;
+  document.getElementById('welcomeTourNext').textContent = step.next;
+  document.getElementById('welcomeTourSkip').textContent = step.skip;
+  const dots = document.getElementById('welcomeTourDots');
+  dots.replaceChildren();
+  steps.forEach((_, index) => {
+    const dot = document.createElement('i');
+    if (index === welcomeTourIndex) dot.className = 'is-on';
+    dots.appendChild(dot);
+  });
+  const target = step.target ? document.getElementById(step.target) : null;
+  const rect = target ? target.getBoundingClientRect() : null;
+  const visible = rect && rect.width > 0 && rect.height > 0;
+  if (!visible) {
+    root.classList.add('is-center');
+    hole.hidden = true;
+    card.style.top = '';
+    card.style.left = '';
+    card.style.transform = '';
+    return;
+  }
+  root.classList.remove('is-center');
+  if (options.scroll !== false && !target.closest('.mobile-dock')) {
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  const box = target.getBoundingClientRect();
+  const pad = 6;
+  hole.hidden = false;
+  hole.style.top = `${box.top - pad}px`;
+  hole.style.left = `${box.left - pad}px`;
+  hole.style.width = `${box.width + pad * 2}px`;
+  hole.style.height = `${box.height + pad * 2}px`;
+  card.style.transform = 'none';
+  const gap = 14;
+  const margin = 12;
+  const width = card.offsetWidth;
+  const height = card.offsetHeight;
+  let top = box.bottom + gap;
+  if (top + height > window.innerHeight - margin) top = box.top - height - gap;
+  if (top < margin) top = Math.max(margin, window.innerHeight - height - margin);
+  let left = box.left + box.width / 2 - width / 2;
+  if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin;
+  if (left < margin) left = margin;
+  card.style.top = `${top}px`;
+  card.style.left = `${left}px`;
+}
+
+function advanceWelcomeTour() {
+  const steps = welcomeSteps();
+  const step = steps[welcomeTourIndex];
+  if (step && step.install) {
+    finishWelcomeTour(true);
+    return;
+  }
+  if (welcomeTourIndex >= steps.length - 1) {
+    finishWelcomeTour(false);
+    return;
+  }
+  welcomeTourIndex += 1;
+  paintWelcomeStep();
+}
+
+async function finishWelcomeTour(openInstall) {
+  if (!welcomeTourOn) return;
+  welcomeTourOn = false;
+  const root = document.getElementById('welcomeTour');
+  if (root) root.hidden = true;
+  const code = currentBusinessCode;
+  try {
+    localStorage.setItem(welcomeSeenKey(), '1');
+    if (localStorage.getItem('qb_welcome_due') === code) localStorage.removeItem('qb_welcome_due');
+  } catch (err) {}
+  if (currentTenantData) currentTenantData.welcome_pending = 0;
+  if (code && currentSessionToken) {
+    try {
+      await adminFetch(`/api/${code}/admin/welcome-seen`, { method: 'POST' });
+    } catch (err) {}
+  }
+  if (openInstall) openModal('homeGuideModal');
+}
+
+document.getElementById('welcomeTourNext')?.addEventListener('click', advanceWelcomeTour);
+document.getElementById('welcomeTourSkip')?.addEventListener('click', () => finishWelcomeTour(false));
+document.getElementById('welcomeTour')?.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab' || !welcomeTourOn) return;
+  const items = [document.getElementById('welcomeTourSkip'), document.getElementById('welcomeTourNext')].filter(Boolean);
+  const index = items.indexOf(document.activeElement);
+  event.preventDefault();
+  const dir = event.shiftKey ? -1 : 1;
+  items[(index + dir + items.length) % items.length].focus();
+});
+window.addEventListener('resize', () => { if (welcomeTourOn) paintWelcomeStep({ scroll: false }); });
 
 let dashTimer = 0;
 let knownOpenIds = null;
