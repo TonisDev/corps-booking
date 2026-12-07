@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261207k">
+    <link rel="stylesheet" href="style.css?v=20261207o">
     <style>
         :root {
             color-scheme: light;
@@ -93,6 +93,7 @@
                     <div class="signup-theme-layout">
                         <div class="signup-theme-controls">
                             <div class="signup-themes" id="signupThemes" role="radiogroup" aria-label="Θέμα"></div>
+                            <div class="signup-theme-extra">
                             <div class="signup-custom" id="signupCustom" hidden>
                                 <label>Φόντο<input type="color" data-tone="bg" value="#eef1f6" aria-label="Φόντο"></label>
                                 <label>Κάρτα<input type="color" data-tone="card" value="#ffffff" aria-label="Κάρτα"></label>
@@ -113,8 +114,9 @@
                                     <input id="signupLogoUrl" name="logo_url" type="url" placeholder="https://…">
                                 </label>
                             </div>
+                            </div>
                         </div>
-                        <div>
+                        <div class="signup-preview-col">
                             <p class="signup-preview-kicker">Προεπισκόπηση</p>
                             <div class="signup-form-stage" id="signupFormStage" data-theme="light">
                                 <div class="booking-card">
@@ -192,7 +194,10 @@
                         <div class="wizard-service">
                             <input type="text" value="Ραντεβού" maxlength="80" aria-label="Όνομα υπηρεσίας">
                             <input type="number" min="15" max="480" value="60" aria-label="Διάρκεια λεπτά">
-                            <input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή">
+                            <span class="wizard-price">
+                                <input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή">
+                                <span class="wizard-price-tip">Άφησε κενό αν δεν θέλεις να αναγράφεται τιμή για την υπηρεσία.</span>
+                            </span>
                         </div>
                     </div>
                     <button type="button" class="home-lead-mini" id="signupAddService">+ Υπηρεσία</button>
@@ -221,6 +226,6 @@
             <p class="wizard-lead" id="wizardResendStatus"></p>
         </section>
     </main>
-    <script src="signup.js?v=20261207i"></script>
+    <script src="signup.js?v=20261207k"></script>
 </body>
 </html>

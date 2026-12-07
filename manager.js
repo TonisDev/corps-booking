@@ -973,6 +973,7 @@ async function loadDashboard(code) {
 
 let welcomeTourOn = false;
 let welcomeTourIndex = 0;
+let welcomeScrollY = 0;
 
 function welcomeSeenKey() {
   return 'qb_welcome_seen_' + currentBusinessCode;
@@ -993,7 +994,7 @@ function welcomeSteps() {
     {
       kicker: 'Καλώς ήρθες',
       title: 'Καλώς ήρθες στο QuickBook',
-      text: 'Ο πίνακας είναι έτοιμος. Θα δεις πού βρίσκεις τα βασικά. Το πρώτο που αξίζει να κάνεις είναι να βάλεις την εφαρμογή στο κινητό σου.',
+      text: 'Άνοιξε τα μάτια σου! Ήρθε η ώρα να μάθουμε τα βασικά. Είναι πολύ απλά και εύχρηστα. Όλα κάτω από τα δάχτυλά σου.',
       next: 'Δείξε μου',
       skip: 'Όχι τώρα'
     },
@@ -1001,7 +1002,7 @@ function welcomeSteps() {
       target: phone ? 'tourNewBookingPhone' : 'tourNewBooking',
       kicker: 'Βήμα 1',
       title: 'Νέο ραντεβού',
-      text: 'Από εδώ κλείνεις ραντεβού εσύ, κατευθείαν στο ημερολόγιο.',
+      text: 'Από εδώ προσθέτεις ραντεβού εσύ, κατευθείαν στο ημερολόγιο.',
       next: 'Επόμενο',
       skip: 'Παράλειψη'
     },
@@ -1009,7 +1010,7 @@ function welcomeSteps() {
       target: 'tourCalendar',
       kicker: 'Βήμα 2',
       title: 'Πάτα το πρόγραμμα',
-      text: 'Πάτα μια μέρα ή μια ώρα. Από εκεί κάνεις ενέργεια: νέο ραντεβού, υπενθύμιση ή κλείδωμα ωρών. Η υπενθύμιση γίνεται μία φορά, κάθε μέρα ή κάθε εβδομάδα. Στη Σήμερα την κλείνεις με «Ολοκληρώθηκε».',
+      text: 'Πάτα μια μέρα ή μια ώρα πάνω στον πίνακα για να κάνεις μια ενέργεια που αφορά τη μέρα και την ώρα αυτή!',
       next: 'Επόμενο',
       skip: 'Παράλειψη'
     },
@@ -1017,7 +1018,7 @@ function welcomeSteps() {
       target: 'tourBucket',
       kicker: 'Βήμα 3',
       title: 'Bucket List',
-      text: 'Ραντεβού χωρίς μέρα και ώρα τα κρατάς εδώ, για να μην τα ξεχάσεις. Όταν ορίσεις πότε, μπαίνουν στο πρόγραμμα.',
+      text: 'Δεν είναι σίγουρο το ραντεβού; Βάλ’ το στο Bucket List, χωρίς ημέρα και ώρα, για να μην το ξεχάσεις!',
       next: 'Επόμενο',
       skip: 'Παράλειψη',
       bucket: true
@@ -1035,8 +1036,8 @@ function welcomeSteps() {
       kicker: 'Πρώτο βήμα',
       title: 'Πρώτα στο κινητό',
       text: phone
-        ? 'Πάτα Άλλα και διάλεξε «Εγκατάσταση στο κινητό». Έτσι μπαίνει στην αρχική οθόνη και το ανοίγεις σαν εφαρμογή.'
-        : 'Εδώ είναι η εγκατάσταση. Βάλε το QuickBook στην αρχική οθόνη του κινητού, για να μπαίνεις με ένα πάτημα.',
+        ? 'Πάτα Άλλα και διάλεξε «Εγκατάσταση στο κινητό». Ακολούθησε τα βήματα για να μπει στην αρχική οθόνη και να λαμβάνεις ειδοποιήσεις.'
+        : 'Ακολούθησε τα βήματα και βάλε το QuickBook στην αρχική οθόνη του κινητού, για να μπαίνεις με ένα πάτημα, και να λαμβάνεις ειδοποιήσεις!',
       next: 'Άνοιξε την εγκατάσταση',
       skip: 'Μετά',
       install: true
@@ -1060,6 +1061,29 @@ function scheduleWelcomeTour() {
   }, 400);
 }
 
+function lockWelcomeScroll() {
+  if (document.body.classList.contains('welcome-lock')) return;
+  welcomeScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+  document.documentElement.classList.add('welcome-lock');
+  document.body.classList.add('welcome-lock');
+  document.body.style.top = `-${welcomeScrollY}px`;
+}
+
+function unlockWelcomeScroll() {
+  if (!document.body.classList.contains('welcome-lock')) return;
+  document.documentElement.classList.remove('welcome-lock');
+  document.body.classList.remove('welcome-lock');
+  document.body.style.top = '';
+  window.scrollTo(0, welcomeScrollY);
+}
+
+function welcomeScrollBlocked(event) {
+  if (!welcomeTourOn) return;
+  const card = document.getElementById('welcomeTourCard');
+  if (card && event.target instanceof Node && card.contains(event.target)) return;
+  event.preventDefault();
+}
+
 function openWelcomeTour() {
   const root = document.getElementById('welcomeTour');
   if (!root) return;
@@ -1068,6 +1092,42 @@ function openWelcomeTour() {
   root.hidden = false;
   paintWelcomeStep();
   document.getElementById('welcomeTourNext')?.focus();
+}
+
+function welcomeProgramEl() {
+  const pick = (el) => {
+    if (!el || el.hidden) return null;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 24 && rect.height > 24 ? el : null;
+  };
+  return pick(document.getElementById('phoneWeekBoard'))
+    || pick(document.querySelector('#calendar .fc-view-harness'))
+    || pick(document.getElementById('calendar'))
+    || document.getElementById('tourCalendar');
+}
+
+function welcomeBottomLimit() {
+  if (!managerIsPhone()) return window.innerHeight;
+  const dock = document.querySelector('.mobile-dock');
+  if (!dock || getComputedStyle(dock).display === 'none') return window.innerHeight;
+  const top = dock.getBoundingClientRect().top;
+  return top > 40 ? top : window.innerHeight;
+}
+
+function welcomeHoleBox(rect) {
+  const margin = 10;
+  const limit = welcomeBottomLimit();
+  const top = Math.max(margin, rect.top);
+  const left = Math.max(margin, rect.left);
+  const right = Math.min(window.innerWidth - margin, rect.right);
+  const bottom = Math.min(limit - margin, rect.bottom);
+  const maxH = managerIsPhone()
+    ? Math.round((limit - margin * 2) * 0.62)
+    : Math.max(0, bottom - top);
+  const height = Math.min(Math.max(0, bottom - top), maxH);
+  const width = Math.max(0, right - left);
+  if (height < 40 || width < 40) return null;
+  return { top, left, width, height, bottom: top + height };
 }
 
 function paintWelcomeStep(options) {
@@ -1090,7 +1150,10 @@ function paintWelcomeStep(options) {
     if (index === welcomeTourIndex) dot.className = 'is-on';
     dots.appendChild(dot);
   });
-  const target = step.target ? document.getElementById(step.target) : null;
+  const phoneProgram = step.target === 'tourCalendar' && managerIsPhone();
+  const target = phoneProgram
+    ? welcomeProgramEl()
+    : (step.target ? document.getElementById(step.target) : null);
   const rect = target ? target.getBoundingClientRect() : null;
   const visible = rect && rect.width > 0 && rect.height > 0;
   if (!visible) {
@@ -1099,32 +1162,46 @@ function paintWelcomeStep(options) {
     card.style.top = '';
     card.style.left = '';
     card.style.transform = '';
+    lockWelcomeScroll();
     return;
   }
   root.classList.remove('is-center');
   if (options.scroll !== false && !target.closest('.mobile-dock')) {
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    unlockWelcomeScroll();
+    target.scrollIntoView({ block: phoneProgram ? 'start' : 'center', inline: 'nearest' });
   }
-  const box = target.getBoundingClientRect();
+  const raw = options.box || target.getBoundingClientRect();
+  if (!options.box) {
+    window.requestAnimationFrame(() => {
+      if (!welcomeTourOn) return;
+      const fresh = target.getBoundingClientRect();
+      if (Math.abs(fresh.top - raw.top) > 2 || Math.abs(fresh.left - raw.left) > 2) {
+        paintWelcomeStep({ scroll: false, box: fresh });
+      }
+    });
+  }
+  const fitted = welcomeHoleBox(raw) || raw;
   const pad = 6;
   hole.hidden = false;
-  hole.style.top = `${box.top - pad}px`;
-  hole.style.left = `${box.left - pad}px`;
-  hole.style.width = `${box.width + pad * 2}px`;
-  hole.style.height = `${box.height + pad * 2}px`;
+  hole.style.top = `${fitted.top - pad}px`;
+  hole.style.left = `${fitted.left - pad}px`;
+  hole.style.width = `${fitted.width + pad * 2}px`;
+  hole.style.height = `${fitted.height + pad * 2}px`;
   card.style.transform = 'none';
   const gap = 14;
   const margin = 12;
   const width = card.offsetWidth;
   const height = card.offsetHeight;
-  let top = box.bottom + gap;
-  if (top + height > window.innerHeight - margin) top = box.top - height - gap;
-  if (top < margin) top = Math.max(margin, window.innerHeight - height - margin);
-  let left = box.left + box.width / 2 - width / 2;
+  const limit = welcomeBottomLimit();
+  let top = fitted.bottom + gap;
+  if (top + height > limit - margin) top = fitted.top - height - gap;
+  if (top < margin) top = Math.max(margin, limit - height - margin);
+  let left = fitted.left + fitted.width / 2 - width / 2;
   if (left + width > window.innerWidth - margin) left = window.innerWidth - width - margin;
   if (left < margin) left = margin;
   card.style.top = `${top}px`;
   card.style.left = `${left}px`;
+  lockWelcomeScroll();
 }
 
 function advanceWelcomeTour() {
@@ -1145,6 +1222,7 @@ function advanceWelcomeTour() {
 async function finishWelcomeTour(openInstall) {
   if (!welcomeTourOn) return;
   welcomeTourOn = false;
+  unlockWelcomeScroll();
   const root = document.getElementById('welcomeTour');
   if (root) root.hidden = true;
   const code = currentBusinessCode;
@@ -1172,6 +1250,15 @@ document.getElementById('welcomeTour')?.addEventListener('keydown', (event) => {
   items[(index + dir + items.length) % items.length].focus();
 });
 window.addEventListener('resize', () => { if (welcomeTourOn) paintWelcomeStep({ scroll: false }); });
+window.addEventListener('wheel', welcomeScrollBlocked, { passive: false });
+window.addEventListener('touchmove', welcomeScrollBlocked, { passive: false });
+window.addEventListener('keydown', (event) => {
+  if (!welcomeTourOn) return;
+  if (event.key === ' ' && event.target && event.target.closest && event.target.closest('button, a, input, textarea')) return;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) {
+    event.preventDefault();
+  }
+});
 
 let dashTimer = 0;
 let knownOpenIds = null;
@@ -6371,12 +6458,37 @@ function dismissTopOverlay() {
   return true;
 }
 
+function showHomeGuide(kind) {
+  const root = document.querySelector('#homeGuideModal .home-guide');
+  if (!root) return;
+  const android = kind === 'android';
+  root.classList.toggle('is-android', android);
+  root.classList.toggle('is-ios', !android);
+  const iosBtn = document.getElementById('homeGuideIos');
+  const androidBtn = document.getElementById('homeGuideAndroid');
+  if (iosBtn) {
+    iosBtn.classList.toggle('is-on', !android);
+    iosBtn.setAttribute('aria-selected', android ? 'false' : 'true');
+  }
+  if (androidBtn) {
+    androidBtn.classList.toggle('is-on', android);
+    androidBtn.setAttribute('aria-selected', android ? 'true' : 'false');
+  }
+}
+
+function homeGuideDefault() {
+  return /Android/i.test(navigator.userAgent || '') ? 'android' : 'ios';
+}
+
 function openModal(id) {
   const el = document.getElementById(id);
   if (!el) return;
   const already = el.style.display === 'flex';
   el.style.display = 'flex';
-  if (id === 'homeGuideModal') renderInstallQr();
+  if (id === 'homeGuideModal') {
+    renderInstallQr();
+    showHomeGuide(homeGuideDefault());
+  }
   if (!already) pushOverlay('modal', id);
   el.style.zIndex = String(100 + Math.max(1, overlayStack.length) * 10);
   lucide.createIcons();

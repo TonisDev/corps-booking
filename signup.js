@@ -616,7 +616,7 @@ function addShift() {
 function addService() {
   const row = document.createElement('div');
   row.className = 'wizard-service';
-  row.innerHTML = '<input type="text" maxlength="80" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας"><input type="number" min="15" max="480" value="60" aria-label="Διάρκεια λεπτά"><input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή"><button type="button" class="wizard-ghost">Αφαίρεση</button>';
+  row.innerHTML = '<input type="text" maxlength="80" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας"><input type="number" min="15" max="480" value="60" aria-label="Διάρκεια λεπτά"><span class="wizard-price"><input type="number" min="0" step="0.5" placeholder="Τιμή €" aria-label="Τιμή"><span class="wizard-price-tip">Άφησε κενό αν δεν θέλεις να αναγράφεται τιμή για την υπηρεσία.</span></span><button type="button" class="wizard-ghost">Αφαίρεση</button>';
   row.querySelector('button').addEventListener('click', () => row.remove());
   document.getElementById('signupServices').appendChild(row);
 }
@@ -754,6 +754,14 @@ document.getElementById('signupShifts').addEventListener('click', (event) => {
 });
 document.getElementById('signupServices').addEventListener('click', (event) => {
   if (event.target.closest('button')) paintNext();
+});
+document.getElementById('signupServices').addEventListener('focusin', (event) => {
+  const wrap = event.target.closest('.wizard-price');
+  if (wrap) wrap.classList.add('is-open');
+});
+document.getElementById('signupServices').addEventListener('focusout', (event) => {
+  const wrap = event.target.closest('.wizard-price');
+  if (wrap) wrap.classList.remove('is-open');
 });
 
 document.getElementById('wizardBack').addEventListener('click', () => {

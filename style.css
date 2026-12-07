@@ -2973,9 +2973,37 @@ body.shop-info-open { overflow: hidden; }
   color: var(--brand-mark, var(--brand-color, #4f46e5));
 }
 @media (max-width: 860px) {
-  .wizard.is-theme { max-width: 32rem; }
-  .signup-theme-layout { grid-template-columns: minmax(0, 1fr); }
-  .signup-themes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wizard.is-theme { max-width: none; }
+  .signup-theme-layout {
+    grid-template-columns: 8.6rem minmax(0, 1fr);
+    grid-template-areas: "themes preview" "extra extra";
+    gap: 0.65rem;
+    align-items: start;
+  }
+  .signup-theme-controls { display: contents; }
+  .signup-themes { grid-area: themes; grid-template-columns: 1fr; gap: 0.28rem; }
+  .signup-theme-extra { grid-area: extra; display: flex; flex-direction: column; gap: 0.75rem; }
+  .signup-preview-col { grid-area: preview; }
+  .signup-theme {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    text-align: left;
+    font-size: 0.72rem;
+  }
+  .signup-theme-swatch {
+    width: 1.7rem;
+    height: 1.25rem;
+    aspect-ratio: auto;
+    flex: none;
+  }
+  .signup-preview-col { position: sticky; top: 0.45rem; }
+  .signup-form-stage { padding: 0.55rem 0.4rem; }
+  .signup-form-stage .booking-card { padding: 0.85rem 0.65rem 0.75rem; }
+  .signup-form-stage .business-logo { width: 42px; height: 42px; margin-bottom: 0.4rem; }
+  .signup-form-stage .shot-name { font-size: 1rem; }
+  .signup-form-stage .shot-sub { font-size: 0.75rem; }
+  .signup-fake-field { min-height: 2.1rem; padding: 0.4rem 0.5rem; font-size: 0.75rem; }
 }
 .wizard-shift, .wizard-service {
   display: flex;
@@ -3006,6 +3034,35 @@ body.shop-info-open { overflow: hidden; }
 .wizard-service input[type="text"] { flex: 1 1 8rem; width: auto !important; }
 .wizard-service input[type="number"],
 .wizard-shift input[type="time"] { width: 6.4rem !important; flex: none; }
+.wizard-price { position: relative; flex: none; }
+.wizard-price:focus-within,
+.wizard-price.is-open { margin-bottom: 4.2rem; }
+.wizard-price-tip {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: calc(100% + 0.45rem);
+  width: max-content;
+  max-width: min(16rem, 72vw);
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.7rem;
+  background: #0f172a;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+}
+.wizard-price-tip::after {
+  content: "";
+  position: absolute;
+  left: 0.85rem;
+  bottom: 100%;
+  border: 6px solid transparent;
+  border-bottom-color: #0f172a;
+}
+.wizard-price input:focus + .wizard-price-tip,
+.wizard-price.is-open .wizard-price-tip { display: block; }
 .wizard-summary { display: flex; flex-direction: column; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 .wizard-summary li {
   display: flex;

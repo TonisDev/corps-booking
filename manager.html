@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207m">
+    <link rel="stylesheet" href="manager_style.css?v=20261207q">
 </head>
 <body data-theme="light">
 
@@ -78,12 +78,6 @@
       <div id="resetMessage" style="font-size:0.85rem; margin-bottom: 0.5rem; display:none;"></div>
       <button class="btn" type="submit" style="width:100%; justify-content:center;">Αποθήκευση κωδικού</button>
     </form>
-    <p style="color: var(--text-muted); font-size: 0.8rem; margin: 1.1rem 0 0; line-height: 1.45;">
-      Από κινητό, άνοιξε αυτό το link στο Chrome και συνδέσου μία φορά.
-      Μετά πάτα τις <strong>τρεις τελείες</strong> και <strong>Εγκατάσταση εφαρμογής</strong>.
-      Αν δεν τη βλέπεις, διάλεξε <strong>Προσθήκη στην αρχική οθόνη</strong>.
-      Στο iPhone (Safari): <strong>Κοινοποίηση → Προσθήκη στην οθόνη Αφετηρίας</strong>.
-    </p>
     <p style="color: var(--text-muted); font-size: 0.72rem; margin: 0.85rem 0 0; opacity: 0.8;">
       <a href="oroi.html" target="_blank" rel="noopener" style="color: inherit;">Όροι</a>
       ·
@@ -210,7 +204,7 @@
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
         </button>
-        <button type="button" class="stat-card clickable" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις.">
+        <button type="button" class="stat-card clickable stat-card-bucket" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Ραντεβού που δεν έχουν ακόμα ημέρα και ώρα.">
           <div>
             <div class="stat-label">Bucket List</div>
             <div class="stat-value" id="statUnscheduled" style="color: #0ea5e9;">0</div>
@@ -1227,7 +1221,11 @@
         </button>
       </div>
       <div class="modal-scroll">
-      <div class="home-guide-group home-guide-ios">
+      <div class="home-guide-pick" role="tablist" aria-label="Συσκευή">
+        <button type="button" class="home-guide-pick-btn" id="homeGuideIos" role="tab" aria-selected="false" aria-controls="homeGuideIosPanel" onclick="showHomeGuide('ios')">iPhone</button>
+        <button type="button" class="home-guide-pick-btn" id="homeGuideAndroid" role="tab" aria-selected="false" aria-controls="homeGuideAndroidPanel" onclick="showHomeGuide('android')">Android</button>
+      </div>
+      <div class="home-guide-group home-guide-ios" id="homeGuideIosPanel" role="tabpanel">
         <h3>iPhone · Safari</h3>
         <p class="settings-hint">Το iPhone δεν έχει «Εγκατάσταση». Μπαίνει μόνο από την κοινοποίηση.</p>
         <div class="home-guide-steps">
@@ -1241,7 +1239,7 @@
           </figure>
         </div>
       </div>
-      <div class="home-guide-group home-guide-android">
+      <div class="home-guide-group home-guide-android" id="homeGuideAndroidPanel" role="tabpanel">
         <h3>Android · Chrome</h3>
         <ol class="home-guide-list">
           <li>Πάτα τις <strong>τρεις τελείες</strong> πάνω δεξιά.</li>
@@ -1333,7 +1331,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261207p"></script>
+<script src="manager.js?v=20261207u"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

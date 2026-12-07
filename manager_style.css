@@ -163,8 +163,39 @@ body[data-theme="dark"] .side-public-share { color: #c7d2fe; }
 #installQr canvas,
 #installQr img { display: block; width: 100% !important; height: auto !important; }
 #installQr table { display: none !important; }
+.home-guide-pick { display: none; }
 @media (max-width: 760px) {
   .home-guide-desk { display: none; }
+  .home-guide-pick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem;
+  }
+  .home-guide-pick-btn {
+    min-height: 2.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.8rem;
+    background: var(--card-bg, #fff);
+    color: var(--text-color);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 750;
+    cursor: pointer;
+  }
+  .home-guide-pick-btn.is-on {
+    border-color: #4f46e5;
+    background: #4f46e5;
+    color: #fff;
+  }
+  .home-guide.is-ios .home-guide-android,
+  .home-guide.is-android .home-guide-ios { display: none; }
+  .home-guide.is-ios .home-guide-ios,
+  .home-guide.is-android .home-guide-android {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
 }
 .home-guide-group + .home-guide-group {
   margin-top: 1.35rem;
@@ -378,7 +409,8 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 }
 
 /* [SECTION: CSS-LISTS] */
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.55rem; margin-bottom: 0.85rem; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin-bottom: 0.85rem; }
+.stat-card-bucket { grid-column: 1 / -1; }
 .stat-card { background: var(--card-bg); padding: 0.65rem 0.8rem; border-radius: 0.75rem; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
 .stat-label { font-size: 0.78rem; color: var(--text-muted); line-height: 1.15; }
 .stat-card.clickable { cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
@@ -2166,11 +2198,17 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .container > .calendar-card { order: 3; }
   .card { padding: 1rem; margin-bottom: 0.9rem; border-radius: 0.85rem; }
   .stats-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     justify-content: stretch;
     gap: 0.3rem;
     margin-bottom: 0.65rem;
   }
+  .stat-card-bucket {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stat-card-bucket .stat-label { font-size: 0.85rem; }
   .stats-grid .stat-card {
     width: auto;
     height: auto;
@@ -2486,6 +2524,8 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   position: fixed;
   inset: 0;
   z-index: 160;
+  touch-action: none;
+  overscroll-behavior: none;
 }
 .welcome-tour[hidden] { display: none !important; }
 .welcome-tour.is-center { background: rgba(15, 23, 42, 0.62); }
@@ -2511,6 +2551,18 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   color: var(--text-color, #0f172a);
   border: 1px solid var(--border-color, #e2e8f0);
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+  touch-action: auto;
+}
+html.welcome-lock,
+body.welcome-lock {
+  overflow: hidden;
+}
+body.welcome-lock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
+  touch-action: none;
 }
 .welcome-tour.is-center .welcome-tour-card {
   top: 50%;
