@@ -124,7 +124,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('bookOutsideToggle')?.addEventListener('click', () => {
     renderBookTimePicker({ outside: !bookClock.outside });
   });
-  document.getElementById('custName')?.addEventListener('input', syncBookSaveState);
+  document.getElementById('custName')?.addEventListener('input', () => {
+    syncBookSaveState();
+    renderContactSuggest();
+  });
+  document.getElementById('custName')?.addEventListener('keydown', contactSuggestKey);
+  document.getElementById('customerSearch')?.addEventListener('input', renderCustomerList);
   document.getElementById('rescheduleDate')?.addEventListener('change', () => {
     if (document.getElementById('rescheduleGroup')?.style.display !== 'none') renderRescheduleTimePicker();
   });
@@ -1902,6 +1907,167 @@ document.addEventListener('click', (event) => {
   event.stopPropagation();
 }, true);
 
+let shopCustomers = [];
+
+function hideContactSuggest() {
+  const box = document.getElementById('contactSuggest');
+  if (!box) return;
+  box.hidden = true;
+  box.replaceChildren();
+}
+
+function contactScore(contact, query) {
+  const q = foldSearch(query);
+  if (q.length < 2) return 0;
+  const name = foldSearch(contact.name);
+  const email = foldSearch(contact.email);
+  const phone = String(contact.phone || '').replace(/\D/g, '');
+  const qDigits = String(query || '').replace(/\D/g, '');
+  if (name && name === q) return 100;
+  if (name.startsWith(q)) return 80;
+  if (name.includes(q)) return 60;
+  const qFirst = q.split(' ').filter(Boolean)[0] || '';
+  const nFirst = name.split(' ').filter(Boolean)[0] || '';
+  let shared = 0;
+  while (shared < qFirst.length && shared < nFirst.length && qFirst[shared] === nFirst[shared]) shared += 1;
+  if (shared >= 3 && (shared >= qFirst.length - 1 || shared >= nFirst.length - 1 || shared >= 4)) return 50;
+  if (email && email.includes(q)) return 40;
+  if (qDigits.length >= 3 && phone.includes(qDigits)) return 40;
+  return 0;
+}
+
+function matchingCustomers(query, limit) {
+  return shopCustomers
+    .map((contact) => ({ contact, score: contactScore(contact, query) }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score || foldSearch(a.contact.name).localeCompare(foldSearch(b.contact.name)))
+    .slice(0, limit || 6)
+    .map((row) => row.contact);
+}
+
+function contactMeta(contact) {
+  return [contact.email, contact.phone].filter(Boolean).join(' · ');
+}
+
+function fillBookingContact(contact) {
+  const name = document.getElementById('custName');
+  const phone = document.getElementById('custPhone');
+  const email = document.getElementById('custEmail');
+  if (name) name.value = contact.name || '';
+  if (phone && contact.phone) phone.value = contact.phone;
+  if (email && contact.email) email.value = contact.email;
+  hideContactSuggest();
+  syncBookSaveState();
+}
+
+function renderContactSuggest() {
+  const box = document.getElementById('contactSuggest');
+  const name = document.getElementById('custName');
+  if (!box || !name) return;
+  const matches = matchingCustomers(name.value, 6);
+  box.replaceChildren();
+  if (!matches.length) {
+    box.hidden = true;
+    return;
+  }
+  matches.forEach((contact) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const title = document.createElement('span');
+    title.textContent = contact.name || 'Χωρίς όνομα';
+    button.appendChild(title);
+    const meta = contactMeta(contact);
+    if (meta) {
+      const small = document.createElement('small');
+      small.textContent = meta;
+      button.appendChild(small);
+    }
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => fillBookingContact(contact));
+    box.appendChild(button);
+  });
+  box.hidden = false;
+}
+
+function contactSuggestKey(event) {
+  const box = document.getElementById('contactSuggest');
+  if (!box || box.hidden) return;
+  const buttons = [...box.querySelectorAll('button')];
+  if (!buttons.length) return;
+  const current = buttons.findIndex((button) => button.classList.contains('is-on'));
+  if (event.key === 'Escape') {
+    hideContactSuggest();
+    return;
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+  event.preventDefault();
+  if (event.key === 'Enter') {
+    const picked = buttons[current >= 0 ? current : 0];
+    picked?.click();
+    return;
+  }
+  const next = event.key === 'ArrowDown'
+    ? (current + 1) % buttons.length
+    : (current <= 0 ? buttons.length - 1 : current - 1);
+  buttons.forEach((button, index) => button.classList.toggle('is-on', index === next));
+}
+
+async function loadCustomers() {
+  if (!currentBusinessCode) return;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/customers`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return;
+    shopCustomers = Array.isArray(data.customers) ? data.customers : [];
+    const count = document.getElementById('statCustomers');
+    if (count) count.textContent = String(shopCustomers.length);
+    if (document.getElementById('customersModal')?.style.display === 'flex') renderCustomerList();
+  } catch (err) {}
+}
+
+function openCustomers() {
+  const search = document.getElementById('customerSearch');
+  if (search) search.value = '';
+  renderCustomerList();
+  openModal('customersModal');
+  loadCustomers();
+  setTimeout(() => search?.focus({ preventScroll: true }), 40);
+}
+
+function renderCustomerList() {
+  const list = document.getElementById('customerList');
+  if (!list) return;
+  const query = document.getElementById('customerSearch')?.value.trim() || '';
+  const rows = query
+    ? matchingCustomers(query, 40)
+    : shopCustomers.slice().sort((a, b) => foldSearch(a.name).localeCompare(foldSearch(b.name), 'el'));
+  if (!rows.length) {
+    list.innerHTML = `<p class="today-empty">${query ? 'Δεν βρέθηκε πελάτης.' : 'Οι πελάτες εμφανίζονται εδώ μόλις κλείσουν από τη φόρμα ή τους προσθέσεις εσύ, με email ή τηλέφωνο.'}</p>`;
+    return;
+  }
+  list.innerHTML = rows.map((contact, index) => `
+    <button type="button" class="apt-row" data-index="${index}">
+      <div>
+        <div style="font-weight:650;">${escapeHtml(contact.name || 'Χωρίς όνομα')}</div>
+        <div class="apt-row-meta">${escapeHtml(contactMeta(contact) || '—')}</div>
+      </div>
+    </button>
+  `).join('');
+  list.querySelectorAll('.apt-row').forEach((button) => {
+    button.addEventListener('click', () => {
+      const contact = rows[Number(button.getAttribute('data-index'))];
+      if (contact) openBookingFromCustomer(contact);
+    });
+  });
+}
+
+function openBookingFromCustomer(contact) {
+  if (!contact || denyIfPaused()) return;
+  closeModal('customersModal');
+  openBookingModal(null);
+  fillBookingContact(contact);
+}
+
 function openBookingModal(slot) {
   if (denyIfPaused()) return;
   const form = document.querySelector('#bookingModal form');
@@ -1917,6 +2083,7 @@ function openBookingModal(slot) {
     }
   }
   openModal('bookingModal');
+  hideContactSuggest();
   renderBookTimePicker({ outside: !!(slot && slot.outside) });
   syncBookSaveState();
 }
@@ -3021,6 +3188,7 @@ async function fetchAppointments() {
     document.getElementById('statHistory').innerText = history;
     const unsEl = document.getElementById('statUnscheduled');
     if (unsEl) unsEl.innerText = unscheduled;
+    loadCustomers();
     renderTodayList();
     if (calendar) {
       const bounds = calendarSlotBounds();

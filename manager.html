@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207q">
+    <link rel="stylesheet" href="manager_style.css?v=20261207s">
 </head>
 <body data-theme="light">
 
@@ -203,6 +203,13 @@
             <div class="stat-value" id="statHistory" style="color: #64748b;">0</div>
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
+        </button>
+        <button type="button" class="stat-card clickable" id="tourCustomers" onclick="openCustomers()" title="Πελάτες από τη φόρμα και από ραντεβού που έβαλες εσύ.">
+          <div>
+            <div class="stat-label">Οι πελάτες μου</div>
+            <div class="stat-value" id="statCustomers" style="color: #4f46e5;">0</div>
+          </div>
+          <div style="color: #4f46e5;"><i data-lucide="users" size="24"></i></div>
         </button>
         <button type="button" class="stat-card clickable stat-card-bucket" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Ραντεβού που δεν έχουν ακόμα ημέρα και ώρα.">
           <div>
@@ -815,6 +822,22 @@
   </div>
 
   <!-- Modal: Νέο Ραντεβού -->
+  <div class="modal" id="customersModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3>Οι πελάτες μου</h3>
+        <button type="button" class="icon-close" onclick="closeModal('customersModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="guide-note" style="margin-top:0;">Πάτα έναν πελάτη για να του κλείσεις ραντεβού. Στο όνομα του νέου ραντεβού εμφανίζεται και πρόταση καθώς γράφεις.</p>
+      <div class="form-group">
+        <input class="field" type="search" id="customerSearch" placeholder="Όνομα, email ή τηλέφωνο" autocomplete="off">
+      </div>
+      <div id="customerList" class="customer-list"></div>
+    </div>
+  </div>
+
   <div class="modal" id="bookingModal">
     <div class="modal-content">
       <div class="modal-head">
@@ -825,9 +848,10 @@
       </div>
       <form onsubmit="handleManualBooking(event)">
         <div class="book-form-body">
-        <div class="form-group">
-          <label>Όνομα Πελάτη</label>
-          <input class="field" type="text" id="custName" required placeholder="Ονοματεπώνυμο">
+        <div class="form-group contact-field">
+          <label for="custName">Όνομα Πελάτη</label>
+          <input class="field" type="text" id="custName" required placeholder="Ονοματεπώνυμο" autocomplete="off">
+          <div id="contactSuggest" class="contact-suggest" hidden></div>
         </div>
         <div class="form-group" id="bookPhoneGroup">
           <label>Τηλέφωνο (προαιρετικό)</label>
@@ -1331,7 +1355,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261207u"></script>
+<script src="manager.js?v=20261207w"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

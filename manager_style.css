@@ -973,6 +973,44 @@ body.is-paused .paused-lock {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.contact-suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.35rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.65rem;
+  background: var(--card-bg, #fff);
+  padding: 0.25rem;
+}
+.contact-suggest[hidden] { display: none !important; }
+.contact-suggest button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.contact-suggest button:hover,
+.contact-suggest button.is-on { background: #eef2ff; }
+.contact-suggest small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.customer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 55vh;
+  overflow: auto;
+}
+.customer-list .apt-row { grid-template-columns: minmax(0, 1fr); }
 .today-line:hover { color: #4f46e5; }
 .today-line-row {
   display: flex;
