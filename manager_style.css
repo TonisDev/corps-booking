@@ -1121,6 +1121,58 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
 .field { width: 100%; padding: 0.65rem; border: 1px solid var(--field-border); background: var(--field-bg); color: var(--text-color); border-radius: 0.5rem; box-sizing: border-box; font-size: 0.9rem; }
 .checkbox-group { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem; }
 .checkbox-group label { display: flex; align-items: center; gap: 0.35rem; font-weight: normal; cursor: pointer; color: var(--text-color); }
+#settingsPanel-hours .checkbox-group {
+  align-items: center;
+  gap: 0.4rem;
+}
+#settingsPanel-hours .checkbox-group label {
+  position: relative;
+  justify-content: center;
+  min-width: 3.35rem;
+  min-height: 2.35rem;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--field-bg);
+  color: var(--text-color);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1;
+  user-select: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+#settingsPanel-hours .checkbox-group label:hover {
+  border-color: #4f46e5;
+}
+#settingsPanel-hours .checkbox-group input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#settingsPanel-hours .checkbox-group label:has(input:checked) {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #fff;
+}
+#settingsPanel-hours .checkbox-group label:has(input:indeterminate) {
+  background: transparent;
+  border-color: #4f46e5;
+  color: #4f46e5;
+}
+#settingsPanel-hours .checkbox-group label:has(input:focus-visible) {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+#settingsPanel-hours .checkbox-group label:has(#selectAllDays) {
+  min-width: 0;
+  padding-inline: 0.9rem;
+  font-weight: 600;
+}
 .shift-row { display: flex; gap: 0.65rem 0.9rem; margin-bottom: 0.65rem; align-items: center; flex-wrap: wrap; }
 .shift-k { font-size: 0.8rem; color: var(--text-muted); }
 .shift-clock { position: relative; }
@@ -1986,6 +2038,10 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .settings-main .checkbox-group label {
     min-height: 2.75rem;
     padding: 0.15rem 0.2rem;
+  }
+  #settingsPanel-hours .checkbox-group label {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
   }
   .icon-close { width: 2.75rem; height: 2.75rem; }
   html, body { overflow-x: hidden; }
