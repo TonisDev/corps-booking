@@ -364,8 +364,17 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 .action-bar-main #btnHoldCapture { order: 1; }
 .action-bar-main #btnEditAppt,
 .action-bar-main #btnReschedule,
-.action-bar-main #btnHoldRefund { order: 2; }
-.action-bar-main #btnApprove { order: 3; }
+.action-bar-main #btnHoldRefund,
+.action-bar-main #btnReminderEdit { order: 2; }
+.action-bar-main #btnApprove,
+.action-bar-main #btnReminderDone { order: 3; }
+.btn-done {
+  background: color-mix(in srgb, #166534 8%, var(--card-bg));
+  color: #166534;
+  border: 1px solid color-mix(in srgb, #166534 24%, var(--border-color));
+  box-shadow: none;
+}
+.btn-done:hover { background: color-mix(in srgb, #166534 14%, var(--card-bg)); }
 .sheet-actions {
   display: flex;
   flex-wrap: wrap;
@@ -522,6 +531,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 }
 .apt-list.is-history .apt-day-box { margin: 0; }
 .apt-list.is-history .apt-row.is-booked { box-shadow: inset 3px 0 0 #059669; }
+.apt-list.is-history .apt-row.is-reminder { box-shadow: inset 3px 0 0 #94a3b8; }
 .apt-list.is-history .apt-row.is-cancelled { box-shadow: inset 3px 0 0 #eab308; }
 .apt-list.is-history .apt-row.is-rejected { box-shadow: inset 3px 0 0 #ef4444; }
 .apt-list.is-history .apt-row.is-blocked { box-shadow: inset 3px 0 0 #64748b; }
@@ -630,6 +640,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 .badge-pending { background: #fef3c7; color: #92400e; }
 .badge-waitlist { background: #ede9fe; color: #5b21b6; }
 .badge-booked { background: #d1fae5; color: #065f46; }
+.badge-reminder { background: #e2e8f0; color: #475569; }
 .badge-blocked { background: #e2e8f0; color: #475569; }
 .badge-rejected { background: #fee2e2; color: #991b1b; }
 .badge-cancelled { background: #fef08a; color: #854d0e; }
@@ -1011,30 +1022,11 @@ body.is-paused .paused-lock {
   overflow: auto;
 }
 .customer-list .apt-row { grid-template-columns: minmax(0, 1fr); }
+#customerBrowse[hidden],
+#customerDetail[hidden] { display: none !important; }
+.customer-back { margin-bottom: 0.15rem; }
+#customerDetailLast { line-height: 1.45; }
 .today-line:hover { color: #4f46e5; }
-.today-line-row {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  border-bottom: 1px solid var(--border-color);
-}
-.today-line-row .today-line { border-bottom: 0; flex: 1; min-width: 0; }
-.today-done {
-  flex: none;
-  border: 1px solid #bbf7d0;
-  background: #f0fdf4;
-  color: #166534;
-  border-radius: 999px;
-  min-height: 1.85rem;
-  padding: 0.15rem 0.65rem;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.today-done:hover { background: #dcfce7; }
-.reminder-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .today-empty { margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.85rem; }
 .today-list .apt-row,
 #dayAppointmentsList .apt-row {

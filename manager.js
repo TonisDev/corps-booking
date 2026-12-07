@@ -130,6 +130,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('custName')?.addEventListener('keydown', contactSuggestKey);
   document.getElementById('customerSearch')?.addEventListener('input', renderCustomerList);
+  document.getElementById('customerBack')?.addEventListener('click', showCustomerBrowse);
+  document.getElementById('customerBook')?.addEventListener('click', () => {
+    const contact = shopCustomers.find((row) => row.contact_key === openContactKey);
+    if (contact) openBookingFromCustomer(contact);
+  });
+  document.getElementById('customerHistory')?.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-visit-id]');
+    if (!row) return;
+    const found = allAppointments.find((item) => item.id === row.getAttribute('data-visit-id'));
+    if (found) openAppointmentDetails(found);
+  });
   document.getElementById('rescheduleDate')?.addEventListener('change', () => {
     if (document.getElementById('rescheduleGroup')?.style.display !== 'none') renderRescheduleTimePicker();
   });
@@ -1908,6 +1919,7 @@ document.addEventListener('click', (event) => {
 }, true);
 
 let shopCustomers = [];
+let openContactKey = '';
 
 function hideContactSuggest() {
   const box = document.getElementById('contactSuggest');
@@ -1949,13 +1961,81 @@ function contactMeta(contact) {
   return [contact.email, contact.phone].filter(Boolean).join(' · ');
 }
 
+function visitAgo(dateStr) {
+  const parts = String(dateStr || '').split('-').map(Number);
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return '';
+  const then = Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+  const now = new Date();
+  const today = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  const days = today - then;
+  if (days === 0) return 'σήμερα';
+  if (days === 1) return 'χθες';
+  if (days === -1) return 'αύριο';
+  const ahead = days < 0;
+  const span = Math.abs(days);
+  const prefix = ahead ? 'σε' : 'πριν';
+  if (span < 30) return `${prefix} ${span} ${span === 1 ? 'μέρα' : 'μέρες'}`;
+  const months = Math.max(1, Math.round(span / 30.44));
+  if (months < 12) return `${prefix} ${months} ${months === 1 ? 'μήνα' : 'μήνες'}`;
+  const years = Math.max(1, Math.round(span / 365.25));
+  return `${prefix} ${years} ${years === 1 ? 'χρόνο' : 'χρόνια'}`;
+}
+
+function contactAppointments(contact) {
+  const email = String(contact && contact.email || '').trim().toLowerCase();
+  const digits = String(contact && contact.phone || '').replace(/\D/g, '');
+  return allAppointments.filter((item) => {
+    if (!item || item.status === 'BLOCKED' || item.status === 'REMINDER') return false;
+    const mail = String(item.customer_email || '').trim().toLowerCase();
+    const phone = String(item.customer_phone || '').replace(/\D/g, '');
+    if (email) {
+      if (mail === email) return true;
+      return !mail && digits.length >= 8 && phone === digits;
+    }
+    return digits.length >= 8 && phone === digits && !mail;
+  }).sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
+}
+
+function cameVisit(item) {
+  if (!item || isUnscheduled(item)) return false;
+  if (item.status !== 'BOOKED' && item.status !== 'CONFIRMED') return false;
+  return isPastAppointment(item);
+}
+
+function visitWhen(item) {
+  if (!item || isUnscheduled(item) || !item.date) return 'Χωρίς μέρα';
+  const time = String(item.start_time || '').slice(0, 5);
+  return `${formatGreekDate(item.date)}${time ? ' · ' + time : ''}`;
+}
+
+function visitRowsHtml(items) {
+  if (!items.length) return '<p class="today-empty">Δεν έχει προηγούμενο ραντεβού.</p>';
+  return items.map((item) => {
+    const ago = !isUnscheduled(item) && item.date ? visitAgo(item.date) : '';
+    return `<button type="button" class="apt-row" data-visit-id="${escapeHtml(item.id)}">
+      <div>
+        <div style="font-weight:650;">${escapeHtml(visitWhen(item))}${ago ? ' · ' + escapeHtml(ago) : ''}</div>
+        <div class="apt-row-meta">${escapeHtml(item.service_name || 'Ραντεβού')} · ${escapeHtml(statusLabel(item.status))}</div>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+function contactVisitSummary(items) {
+  const came = items.filter(cameVisit);
+  if (!came.length) return 'Δεν έχει προηγούμενη επίσκεψη.';
+  const last = came[0];
+  const times = came.length === 1 ? '1 φορά' : `${came.length} φορές`;
+  return `Έχει έρθει ${times}. Τελευταία ${visitAgo(last.date)}, στις ${formatGreekDate(last.date)}.`;
+}
+
 function fillBookingContact(contact) {
   const name = document.getElementById('custName');
   const phone = document.getElementById('custPhone');
   const email = document.getElementById('custEmail');
   if (name) name.value = contact.name || '';
-  if (phone && contact.phone) phone.value = contact.phone;
-  if (email && contact.email) email.value = contact.email;
+  if (phone) phone.value = contact.phone || '';
+  if (email) email.value = contact.email || '';
   hideContactSuggest();
   syncBookSaveState();
 }
@@ -2021,17 +2101,64 @@ async function loadCustomers() {
     shopCustomers = Array.isArray(data.customers) ? data.customers : [];
     const count = document.getElementById('statCustomers');
     if (count) count.textContent = String(shopCustomers.length);
-    if (document.getElementById('customersModal')?.style.display === 'flex') renderCustomerList();
+    if (document.getElementById('customersModal')?.style.display === 'flex') {
+      renderCustomerList();
+      if (openContactKey) refreshOpenCustomer();
+    }
   } catch (err) {}
 }
 
 function openCustomers() {
   const search = document.getElementById('customerSearch');
   if (search) search.value = '';
+  showCustomerBrowse();
   renderCustomerList();
   openModal('customersModal');
   loadCustomers();
   setTimeout(() => search?.focus({ preventScroll: true }), 40);
+}
+
+function showCustomerBrowse() {
+  openContactKey = '';
+  const browse = document.getElementById('customerBrowse');
+  const detail = document.getElementById('customerDetail');
+  const lead = document.getElementById('customersLead');
+  if (browse) browse.hidden = false;
+  if (detail) detail.hidden = true;
+  if (lead) lead.hidden = false;
+}
+
+function refreshOpenCustomer() {
+  const contact = shopCustomers.find((row) => row.contact_key === openContactKey);
+  if (!contact) {
+    showCustomerBrowse();
+    return;
+  }
+  renderCustomerDetail(contact);
+}
+
+function renderCustomerDetail(contact) {
+  const visits = contactAppointments(contact);
+  const name = document.getElementById('customerDetailName');
+  const meta = document.getElementById('customerDetailMeta');
+  const last = document.getElementById('customerDetailLast');
+  const history = document.getElementById('customerHistory');
+  if (name) name.textContent = contact.name || 'Χωρίς όνομα';
+  if (meta) meta.textContent = contactMeta(contact) || '';
+  if (last) last.textContent = contactVisitSummary(visits);
+  if (history) history.innerHTML = visitRowsHtml(visits);
+}
+
+function openCustomerDetail(contact) {
+  if (!contact) return;
+  openContactKey = contact.contact_key || '';
+  const browse = document.getElementById('customerBrowse');
+  const detail = document.getElementById('customerDetail');
+  const lead = document.getElementById('customersLead');
+  if (browse) browse.hidden = true;
+  if (detail) detail.hidden = false;
+  if (lead) lead.hidden = true;
+  renderCustomerDetail(contact);
 }
 
 function renderCustomerList() {
@@ -2045,18 +2172,29 @@ function renderCustomerList() {
     list.innerHTML = `<p class="today-empty">${query ? 'Δεν βρέθηκε πελάτης.' : 'Οι πελάτες εμφανίζονται εδώ μόλις κλείσουν από τη φόρμα ή τους προσθέσεις εσύ, με email ή τηλέφωνο.'}</p>`;
     return;
   }
-  list.innerHTML = rows.map((contact, index) => `
+  list.innerHTML = rows.map((contact, index) => {
+    const visits = contactAppointments(contact);
+    const last = visits.find(cameVisit);
+    const upcoming = visits.filter((item) => item.date && !isUnscheduled(item) && !isPastAppointment(item) && item.status !== 'CANCELLED' && item.status !== 'REJECTED' && item.status !== 'NO_SHOW');
+    const next = upcoming[upcoming.length - 1];
+    const when = last
+      ? `Τελευταία επίσκεψη ${visitAgo(last.date)}`
+      : next
+        ? `Επόμενο ραντεβού ${visitAgo(next.date)}`
+        : 'Δεν έχει έρθει ακόμα';
+    return `
     <button type="button" class="apt-row" data-index="${index}">
       <div>
         <div style="font-weight:650;">${escapeHtml(contact.name || 'Χωρίς όνομα')}</div>
         <div class="apt-row-meta">${escapeHtml(contactMeta(contact) || '—')}</div>
+        <div class="apt-row-meta">${escapeHtml(when)}</div>
       </div>
-    </button>
-  `).join('');
+    </button>`;
+  }).join('');
   list.querySelectorAll('.apt-row').forEach((button) => {
     button.addEventListener('click', () => {
       const contact = rows[Number(button.getAttribute('data-index'))];
-      if (contact) openBookingFromCustomer(contact);
+      if (contact) openCustomerDetail(contact);
     });
   });
 }
@@ -2629,7 +2767,8 @@ function syncPhoneWeekBoard() {
       ? apts.map((item) => {
         const time = String(item.start_time || '').slice(0, 5);
         const name = item.status === 'BLOCKED' ? 'Κλειστό' : (item.status === 'REMINDER' ? reminderTitle(item) : customerFirstName(item.customer_name));
-        return `<button type="button" class="week-chip" data-id="${escapeHtml(item.id)}" data-date="${escapeHtml(dateStr)}" style="background-color:${monthDotColor(item.status)}">${escapeHtml(name)} ${escapeHtml(time)}</button>`;
+        const ink = item.status === 'REMINDER' ? '#334155' : '#fff';
+        return `<button type="button" class="week-chip" data-id="${escapeHtml(item.id)}" data-date="${escapeHtml(dateStr)}" style="background-color:${monthDotColor(item.status)};color:${ink}">${escapeHtml(name)} ${escapeHtml(time)}</button>`;
       }).join('')
       : '<span class="week-empty">—</span>';
     rows.push(`
@@ -3138,7 +3277,7 @@ async function fetchAppointments() {
       if (item.status === 'PENDING') color = '#d97706';
       if (item.status === 'WAITLIST') color = '#7c3aed';
       if (item.status === 'BLOCKED') color = '#64748b';
-      if (item.status === 'REMINDER') color = '#0369a1';
+      if (item.status === 'REMINDER') color = '#94a3b8';
       if (item.status === 'REJECTED') color = '#ef4444';
       if (item.status === 'CANCELLED') color = '#facc15';
       if (item.status === 'NO_SHOW') color = '#ea580c';
@@ -3153,7 +3292,7 @@ async function fetchAppointments() {
             end: reminderDisplayEnd(Object.assign({}, item, { date: dateStr })),
             backgroundColor: color,
             borderColor: color,
-            textColor: '#ffffff',
+            textColor: '#1e293b',
             extendedProps: shown
           });
         });
@@ -3292,7 +3431,7 @@ function monthDotColor(status) {
   if (status === 'PENDING') return '#d97706';
   if (status === 'WAITLIST') return '#7c3aed';
   if (status === 'BLOCKED') return '#64748b';
-  if (status === 'REMINDER') return '#0369a1';
+  if (status === 'REMINDER') return '#94a3b8';
   if (status === 'REJECTED') return '#ef4444';
   if (status === 'CANCELLED') return '#facc15';
   if (status === 'NO_SHOW') return '#ea580c';
@@ -3360,21 +3499,13 @@ function renderTodayList() {
     const service = item.status === 'REMINDER' ? '' : String(item.service_name || '').trim();
     const repeat = item.status === 'REMINDER' ? reminderRepeatLabel(item) : '';
     const line = `${name}${time ? ' ' + time : ''}${service ? ' (' + service + ')' : ''}${repeat ? ' · ' + repeat : ''}`;
-    const open = `<button type="button" class="today-line" data-id="${escapeHtml(item.id)}"><i style="background:${monthDotColor(item.status)}"></i><span>${escapeHtml(line)}</span></button>`;
-    if (item.status !== 'REMINDER') return open;
-    return `<div class="today-line-row">${open}<button type="button" class="today-done paused-lock" data-done="${escapeHtml(item.id)}">Ολοκληρώθηκε</button></div>`;
+    return `<button type="button" class="today-line" data-id="${escapeHtml(item.id)}"><i style="background:${monthDotColor(item.status)}"></i><span>${escapeHtml(line)}</span></button>`;
   }).join('');
 
   list.querySelectorAll('.today-line').forEach(btn => {
     btn.addEventListener('click', () => {
       const found = allAppointments.find(a => a.id === btn.getAttribute('data-id'));
       if (found) openAppointmentDetails(Object.assign({}, found, { occurrence_date: today }));
-    });
-  });
-  list.querySelectorAll('[data-done]').forEach((btn) => {
-    btn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      completeReminder(btn.getAttribute('data-done'), today);
     });
   });
 }
@@ -3403,8 +3534,7 @@ function dayBriefLine(item) {
   const time = bucket ? appointmentTimeLabel(item) : String(item.start_time || '').slice(0, 5);
   const title = reminder ? reminderTitle(item) : (item.customer_name || 'Χωρίς όνομα');
   const meta = reminder ? (reminderRepeatLabel(item) || 'Υπενθύμιση') : (item.service_name || '—');
-  if (!reminder) {
-    return `
+  return `
     <button type="button" class="apt-row" data-id="${escapeHtml(item.id)}">
       <div class="apt-time${bucket ? ' is-bucket' : ''}">${escapeHtml(time)}</div>
       <div>
@@ -3412,16 +3542,6 @@ function dayBriefLine(item) {
         <div class="apt-row-meta">${escapeHtml(meta)}</div>
       </div>
     </button>`;
-  }
-  return `
-    <div class="apt-row">
-      <div class="apt-time">${escapeHtml(time)}</div>
-      <button type="button" class="apt-row-main" data-id="${escapeHtml(item.id)}">
-        <div style="font-weight:650;">${escapeHtml(title)}</div>
-        <div class="apt-row-meta">${escapeHtml(meta)}</div>
-      </button>
-      <button type="button" class="today-done paused-lock" data-done="${escapeHtml(item.id)}">Ολοκληρώθηκε</button>
-    </div>`;
 }
 
 function renderDayBrief() {
@@ -3448,16 +3568,10 @@ function renderDayBrief() {
     ? `<h3 class="apt-day">Bucket List · ${bucket.length}</h3>${bucket.map(dayBriefLine).join('')}`
     : '';
   list.innerHTML = program + reminderHtml + bucketHtml;
-  list.querySelectorAll('.apt-row[data-id], .apt-row-main[data-id]').forEach((btn) => {
+  list.querySelectorAll('.apt-row[data-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const found = allAppointments.find((row) => row.id === btn.getAttribute('data-id'));
       if (found) openAppointmentDetails(Object.assign({}, found, { occurrence_date: todayISO() }));
-    });
-  });
-  list.querySelectorAll('[data-done]').forEach((btn) => {
-    btn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      completeReminder(btn.getAttribute('data-done'), todayISO());
     });
   });
 }
@@ -3489,6 +3603,7 @@ function statusBadge(item) {
   if (item.status === 'PENDING') cls = 'badge-pending';
   if (item.status === 'WAITLIST') cls = 'badge-waitlist';
   if (item.status === 'BLOCKED') cls = 'badge-blocked';
+  if (item.status === 'REMINDER') cls = 'badge-reminder';
   if (item.status === 'REJECTED') cls = 'badge-rejected';
   if (item.status === 'CANCELLED') cls = 'badge-cancelled';
   if (item.status === 'NO_SHOW') cls = 'badge-rejected';
@@ -3575,7 +3690,7 @@ function paintFilterMenu(menuId, selectId, btnId) {
   const select = document.getElementById(selectId);
   const btn = document.getElementById(btnId);
   if (!menu || !select) return;
-  menu.innerHTML = [...select.options].map((opt) =>
+  menu.innerHTML = [...select.options].filter((opt) => !opt.hidden).map((opt) =>
     `<button type="button" class="${opt.selected ? 'is-on' : ''}" data-value="${escapeHtml(opt.value)}">${escapeHtml(opt.textContent)}</button>`
   ).join('');
   menu.querySelectorAll('button').forEach((button) => {
@@ -3652,7 +3767,10 @@ function openAppointmentList(kind) {
   document.getElementById('listSubtitle').textContent = subtitles[kind] || '';
   document.getElementById('listSearch').value = '';
   syncSearchModeBtn();
-  document.getElementById('listStatusFilter').value = '';
+  const statusFilter = document.getElementById('listStatusFilter');
+  const reminderOption = statusFilter && statusFilter.querySelector('option[value="REMINDER"]');
+  if (reminderOption) reminderOption.hidden = kind !== 'history';
+  if (statusFilter) statusFilter.value = '';
   const filterPop = document.getElementById('listFilterPop');
   if (filterPop) filterPop.hidden = kind === 'pending' || kind === 'booked' || kind === 'unscheduled';
   closeListFilter();
@@ -3700,7 +3818,7 @@ function renderAppointmentList() {
   const list = document.getElementById('aptList');
   list.classList.toggle('is-history', currentListKind === 'history');
   if (!rows.length) {
-    list.innerHTML = '<div class="list-empty">Δεν βρέθηκαν ραντεβού.</div>';
+    list.innerHTML = `<div class="list-empty">${status === 'REMINDER' ? 'Δεν βρέθηκαν υπενθυμίσεις.' : 'Δεν βρέθηκαν ραντεβού.'}</div>`;
     syncBulkBar();
     return;
   }
@@ -3725,6 +3843,7 @@ function renderAppointmentList() {
           ? appointmentTimeLabel(item)
           : (blocked ? [start, end].filter(Boolean).join('–') : start);
         const historyTone = currentListKind !== 'history' ? ''
+          : item.status === 'REMINDER' ? ' is-reminder'
           : blocked ? ' is-blocked'
           : item.status === 'CANCELLED' ? ' is-cancelled'
           : (item.status === 'REJECTED' || item.status === 'NO_SHOW') ? ' is-rejected'
@@ -3945,8 +4064,31 @@ function openReminderFromDetails() {
   if (item) openReminderModal(null, item);
 }
 
+function hideReminderActions() {
+  ['btnReminderDone', 'btnReminderEdit'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = true;
+    el.style.display = 'none';
+  });
+}
+
+function showReminderActions(occurrence) {
+  const done = document.getElementById('btnReminderDone');
+  const edit = document.getElementById('btnReminderEdit');
+  if (done) {
+    done.hidden = false;
+    done.style.display = 'inline-flex';
+    done.setAttribute('data-occurrence', occurrence || todayISO());
+  }
+  if (edit) {
+    edit.hidden = false;
+    edit.style.display = 'inline-flex';
+  }
+}
+
 function completeReminderFromDetails() {
-  const button = document.querySelector('#actDetails [data-occurrence]');
+  const button = document.getElementById('btnReminderDone');
   completeReminder(selectedEventId, button ? button.getAttribute('data-occurrence') : todayISO());
 }
 
@@ -4015,10 +4157,6 @@ function openReminderDetails(item) {
     <div>
       <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(reminderWhenLabel(item))}</strong></div>
       <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
-      <div class="reminder-actions">
-        <button type="button" class="today-done paused-lock" data-occurrence="${escapeHtml(occurrence)}" onclick="completeReminderFromDetails()">Ολοκληρώθηκε</button>
-        <button type="button" class="btn btn-outline paused-lock" onclick="openReminderFromDetails()">Αλλαγή</button>
-      </div>
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');
@@ -4032,6 +4170,7 @@ function openReminderDetails(item) {
   const deleteBtn = document.getElementById('btnDeleteAppt');
   deleteBtn.style.display = 'inline-flex';
   deleteBtn.innerHTML = '<i data-lucide="trash-2" size="16"></i> Διαγραφή';
+  showReminderActions(occurrence);
   openModal('actionModal');
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
@@ -4044,6 +4183,7 @@ function openAppointmentDetails(item, opts) {
   const detailsBox = document.getElementById('actDetails');
   if (detailsBox) detailsBox.style.display = '';
 
+  hideReminderActions();
   if (isReminder(item)) {
     openReminderDetails(item);
     return;
@@ -7272,19 +7412,23 @@ function clientMatches(item, phone, name) {
 }
 
 function openClientDrawer(phone, name) {
-  const visits = allAppointments.filter((item) => item.status !== 'BLOCKED' && clientMatches(item, phone, name) && isPastAppointment(item))
-    .sort((a, b) => `${b.date}T${b.start_time || ''}`.localeCompare(`${a.date}T${a.start_time || ''}`));
-  const done = visits.filter((item) => item.status === 'BOOKED' || item.status === 'CONFIRMED' || item.status === 'CANCELLED');
-  const last = done[0] || visits[0];
-  const notes = visits.map((item) => item.notes).filter(Boolean);
+  const visits = allAppointments.filter((item) => item.status !== 'BLOCKED' && item.status !== 'REMINDER' && clientMatches(item, phone, name))
+    .sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
+  const notes = visits.map((item) => appointmentOwnNotes(item)).filter(Boolean);
   document.getElementById('clientDrawerTitle').textContent = name || 'Πελάτης';
   document.getElementById('clientDrawerBody').innerHTML = `
-    <p><strong>Επισκέψεις:</strong> ${done.length}</p>
-    <p><strong>Τελευταία:</strong> ${last ? `${escapeHtml(formatGreekDate(last.date))} · ${escapeHtml(last.service_name || '')}` : '—'}</p>
+    <p>${escapeHtml(contactVisitSummary(visits))}</p>
     <p><strong>Τηλέφωνο:</strong> ${escapeHtml(phone || '—')}</p>
+    <div class="customer-list" style="margin-top:0.85rem;">${visitRowsHtml(visits)}</div>
     <h4 style="margin:1rem 0 0.4rem;">Σημειώσεις</h4>
     ${notes.length ? notes.slice(0, 8).map((n) => `<p style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(n)}</p>`).join('') : '<p style="color:var(--text-muted);">Δεν υπάρχουν σημειώσεις.</p>'}
   `;
+  document.getElementById('clientDrawerBody').querySelectorAll('[data-visit-id]').forEach((row) => {
+    row.addEventListener('click', () => {
+      const found = allAppointments.find((item) => item.id === row.getAttribute('data-visit-id'));
+      if (found) openAppointmentDetails(found);
+    });
+  });
   document.getElementById('clientDrawer').classList.add('open');
   pushOverlay('drawer', 'clientDrawer');
 }

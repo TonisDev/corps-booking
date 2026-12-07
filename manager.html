@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207s">
+    <link rel="stylesheet" href="manager_style.css?v=20261208b">
 </head>
 <body data-theme="light">
 
@@ -830,11 +830,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="guide-note" style="margin-top:0;">Πάτα έναν πελάτη για να του κλείσεις ραντεβού. Στο όνομα του νέου ραντεβού εμφανίζεται και πρόταση καθώς γράφεις.</p>
-      <div class="form-group">
-        <input class="field" type="search" id="customerSearch" placeholder="Όνομα, email ή τηλέφωνο" autocomplete="off">
+      <p class="guide-note" id="customersLead" style="margin-top:0;">Πάτα έναν πελάτη για να δεις πότε έχει έρθει. Από εκεί του κλείνεις και νέο ραντεβού.</p>
+      <div id="customerBrowse">
+        <div class="form-group">
+          <input class="field" type="search" id="customerSearch" placeholder="Όνομα, email ή τηλέφωνο" autocomplete="off">
+        </div>
+        <div id="customerList" class="customer-list"></div>
       </div>
-      <div id="customerList" class="customer-list"></div>
+      <div id="customerDetail" hidden>
+        <button type="button" class="btn btn-outline customer-back" id="customerBack">Πίσω</button>
+        <h3 id="customerDetailName" style="margin:0.85rem 0 0.2rem;"></h3>
+        <p id="customerDetailMeta" class="apt-row-meta" style="margin:0;"></p>
+        <p id="customerDetailLast" style="margin:0.65rem 0 0.85rem;"></p>
+        <button type="button" class="btn paused-lock" id="customerBook">Νέο ραντεβού</button>
+        <div id="customerHistory" class="customer-list" style="margin-top:0.85rem;"></div>
+      </div>
     </div>
   </div>
 
@@ -1039,6 +1049,7 @@
             <option value="PENDING">Εκκρεμή</option>
             <option value="WAITLIST">Ουρά</option>
             <option value="BOOKED">Εγκεκριμένα</option>
+            <option value="REMINDER">Υπενθυμίσεις</option>
             <option value="REJECTED">Απορριφθέντα</option>
             <option value="CANCELLED">Ακυρωμένα</option>
             <option value="BLOCKED">Κλειστά slots</option>
@@ -1184,6 +1195,8 @@
           <button type="button" class="btn btn-danger paused-lock" id="btnReject" onclick="updateStatus('REJECTED')" style="display:none;"><i data-lucide="x" size="16"></i> Απόρριψη</button>
           <button type="button" class="btn btn-outline paused-lock" id="btnEditAppt" onclick="toggleEditAppointment()" style="display:none;"><i data-lucide="pencil" size="16"></i> Επεξεργασία</button>
           <button type="button" class="btn btn-outline paused-lock" id="btnReschedule" onclick="toggleRescheduleEditor()" style="display:none;"><i data-lucide="clock" size="16"></i> Αλλαγή ώρας</button>
+          <button type="button" class="btn btn-outline paused-lock" id="btnReminderEdit" onclick="openReminderFromDetails()" hidden><i data-lucide="pencil" size="16"></i> Αλλαγή</button>
+          <button type="button" class="btn btn-done paused-lock" id="btnReminderDone" onclick="completeReminderFromDetails()" hidden><i data-lucide="check" size="16"></i> Ολοκληρώθηκε</button>
           <button type="button" class="btn paused-lock" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
           <button type="button" class="btn btn-warning paused-lock" id="btnCancelAppt" onclick="updateStatus('CANCELLED')" style="display:none;">Ακύρωση ραντεβού</button>
           <button type="button" class="btn btn-warning paused-lock" id="btnNoShow" onclick="markNoShow(true)" style="display:none;">Δεν προσήλθε</button>
@@ -1355,7 +1368,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261207w"></script>
+<script src="manager.js?v=20261208c"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
