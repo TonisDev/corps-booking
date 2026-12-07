@@ -218,11 +218,14 @@ async function adminFetch(pathAndQuery, options = {}) {
     throw new Error('Unauthorized');
   }
   if (res.status === 403) {
+    let data = {};
+    try { data = await res.clone().json(); } catch (err) {}
+    if (data && data.code === 'account_paused') {
+      showToast(data.error || PAUSED_VIEW_MSG, true);
+      throw new Error('Unauthorized');
+    }
     let message = 'Ο λογαριασμός είναι σε παύση. Ο πίνακας είναι κλειστός.';
-    try {
-      const data = await res.clone().json();
-      if (data && data.error) message = data.error;
-    } catch (err) {}
+    if (data && data.error) message = data.error;
     handleLogout(message);
     throw new Error(message);
   }
@@ -376,6 +379,7 @@ async function shareManagerLink() {
 }
 
 async function changeOwnPassword() {
+  if (denyIfPaused()) return;
   const current_password = document.getElementById('currentPassword').value;
   const new_password = document.getElementById('newPassword').value;
   const confirm = document.getElementById('newPassword2').value;
@@ -409,6 +413,7 @@ async function changeOwnPassword() {
 }
 
 async function deleteOwnAccount() {
+  if (denyIfPaused()) return;
   const password = document.getElementById('deleteAccountPass').value;
   if (!password) {
     showToast('Βάλε τον κωδικό σου για επιβεβαίωση.', true);
@@ -773,6 +778,8 @@ function toggleSupportForm() {
 let supportSendBusy = false;
 
 async function sendSupportMessage(event) {
+  if (event) event.preventDefault();
+  if (denyIfPaused()) return;
   if (event && typeof event.preventDefault === 'function') event.preventDefault();
   if (supportSendBusy) return;
   const note = document.getElementById('supportNote');
@@ -1359,6 +1366,7 @@ function formatSlotHint(slot) {
 }
 
 function openSlotChoice(info) {
+  if (denyIfPaused()) return;
   const isTimeView = info.view.type.indexOf('timeGrid') === 0;
   const isDayGrid = info.view.type.indexOf('dayGrid') === 0;
   pendingSlot = slotFromDate(info.date, isTimeView);
@@ -1436,6 +1444,7 @@ function featureOn(key) {
 }
 
 function applyFeatureUi() {
+  applyPausedUi();
   const bucketOn = featureOn('bucket');
   const igOn = featureOn('instagram');
   ['bookBucketBtn', 'listAddBucketBtn'].forEach((id) => {
@@ -1486,7 +1495,29 @@ function chooseSlotBlock() {
   openBlockModal(pendingSlot);
 }
 
+const PAUSED_VIEW_MSG = 'Ο λογαριασμός είναι σε παύση. Βλέπεις τα υπάρχοντα. Νέες ενέργειες είναι κλειστές.';
+
+function accountPaused() {
+  return !!(currentTenantData && currentTenantData.is_active === false);
+}
+
+function denyIfPaused() {
+  if (!accountPaused()) return false;
+  showToast(PAUSED_VIEW_MSG, true);
+  return true;
+}
+
+function applyPausedUi() {
+  const paused = accountPaused();
+  document.body.classList.toggle('is-paused', paused);
+  const banner = document.getElementById('pausedBanner');
+  if (banner) banner.hidden = !paused;
+  const saveBtn = document.getElementById('saveSettingsBtn');
+  if (saveBtn && paused) saveBtn.disabled = true;
+}
+
 function openBookingModal(slot) {
+  if (denyIfPaused()) return;
   const form = document.querySelector('#bookingModal form');
   if (form) form.reset();
   populateServicesDropdown();
@@ -1505,6 +1536,7 @@ function openBookingModal(slot) {
 }
 
 function openBlockModal(slot) {
+  if (denyIfPaused()) return;
   const form = document.querySelector('#blockModal form');
   if (form) form.reset();
   const fromSlot = !!(slot && slot.hasTime);
@@ -2418,6 +2450,7 @@ function initCalendar() {
     eventStartEditable: true,
     eventDurationEditable: false,
     eventAllow: (dropInfo, dragged) => {
+      if (accountPaused()) return false;
       const s = dragged && dragged.extendedProps && dragged.extendedProps.status;
       return s === 'PENDING' || s === 'WAITLIST';
     },
@@ -3198,6 +3231,7 @@ function reminderDisplayEnd(item) {
 }
 
 function openReminderModal(slot, item) {
+  if (denyIfPaused()) return;
   const idEl = document.getElementById('reminderId');
   const bodyEl = document.getElementById('reminderBody');
   const dateEl = document.getElementById('reminderDate');
@@ -3258,7 +3292,7 @@ function openReminderDetails(item) {
     <div>
       <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))} · ${escapeHtml(String(item.start_time || '').slice(0, 5))}</strong></div>
       <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
-      <button type="button" class="btn" style="margin-top:1rem;" onclick="openReminderFromDetails()">Αλλαγή</button>
+      ${accountPaused() ? '' : '<button type="button" class="btn" style="margin-top:1rem;" onclick="openReminderFromDetails()">Αλλαγή</button>'}
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');
@@ -3270,7 +3304,7 @@ function openReminderDetails(item) {
   });
   document.getElementById('reasonGroup').style.display = 'none';
   const deleteBtn = document.getElementById('btnDeleteAppt');
-  deleteBtn.style.display = 'inline-flex';
+  deleteBtn.style.display = accountPaused() ? 'none' : 'inline-flex';
   deleteBtn.innerHTML = '<i data-lucide="trash-2" size="16"></i> Διαγραφή';
   openModal('actionModal');
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -3473,8 +3507,18 @@ function openAppointmentDetails(item, opts) {
       : '<i data-lucide="clock" size="16"></i> Αλλαγή ώρας');
   document.getElementById('reasonGroup').style.display = (actionable || approved) ? 'block' : 'none';
   document.getElementById('actReason').value = item.status_reason || '';
+  if (accountPaused()) {
+    ['btnApprove', 'btnReject', 'btnCancelAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnReschedule', 'btnEditAppt', 'btnDeleteAppt'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    });
+    const reason = document.getElementById('reasonGroup');
+    if (reason) reason.style.display = 'none';
+    const rescheduleGroup = document.getElementById('rescheduleGroup');
+    if (rescheduleGroup) rescheduleGroup.style.display = 'none';
+  }
   openModal('actionModal');
-  if (missingSlot && canReschedule && !(opts && opts.parent)) setRescheduleEditorUi(true);
+  if (!accountPaused() && missingSlot && canReschedule && !(opts && opts.parent)) setRescheduleEditorUi(true);
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -3731,6 +3775,7 @@ function renderQuestions() {
 }
 
 async function sendCustomerMail(id, btn) {
+  if (denyIfPaused()) return;
   const box = document.querySelector(`[data-mail-for="${id}"]`);
   const body = (box && box.value || '').trim();
   if (!body) {
@@ -3755,6 +3800,7 @@ async function sendCustomerMail(id, btn) {
 }
 
 async function sendQuestionReply(id, btn) {
+  if (denyIfPaused()) return;
   const box = document.querySelector(`[data-reply-for="${id}"]`);
   const body = (box && box.value || '').trim();
   if (!body) {
@@ -6141,6 +6187,7 @@ function addModalService() {
 
 async function saveSettings(e) {
   e.preventDefault();
+  if (denyIfPaused()) return;
   if (settingsFormState() === settingsSnapshot) return;
   await withLock(async () => {
   const name = document.getElementById('setName').value.trim();

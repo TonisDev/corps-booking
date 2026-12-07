@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207e">
+    <link rel="stylesheet" href="manager_style.css?v=20261207f">
 </head>
 <body data-theme="light">
 
@@ -130,6 +130,10 @@
       <strong id="trialBannerTitle">Δοκιμαστική περίοδος</strong>
       <p id="trialBannerText"></p>
     </div>
+    <div id="pausedBanner" class="paused-banner" hidden>
+      <strong>Ο λογαριασμός είναι σε παύση</strong>
+      <p>Βλέπεις τα υπάρχοντα ραντεβού. Νέες ενέργειες είναι κλειστές. Τα email και οι υπενθυμίσεις συνεχίζουν.</p>
+    </div>
     <div id="holdRiskBanner" class="hold-risk-banner" hidden>
       <strong>Εγγύηση σε αναμονή χρέωσης</strong>
       <p id="holdRiskText"></p>
@@ -147,7 +151,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn header-desk-only" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
+        <button class="btn header-desk-only paused-hide" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
         <button class="btn header-desk-only" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
       </div>
@@ -157,7 +161,7 @@
     <div class="manager-body">
     <aside class="manager-side" aria-label="Μενού">
       <button type="button" class="manager-side-btn side-public-share" onclick="openPublicPage()" title="Άνοιγμα σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
-      <button type="button" class="manager-side-btn" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
+      <button type="button" class="manager-side-btn paused-hide" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
@@ -257,7 +261,7 @@
 
     <div class="mobile-dock" id="mobileDock">
       <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
-      <button type="button" class="mobile-fab" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
+      <button type="button" class="mobile-fab paused-hide" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
         <i data-lucide="plus" size="22"></i>
         <span>Νέο</span>
       </button>
@@ -290,7 +294,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
+        <button type="button" class="mobile-more-action paused-hide" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
@@ -790,9 +794,9 @@
       <p id="slotChoiceHint" style="margin: 0;"></p>
       <div id="dayAppointmentsList"></div>
       <div class="slot-choice-actions">
-        <button type="button" class="btn" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
+        <button type="button" class="btn paused-hide" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
         <button type="button" class="btn btn-outline" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Υπενθύμιση</button>
-        <button type="button" class="btn btn-outline" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
+        <button type="button" class="btn btn-outline paused-hide" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
       </div>
     </div>
   </div>
@@ -1272,7 +1276,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261207d"></script>
+<script src="manager.js?v=20261207f"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

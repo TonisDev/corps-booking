@@ -824,6 +824,18 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   color: #9a3412;
 }
 .hold-risk-banner[hidden] { display: none !important; }
+.paused-banner {
+  margin: 0 0 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #9a3412;
+}
+.paused-banner[hidden] { display: none !important; }
+.paused-banner strong { display: block; margin-bottom: 0.25rem; }
+.paused-banner p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
+body.is-paused .paused-hide { display: none !important; }
 .hold-risk-banner strong { display: block; margin-bottom: 0.25rem; }
 .hold-risk-banner p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 .settings-callout {
