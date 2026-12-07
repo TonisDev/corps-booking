@@ -6,23 +6,23 @@ const STEPS = [
   },
   {
     title: 'Πού σε βρίσκουμε;',
-    lead: 'Το email είναι υποχρεωτικό. Εκεί έρχεται ο σύνδεσμος που ανοίγει τον πίνακα, και αργότερα ο νέος κωδικός αν τον ξεχάσεις.'
+    lead: 'Το email είναι υποχρεωτικό για όλη την λειτουργικότητα της εφαρμογής.'
   },
   {
     title: 'Διάλεξε κωδικό',
-    lead: 'Με αυτόν μπαίνεις στον πίνακα. Τα κριτήρια φαίνονται κάτω από τα πεδία.'
+    lead: ''
   },
   {
     title: 'Δώσε του χρώμα',
-    lead: 'Το χρώμα βάφει το κουμπί στη φόρμα των πελατών. Το λογότυπο μπορείς να το προσθέσεις και αργότερα.'
+    lead: ''
   },
   {
     title: 'Πότε δουλεύεις;',
-    lead: 'Διάλεξε τις μέρες και τις ώρες. Το ωράριο ισχύει για όλες τις ανοιχτές μέρες.'
+    lead: 'Διάλεξε τις μέρες και το ωράριο που δουλεύεις.'
   },
   {
     title: 'Τι προσφέρεις;',
-    lead: 'Μία υπηρεσία φτάνει για αρχή. Άσε κενή την τιμή αν δεν θέλεις να φαίνεται στον πελάτη.'
+    lead: 'Μία υπηρεσία φτάνει για αρχή. Μπορείς να προσθέσεις υπηρεσίες στις ρυθμίσεις αργότερα. Άσε κενή την τιμή αν δεν θέλεις να αναγράφονται τιμές όταν επιλέγει υπηρεσία ο πελάτης.'
   },
   {
     title: 'Ρίξε μια ματιά',
@@ -318,7 +318,7 @@ function paintShiftNote() {
     note.className = 'wizard-rule is-warn';
   } else {
     note.className = 'wizard-rule';
-    note.textContent = 'Ισχύει για τις μέρες που είναι ανοιχτές από πάνω. Δεύτερη βάρδια είναι για διάλειμμα, π.χ. πρωί και απόγευμα.';
+    note.textContent = 'Ισχύει για τις μέρες που είναι επιλεγμένες. Δεύτερη βάρδια για περιπτώσεις όπως π.χ. δουλειά πρωί και απόγευμα με ενδιάμεσο διάλειμμα.';
   }
   if (extraNote && extraDaysOn()) {
     if (extraOverlap) {
@@ -328,7 +328,7 @@ function paintShiftNote() {
       extraNote.textContent = 'Όλες οι μέρες είναι στο κοινό ωράριο. Βγάλε από πάνω όποια θέλεις με άλλο πρόγραμμα.';
       extraNote.className = 'wizard-rule';
     } else {
-      extraNote.textContent = 'Φαίνονται μόνο οι μέρες που δεν είναι ανοιχτές από πάνω. Διάλεξέ τες και βάλε τις βάρδιες τους.';
+      extraNote.textContent = 'Προς επιλογή μόνο οι μέρες που δεν είναι επιλεγμένες από πάνω. Διάλεξέ όποιες θέλεις και ρύθμισε το ωράριο.';
       extraNote.className = 'wizard-rule';
     }
   }
@@ -382,7 +382,9 @@ function showStep(next) {
   setStatus('');
   document.getElementById('wizardKicker').textContent = `Βήμα ${step + 1} από ${STEPS.length}`;
   document.getElementById('wizardTitle').textContent = STEPS[step].title;
-  document.getElementById('wizardLead').textContent = STEPS[step].lead;
+  const leadEl = document.getElementById('wizardLead');
+  leadEl.textContent = STEPS[step].lead;
+  leadEl.hidden = !STEPS[step].lead;
   document.querySelectorAll('.wizard-step').forEach((section) => {
     section.hidden = Number(section.dataset.step) !== step;
   });

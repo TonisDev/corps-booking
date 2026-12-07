@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207f">
+    <link rel="stylesheet" href="manager_style.css?v=20261207i">
 </head>
 <body data-theme="light">
 
@@ -51,7 +51,10 @@
       <button type="button" class="login-quiet" id="resendVerify" hidden onclick="resendVerification()">Στείλε ξανά τον σύνδεσμο</button>
       <button class="btn" type="submit" style="width:100%; justify-content:center; margin-top: 1rem;">Σύνδεση</button>
     </form>
-    <button type="button" class="login-quiet" id="forgotOpen" onclick="showForgotForm()">Ξέχασα τον κωδικό</button>
+    <div class="login-links" id="loginLinks">
+      <button type="button" class="login-quiet" id="forgotOpen" onclick="showForgotForm()">Ξέχασα τον κωδικό</button>
+      <a class="login-quiet" href="signup.html">Δημιουργία λογαριασμού</a>
+    </div>
     <form id="forgotForm" onsubmit="handleForgotPassword(event)" style="display:none;">
       <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0 0.8rem;">Γράψε το business code. Αν ο λογαριασμός έχει email, θα έρθει σύνδεσμος για νέο κωδικό.</p>
       <div class="form-group">
@@ -103,7 +106,7 @@
         </div>
         <div class="platform-notice-actions">
           <p class="platform-notice-hint" id="platformNoticeHint">Πάτα ΟΚ δύο φορές για επιβεβαίωση.</p>
-          <button type="button" class="btn btn-outline" id="platformNoticeOk" onclick="confirmPlatformNotice()">ΟΚ</button>
+          <button type="button" class="btn btn-outline paused-lock" id="platformNoticeOk" onclick="confirmPlatformNotice()">ΟΚ</button>
         </div>
       </div>
     </div>
@@ -118,7 +121,7 @@
         <select class="field" id="waitlistOfferSelect" style="max-width:100%;"></select>
       </div>
       <div class="actions" style="margin:0;gap:0.4rem;align-items:flex-end;">
-        <button type="button" class="btn" id="waitlistOfferBtn" onclick="acceptWaitlistOffer()">Στείλε πρόταση (email)</button>
+        <button type="button" class="btn paused-lock" id="waitlistOfferBtn" onclick="acceptWaitlistOffer()">Στείλε πρόταση (email)</button>
         <button type="button" class="btn btn-outline" onclick="dismissWaitlistOffer()">Όχι τώρα</button>
       </div>
     </div>
@@ -151,7 +154,7 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="btn header-desk-only paused-hide" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
+        <button class="btn header-desk-only paused-lock" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
         <button class="btn header-desk-only" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
       </div>
@@ -161,10 +164,11 @@
     <div class="manager-body">
     <aside class="manager-side" aria-label="Μενού">
       <button type="button" class="manager-side-btn side-public-share" onclick="openPublicPage()" title="Άνοιγμα σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
-      <button type="button" class="manager-side-btn paused-hide" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
+      <button type="button" class="manager-side-btn paused-lock" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
+      <button type="button" class="manager-side-btn" id="analyticsSideBtn" hidden onclick="openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
       <button type="button" class="manager-side-btn" onclick="openMyQr()" title="QR της σελίδας πελάτη — λήψη ή κοινοποίηση"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
       <button type="button" class="manager-side-btn" onclick="openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
@@ -261,7 +265,7 @@
 
     <div class="mobile-dock" id="mobileDock">
       <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
-      <button type="button" class="mobile-fab paused-hide" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
+      <button type="button" class="mobile-fab paused-lock" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
         <i data-lucide="plus" size="22"></i>
         <span>Νέο</span>
       </button>
@@ -294,8 +298,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <button type="button" class="mobile-more-action paused-hide" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
+        <button type="button" class="mobile-more-action paused-lock" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
+        <button type="button" class="mobile-more-action" id="mobileAnalyticsBtn" hidden onclick="closeMobileMore(); openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
@@ -407,7 +412,7 @@
                 <span class="info-tip-pop" hidden>Μόνο για υπηρεσίες με τιμή. Τα χρήματα πηγαίνουν στον δικό σου λογαριασμό Stripe.</span>
               </label>
               <p id="connectStatus" class="settings-hint"></p>
-              <button type="button" class="btn btn-outline" id="connectStripeBtn" onclick="startStripeConnect()" style="margin-top:0.45rem;">Σύνδεση Stripe (Connect)</button>
+              <button type="button" class="btn btn-outline paused-lock" id="connectStripeBtn" onclick="startStripeConnect()" style="margin-top:0.45rem;">Σύνδεση Stripe (Connect)</button>
             </div>
             <div class="help-box">
               <h3>Επιλογές πελάτη</h3>
@@ -482,11 +487,11 @@
               <div class="form-group" id="sharedHoursEditor">
                 <label>Ωράριο</label>
                 <div id="setShiftsList"></div>
-                <button type="button" class="btn" onclick="addShiftRow('setShiftsList')" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Βάρδιας</button>
+                <button type="button" class="btn paused-lock" onclick="addShiftRow('setShiftsList')" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Βάρδιας</button>
               </div>
             </div>
             <div id="hoursExceptions"></div>
-            <button type="button" class="btn" id="addHoursExceptionBtn" onclick="addHoursException()" style="background:#059669; font-size: 0.8rem;">+ Εξαίρεση</button>
+            <button type="button" class="btn paused-lock" id="addHoursExceptionBtn" onclick="addHoursException()" style="background:#059669; font-size: 0.8rem;">+ Εξαίρεση</button>
             <p class="settings-hint">Η εξαίρεση παίρνει δικές της μέρες και άλλο ωράριο. Για διαφορετικό πρόγραμμα κάθε μέρα, πρόσθεσε μία εξαίρεση τη φορά.</p>
             <div class="form-group" style="max-width: 280px;">
               <label class="with-tip">Κενό ανάμεσα στα ραντεβού (λεπτά)
@@ -507,7 +512,7 @@
               <span></span>
             </div>
             <div id="setServicesList"></div>
-            <button type="button" class="btn" onclick="addModalService()" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Υπηρεσίας</button>
+            <button type="button" class="btn paused-lock" onclick="addModalService()" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Υπηρεσίας</button>
           </div>
 
           <div class="settings-panel" id="settingsPanel-form">
@@ -544,7 +549,7 @@
                 <div class="settings-two-columns" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                   <div class="form-group">
                     <label for="setLogoFile">Λογότυπο</label>
-                    <input class="field" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
+                    <input class="field paused-lock" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
                     <button type="button" class="logo-link-toggle" id="setLogoLinkToggle" onclick="toggleLogoLinkField()" aria-expanded="false">Πρόσθεσε σύνδεσμο</button>
                     <input class="field" type="url" id="setLogoLink" placeholder="https://…" hidden autocomplete="off">
                     <input type="hidden" id="setLogo">
@@ -679,7 +684,7 @@
             <p class="settings-hint">Στα νέα αιτήματα η ειδοποίηση έχει κουμπί Έγκριση και Απόρριψη.</p>
             <p id="pushStatus" class="settings-hint"></p>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.7rem;">
-              <button type="button" class="btn" id="pushToggleBtn" onclick="toggleAdminPush()" aria-pressed="false">Ενεργοποίηση</button>
+              <button type="button" class="btn paused-lock" id="pushToggleBtn" onclick="toggleAdminPush()" aria-pressed="false">Ενεργοποίηση</button>
             </div>
           </div>
 
@@ -703,10 +708,10 @@
             <p class="settings-hint" id="calendarOffHint" hidden>Ο συγχρονισμός είναι κλειστός. Με τη σύνδεση, τα εγκεκριμένα μπαίνουν σε ξεχωριστό ημερολόγιο στο Google.</p>
             <input class="field readonly-url" id="calendarUrl" readonly>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.7rem 0 0;">
-              <button type="button" class="btn" onclick="connectGoogleCalendar()">Σύνδεση με Google</button>
+              <button type="button" class="btn paused-lock" onclick="connectGoogleCalendar()">Σύνδεση με Google</button>
               <a class="btn btn-outline" id="calendarGoogleLink" href="#" target="_blank" rel="noopener" hidden>Άνοιγμα</a>
               <button type="button" class="btn btn-outline" id="calendarCopy" onclick="copyCalendarLink()">Αντιγραφή συνδέσμου</button>
-              <button type="button" class="btn btn-outline" id="calendarDisconnect" hidden onclick="disconnectGoogleCalendar()">Αποσύνδεση</button>
+              <button type="button" class="btn btn-outline paused-lock" id="calendarDisconnect" hidden onclick="disconnectGoogleCalendar()">Αποσύνδεση</button>
             </div>
           </div>
 
@@ -729,11 +734,11 @@
             <div class="help-box" id="billingBox" hidden style="margin-top:0;">
               <p id="billingText" style="margin:0 0 0.7rem; color:var(--text-muted); font-size:0.85rem;"></p>
               <div class="billing-actions" id="billingStart">
-                <button type="button" class="btn btn-outline" onclick="startBilling('month')">Μηνιαία · 22,50€</button>
-                <button type="button" class="btn" onclick="startBilling('year')">Ετήσια · 19,99€/μήνα (239,99€)</button>
-                <button type="button" class="btn btn-outline" onclick="startBilling('lifetime')">Μία φορά · 360€</button>
+                <button type="button" class="btn btn-outline paused-lock" onclick="startBilling('month')">Μηνιαία · 22,50€</button>
+                <button type="button" class="btn paused-lock" onclick="startBilling('year')">Ετήσια · 19,99€/μήνα (239,99€)</button>
+                <button type="button" class="btn btn-outline paused-lock" onclick="startBilling('lifetime')">Μία φορά · 360€</button>
               </div>
-              <button type="button" class="btn btn-outline" id="billingPortal" hidden onclick="openBillingPortal()">Διαχείριση συνδρομής</button>
+              <button type="button" class="btn btn-outline paused-lock" id="billingPortal" hidden onclick="openBillingPortal()">Διαχείριση συνδρομής</button>
             </div>
             <p id="billingOffNote" class="settings-hint">Οι συνδρομές πλατφόρμας δεν είναι ενεργές ακόμα (ελέγχεται από Super Admin).</p>
             <p class="settings-hint"><a href="oroi-epicheiriseis.html" target="_blank" rel="noopener">Όροι</a> · <a href="aporrito.html" target="_blank" rel="noopener">Απόρρητο</a></p>
@@ -760,7 +765,7 @@
                   <input class="field" type="password" id="newPassword2" autocomplete="new-password" minlength="8">
                 </div>
               </div>
-              <button type="button" class="btn" onclick="changeOwnPassword()">Αποθήκευση κωδικού</button>
+              <button type="button" class="btn paused-lock" onclick="changeOwnPassword()">Αποθήκευση κωδικού</button>
             </div>
             <div class="help-box">
               <h3>Διαγραφή λογαριασμού</h3>
@@ -769,12 +774,12 @@
                 <label for="deleteAccountPass">Κωδικός</label>
                 <input class="field" type="password" id="deleteAccountPass" autocomplete="current-password">
               </div>
-              <button type="button" class="btn btn-danger" onclick="deleteOwnAccount()">Διαγραφή λογαριασμού</button>
+              <button type="button" class="btn btn-danger paused-lock" onclick="deleteOwnAccount()">Διαγραφή λογαριασμού</button>
             </div>
           </div>
 
           <div class="settings-save-bar">
-            <button type="submit" class="btn" id="saveSettingsBtn" disabled>Αποθήκευση</button>
+            <button type="submit" class="btn paused-lock" id="saveSettingsBtn" disabled>Αποθήκευση</button>
           </div>
         </div>
       </form>
@@ -794,9 +799,9 @@
       <p id="slotChoiceHint" style="margin: 0;"></p>
       <div id="dayAppointmentsList"></div>
       <div class="slot-choice-actions">
-        <button type="button" class="btn paused-hide" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
-        <button type="button" class="btn btn-outline" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Υπενθύμιση</button>
-        <button type="button" class="btn btn-outline paused-hide" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
+        <button type="button" class="btn paused-lock" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
+        <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Υπενθύμιση</button>
+        <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
       </div>
     </div>
   </div>
@@ -861,8 +866,8 @@
         </div>
         </div>
         <div class="modal-form-actions book-save-actions">
-          <button type="button" class="book-bucket-btn" id="bookBucketBtn" onclick="saveBookingToBucket()" disabled>προσθήκη στο bucket</button>
-          <button type="submit" class="btn" id="bookSaveBtn" disabled>Αποθήκευση</button>
+          <button type="button" class="book-bucket-btn paused-lock" id="bookBucketBtn" onclick="saveBookingToBucket()" disabled>προσθήκη στο bucket</button>
+          <button type="submit" class="btn paused-lock" id="bookSaveBtn" disabled>Αποθήκευση</button>
         </div>
       </form>
     </div>
@@ -894,7 +899,7 @@
         </div>
         <p class="guide-note">Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.</p>
         <div class="modal-form-actions">
-          <button type="submit" class="btn">Αποθήκευση</button>
+          <button type="submit" class="btn paused-lock">Αποθήκευση</button>
         </div>
       </form>
     </div>
@@ -940,7 +945,7 @@
           <input class="field" type="text" id="blockReason" placeholder="π.χ. Διάλειμμα">
         </div>
         <div class="modal-form-actions">
-          <button type="submit" class="btn btn-danger">Κλείδωμα</button>
+          <button type="submit" class="btn btn-danger paused-lock">Κλείδωμα</button>
         </div>
       </form>
     </div>
@@ -970,7 +975,7 @@
           <p id="listSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
         </div>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="btn" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">προσθήκη</button>
+          <button type="button" class="btn paused-lock" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">προσθήκη</button>
           <button type="button" class="icon-close" onclick="closeModal('listModal')" aria-label="Κλείσιμο">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
@@ -1059,7 +1064,7 @@
       <div id="overlapBox" class="overlap-box" style="display:none;">
         <p id="overlapText" style="margin:0 0 0.6rem;"></p>
         <div id="overlapSuggestions" class="overlap-suggestions"></div>
-        <button type="button" class="btn btn-outline" onclick="forceApprove()">Έγκριση έτσι κι αλλιώς</button>
+        <button type="button" class="btn btn-outline paused-lock" onclick="forceApprove()">Έγκριση έτσι κι αλλιώς</button>
       </div>
       <div class="form-grid" id="rescheduleGroup" style="display:none;">
         <button type="button" class="btn btn-outline" id="btnRescheduleBack" onclick="backFromReschedule()">Πίσω</button>
@@ -1126,7 +1131,7 @@
         <p style="margin:0 0 0.6rem;">Θα καταχωρηθεί «δεν προσήλθε» <strong>χωρίς</strong> χρέωση εγγύησης. Σίγουρα;</p>
         <div class="overlap-suggestions">
           <button type="button" class="btn btn-outline" onclick="hideNoShowChoice()">Άκυρο</button>
-          <button type="button" class="btn btn-warning" onclick="markNoShow(false)">Ναι · χωρίς χρέωση</button>
+          <button type="button" class="btn btn-warning paused-lock" onclick="markNoShow(false)">Ναι · χωρίς χρέωση</button>
         </div>
       </div>
       <div class="form-group" id="reasonGroup">
@@ -1136,17 +1141,17 @@
       </div>
       <div class="sheet-actions">
         <div class="action-bar-main">
-          <button type="button" class="btn btn-danger" id="btnReject" onclick="updateStatus('REJECTED')" style="display:none;"><i data-lucide="x" size="16"></i> Απόρριψη</button>
-          <button type="button" class="btn btn-outline" id="btnEditAppt" onclick="toggleEditAppointment()" style="display:none;"><i data-lucide="pencil" size="16"></i> Επεξεργασία</button>
-          <button type="button" class="btn btn-outline" id="btnReschedule" onclick="toggleRescheduleEditor()" style="display:none;"><i data-lucide="clock" size="16"></i> Αλλαγή ώρας</button>
-          <button type="button" class="btn" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
-          <button type="button" class="btn btn-warning" id="btnCancelAppt" onclick="updateStatus('CANCELLED')" style="display:none;">Ακύρωση ραντεβού</button>
-          <button type="button" class="btn btn-warning" id="btnNoShow" onclick="markNoShow(true)" style="display:none;">Δεν προσήλθε</button>
-          <button type="button" class="btn btn-outline" id="btnNoShowWaive" onclick="showNoShowWaive()" style="display:none;">Δεν προσήλθε · χωρίς χρέωση</button>
-          <button type="button" class="btn btn-warning" id="btnHoldCapture" onclick="settleHold('capture')" style="display:none;">Χρέωση εγγύησης</button>
-          <button type="button" class="btn btn-outline" id="btnHoldRefund" onclick="settleHold('refund')" style="display:none;">Επιστροφή</button>
+          <button type="button" class="btn btn-danger paused-lock" id="btnReject" onclick="updateStatus('REJECTED')" style="display:none;"><i data-lucide="x" size="16"></i> Απόρριψη</button>
+          <button type="button" class="btn btn-outline paused-lock" id="btnEditAppt" onclick="toggleEditAppointment()" style="display:none;"><i data-lucide="pencil" size="16"></i> Επεξεργασία</button>
+          <button type="button" class="btn btn-outline paused-lock" id="btnReschedule" onclick="toggleRescheduleEditor()" style="display:none;"><i data-lucide="clock" size="16"></i> Αλλαγή ώρας</button>
+          <button type="button" class="btn paused-lock" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
+          <button type="button" class="btn btn-warning paused-lock" id="btnCancelAppt" onclick="updateStatus('CANCELLED')" style="display:none;">Ακύρωση ραντεβού</button>
+          <button type="button" class="btn btn-warning paused-lock" id="btnNoShow" onclick="markNoShow(true)" style="display:none;">Δεν προσήλθε</button>
+          <button type="button" class="btn btn-outline paused-lock" id="btnNoShowWaive" onclick="showNoShowWaive()" style="display:none;">Δεν προσήλθε · χωρίς χρέωση</button>
+          <button type="button" class="btn btn-warning paused-lock" id="btnHoldCapture" onclick="settleHold('capture')" style="display:none;">Χρέωση εγγύησης</button>
+          <button type="button" class="btn btn-outline paused-lock" id="btnHoldRefund" onclick="settleHold('refund')" style="display:none;">Επιστροφή</button>
         </div>
-        <button type="button" class="btn btn-quiet-danger" id="btnDeleteAppt" onclick="deleteAppointment()"><i data-lucide="trash-2" size="16"></i> Διαγραφή οριστικά</button>
+        <button type="button" class="btn btn-quiet-danger paused-lock" id="btnDeleteAppt" onclick="deleteAppointment()"><i data-lucide="trash-2" size="16"></i> Διαγραφή οριστικά</button>
       </div>
     </div>
   </div>
@@ -1257,7 +1262,7 @@
           Στείλε και με email
         </label>
         <div class="modal-form-actions" style="margin-top:0.65rem;">
-          <button class="btn" type="submit"><i data-lucide="send" size="16"></i> Αποστολή</button>
+          <button class="btn paused-lock" type="submit"><i data-lucide="send" size="16"></i> Αποστολή</button>
         </div>
         <p id="supportNote" hidden style="margin:0.65rem 0 0;"></p>
       </form>
@@ -1265,6 +1270,22 @@
   </div>
 
   <!-- [SECTION: HTML-CLIENT] πλευρικό ιστορικό πελάτη -->
+
+  <div class="modal" id="analyticsModal">
+    <div class="modal-content analytics-modal">
+      <div class="settings-head">
+        <h2 style="margin:0; display:flex; align-items:center; gap:0.45rem;"><i data-lucide="bar-chart-3" size="22"></i> Αναλυτικά</h2>
+        <button type="button" class="icon-close" onclick="closeModal('analyticsModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p id="analyticsMonth" class="settings-hint" style="margin-top:0.8rem;"></p>
+      <div id="analyticsNumbers" class="stats-grid"></div>
+      <h3 style="margin:0.2rem 0 0.45rem; font-size:0.95rem;">Κρατήσεις από τη φόρμα</h3>
+      <div id="analyticsChart"></div>
+      <p class="settings-hint">Ο μήνας είναι η μέρα του ραντεβού. Οι επισκέψεις μετριούνται μία φορά την ημέρα ανά browser, από τη στιγμή που τα αναλυτικά είναι ανοιχτά.</p>
+    </div>
+  </div>
 
   <aside id="clientDrawer" class="client-drawer">
     <div class="client-drawer-head">
@@ -1276,7 +1297,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261207f"></script>
+<script src="manager.js?v=20261207i"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

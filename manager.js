@@ -220,14 +220,13 @@ async function adminFetch(pathAndQuery, options = {}) {
   if (res.status === 403) {
     let data = {};
     try { data = await res.clone().json(); } catch (err) {}
-    if (data && data.code === 'account_paused') {
-      showToast(data.error || PAUSED_VIEW_MSG, true);
+    const text = String((data && data.error) || '');
+    if ((data && data.code === 'account_paused') || /παύση/.test(text) || accountPaused()) {
+      showToast(text || 'Ο λογαριασμός είναι σε παύση. Βλέπεις τα υπάρχοντα. Νέες ενέργειες είναι κλειστές.', true);
       throw new Error('Unauthorized');
     }
-    let message = 'Ο λογαριασμός είναι σε παύση. Ο πίνακας είναι κλειστός.';
-    if (data && data.error) message = data.error;
-    handleLogout(message);
-    throw new Error(message);
+    handleLogout(text || 'Δεν επιτρέπεται αυτή η ενέργεια.');
+    throw new Error(text || 'Forbidden');
   }
   return res;
 }
@@ -508,7 +507,7 @@ async function handleLogin(event) {
 
 function showLoginForm() {
   document.getElementById('loginForm').style.display = '';
-  document.getElementById('forgotOpen').style.display = '';
+  document.getElementById('loginLinks').style.display = '';
   document.getElementById('forgotForm').style.display = 'none';
   document.getElementById('resetForm').style.display = 'none';
 }
@@ -516,7 +515,7 @@ function showLoginForm() {
 function showForgotForm() {
   document.getElementById('forgotCode').value = document.getElementById('loginCode').value.trim();
   document.getElementById('loginForm').style.display = 'none';
-  document.getElementById('forgotOpen').style.display = 'none';
+  document.getElementById('loginLinks').style.display = 'none';
   document.getElementById('forgotForm').style.display = '';
   document.getElementById('resetForm').style.display = 'none';
   document.getElementById('forgotCode').focus();
@@ -524,7 +523,7 @@ function showForgotForm() {
 
 function showResetForm() {
   document.getElementById('loginForm').style.display = 'none';
-  document.getElementById('forgotOpen').style.display = 'none';
+  document.getElementById('loginLinks').style.display = 'none';
   document.getElementById('forgotForm').style.display = 'none';
   document.getElementById('resetForm').style.display = '';
   document.getElementById('resetPass').focus();
@@ -1457,6 +1456,65 @@ function applyFeatureUi() {
   document.querySelectorAll('[onclick="copyInstagramPack()"], [data-feature="instagram"]').forEach((el) => {
     el.style.display = igOn ? '' : 'none';
   });
+  const analyticsOn = !!(currentTenantData && currentTenantData.features && currentTenantData.features.analytics);
+  ['analyticsSideBtn', 'mobileAnalyticsBtn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !analyticsOn;
+  });
+}
+
+function analyticsBarsHtml(days) {
+  const list = Array.isArray(days) ? days : [];
+  const max = Math.max(1, ...list.map((item) => Number(item.bookings) || 0));
+  const bars = list.map((item) => {
+    const count = Number(item.bookings) || 0;
+    const height = count ? Math.max(8, Math.round((count / max) * 100)) : 0;
+    const dayNum = Number(String(item.day || '').slice(8)) || '';
+    const title = `${dayNum} · ${count}`;
+    return `<div class="analytics-bar-col" title="${title}"><div class="analytics-bar${count ? '' : ' is-empty'}" style="${count ? `height:${height}%` : ''}"></div></div>`;
+  }).join('');
+  const first = list.length ? Number(String(list[0].day || '').slice(8)) || 1 : 1;
+  const last = list.length ? Number(String(list[list.length - 1].day || '').slice(8)) || list.length : 1;
+  return `<div class="analytics-bars" role="img" aria-label="Κρατήσεις από τη φόρμα ανά ημέρα">${bars}</div><div class="analytics-axis"><span>${first}</span><span>${last}</span></div>`;
+}
+
+function analyticsNumbersHtml(data) {
+  const cards = [
+    ['Επισκέψεις στη φόρμα', data.visits],
+    ['Κρατήσεις από τη φόρμα', data.bookings],
+    ['Περατωμένα', data.completed],
+    ['Ακυρώσεις', data.cancelled],
+    ['Δεν προσήλθε', data.no_show]
+  ];
+  return cards.map(([label, value]) => `
+    <div class="stat-card">
+      <div>
+        <div class="stat-label">${label}</div>
+        <div class="stat-value">${Number(value) || 0}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function openShopAnalytics() {
+  const month = document.getElementById('analyticsMonth');
+  const numbers = document.getElementById('analyticsNumbers');
+  const chart = document.getElementById('analyticsChart');
+  if (month) month.textContent = 'Φόρτωση…';
+  if (numbers) numbers.innerHTML = '';
+  if (chart) chart.innerHTML = '';
+  openModal('analyticsModal');
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/analytics`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Τα αναλυτικά δεν φορτώθηκαν.');
+    if (month) month.textContent = data.month_label || '';
+    if (numbers) numbers.innerHTML = analyticsNumbersHtml(data);
+    if (chart) chart.innerHTML = analyticsBarsHtml(data.days);
+  } catch (err) {
+    if (err.message === 'Unauthorized') return;
+    if (month) month.textContent = err.message || 'Τα αναλυτικά δεν φορτώθηκαν.';
+  }
 }
 
 function scrollManagerHome() {
@@ -1498,7 +1556,9 @@ function chooseSlotBlock() {
 const PAUSED_VIEW_MSG = 'Ο λογαριασμός είναι σε παύση. Βλέπεις τα υπάρχοντα. Νέες ενέργειες είναι κλειστές.';
 
 function accountPaused() {
-  return !!(currentTenantData && currentTenantData.is_active === false);
+  if (!currentTenantData || !Object.prototype.hasOwnProperty.call(currentTenantData, 'is_active')) return false;
+  const flag = currentTenantData.is_active;
+  return flag === false || flag === 0 || flag === '0';
 }
 
 function denyIfPaused() {
@@ -1512,9 +1572,29 @@ function applyPausedUi() {
   document.body.classList.toggle('is-paused', paused);
   const banner = document.getElementById('pausedBanner');
   if (banner) banner.hidden = !paused;
-  const saveBtn = document.getElementById('saveSettingsBtn');
-  if (saveBtn && paused) saveBtn.disabled = true;
+  document.querySelectorAll('.paused-lock').forEach((el) => {
+    if (el.tagName !== 'BUTTON' && el.tagName !== 'INPUT') return;
+    if (paused) {
+      if (!el.dataset.pauseLocked) el.dataset.pauseWasDisabled = el.disabled ? '1' : '0';
+      el.dataset.pauseLocked = '1';
+      el.disabled = true;
+      el.setAttribute('aria-disabled', 'true');
+      return;
+    }
+    if (!el.dataset.pauseLocked) return;
+    el.disabled = el.dataset.pauseWasDisabled === '1';
+    el.removeAttribute('aria-disabled');
+    delete el.dataset.pauseLocked;
+    delete el.dataset.pauseWasDisabled;
+  });
 }
+
+document.addEventListener('click', (event) => {
+  if (!accountPaused()) return;
+  if (!event.target.closest('.paused-lock')) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
 
 function openBookingModal(slot) {
   if (denyIfPaused()) return;
@@ -3147,7 +3227,7 @@ function renderAppointmentList() {
             </div>
             ${blocked || item.status === 'REMINDER' ? (item.status === 'REMINDER' ? '<div class="apt-row-meta">Υπενθύμιση</div>' : '') : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
           </button>
-          ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}
+          ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del paused-lock" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}
           ${showBadge ? `<div class="apt-badges">${statusBadge(item)}</div>` : ''}
         </div>
       `;
@@ -3175,6 +3255,7 @@ function renderAppointmentList() {
   });
   if (typeof lucide !== 'undefined') lucide.createIcons();
   syncBulkBar();
+  applyPausedUi();
 }
 
 function statusLabel(status) {
@@ -3292,7 +3373,7 @@ function openReminderDetails(item) {
     <div>
       <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))} · ${escapeHtml(String(item.start_time || '').slice(0, 5))}</strong></div>
       <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
-      ${accountPaused() ? '' : '<button type="button" class="btn" style="margin-top:1rem;" onclick="openReminderFromDetails()">Αλλαγή</button>'}
+      <button type="button" class="btn paused-lock" style="margin-top:1rem;" onclick="openReminderFromDetails()">Αλλαγή</button>
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');
@@ -3304,7 +3385,7 @@ function openReminderDetails(item) {
   });
   document.getElementById('reasonGroup').style.display = 'none';
   const deleteBtn = document.getElementById('btnDeleteAppt');
-  deleteBtn.style.display = accountPaused() ? 'none' : 'inline-flex';
+  deleteBtn.style.display = 'inline-flex';
   deleteBtn.innerHTML = '<i data-lucide="trash-2" size="16"></i> Διαγραφή';
   openModal('actionModal');
   if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -3507,18 +3588,9 @@ function openAppointmentDetails(item, opts) {
       : '<i data-lucide="clock" size="16"></i> Αλλαγή ώρας');
   document.getElementById('reasonGroup').style.display = (actionable || approved) ? 'block' : 'none';
   document.getElementById('actReason').value = item.status_reason || '';
-  if (accountPaused()) {
-    ['btnApprove', 'btnReject', 'btnCancelAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnReschedule', 'btnEditAppt', 'btnDeleteAppt'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.style.display = 'none';
-    });
-    const reason = document.getElementById('reasonGroup');
-    if (reason) reason.style.display = 'none';
-    const rescheduleGroup = document.getElementById('rescheduleGroup');
-    if (rescheduleGroup) rescheduleGroup.style.display = 'none';
-  }
   openModal('actionModal');
   if (!accountPaused() && missingSlot && canReschedule && !(opts && opts.parent)) setRescheduleEditorUi(true);
+  applyPausedUi();
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
@@ -3740,7 +3812,7 @@ function renderQuestions() {
       <div class="support-reply" data-mail-box="${id}" ${mailOpen} style="margin-top:0.55rem;">
         <p class="muted" style="margin:0 0 0.35rem;">Γράψε την απάντηση. Φεύγει το ίδιο email είτε από εδώ είτε από το Telegram.</p>
         <textarea class="field" rows="3" maxlength="4000" data-mail-for="${id}" placeholder="Η απάντηση">${draft}</textarea>
-        <button type="button" class="btn" data-send-mail="${id}" style="margin-top:0.4rem;">Αποστολή</button>
+        <button type="button" class="btn paused-lock" data-send-mail="${id}" style="margin-top:0.4rem;">Αποστολή</button>
       </div>
     </article>`;
   }).join('');
@@ -3772,6 +3844,7 @@ function renderQuestions() {
       window.__qbQuestionFocus = '';
     }
   }
+  applyPausedUi();
 }
 
 async function sendCustomerMail(id, btn) {
@@ -5944,7 +6017,7 @@ function shiftRowHtml(start, end) {
     <div class="shift-row">
       <span class="shift-k">Από</span> ${shiftClock(start, 'start')}
       <span class="shift-k">Έως</span> ${shiftClock(end, 'end')}
-      <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:0.5rem;"><i data-lucide="trash-2" size="14"></i></button>
+      <button type="button" class="btn btn-danger paused-lock" onclick="this.parentElement.remove()" style="padding:0.5rem;"><i data-lucide="trash-2" size="14"></i></button>
       <p class="shift-foul" hidden>Η λήξη είναι πριν την έναρξη.</p>
     </div>
   `;
@@ -6124,13 +6197,13 @@ function addHoursException(days, shifts, silent) {
   block.innerHTML = `
     <div class="hours-exception-head">
       <div class="day-hours-title">Εξαίρεση</div>
-      <button type="button" class="btn btn-danger" onclick="removeHoursException(this)" style="padding:0.35rem 0.6rem; font-size:0.75rem;">Αφαίρεση</button>
+      <button type="button" class="btn btn-danger paused-lock" onclick="removeHoursException(this)" style="padding:0.35rem 0.6rem; font-size:0.75rem;">Αφαίρεση</button>
     </div>
     <label>Μέρες</label>
     <div class="checkbox-group">${dayHtml}</div>
     <label class="hours-exception-hours">Ωράριο</label>
     <div id="shifts-${id}" data-exception-shifts></div>
-    <button type="button" class="btn" onclick="addShiftRow('shifts-${id}')" style="background:#059669; margin-top: 0.4rem; font-size: 0.75rem;">+ Βάρδια</button>
+    <button type="button" class="btn paused-lock" onclick="addShiftRow('shifts-${id}')" style="background:#059669; margin-top: 0.4rem; font-size: 0.75rem;">+ Βάρδια</button>
   `;
   box.appendChild(block);
   fillShiftList(`shifts-${id}`, seed.length ? seed : [{ start: '09:00', end: '21:00' }]);
@@ -6171,7 +6244,7 @@ function serviceRowHtml(name, duration, price) {
     <input class="field" type="text" value="${escapeHtml(name)}" placeholder="Όνομα" aria-label="Όνομα υπηρεσίας">
     <input class="field" type="number" value="${escapeHtml(duration)}" min="5" aria-label="Διάρκεια σε λεπτά">
     <input class="field" type="number" value="${escapeHtml(price)}" min="0" step="any" aria-label="Τιμή σε ευρώ">
-    <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()" style="padding:0.5rem;" aria-label="Διαγραφή υπηρεσίας"><i data-lucide="trash-2" size="14"></i></button>
+    <button type="button" class="btn btn-danger paused-lock" onclick="this.parentElement.remove()" style="padding:0.5rem;" aria-label="Διαγραφή υπηρεσίας"><i data-lucide="trash-2" size="14"></i></button>
   `;
 }
 
@@ -6404,16 +6477,17 @@ function renderBulkActions(ids) {
   const removable = selected.filter((item) => canDeleteAppointment(item));
   const buttons = [];
   if (currentListKind === 'pending' || currentListKind === 'all') {
-    if (rejectable.length) buttons.push(`<button type="button" class="btn btn-danger" onclick="bulkSetStatus('REJECTED')">Απόρριψη (${rejectable.length})</button>`);
-    if (pending.length) buttons.push(`<button type="button" class="btn" onclick="bulkSetStatus('BOOKED')">Έγκριση (${pending.length})</button>`);
+    if (rejectable.length) buttons.push(`<button type="button" class="btn btn-danger paused-lock" onclick="bulkSetStatus('REJECTED')">Απόρριψη (${rejectable.length})</button>`);
+    if (pending.length) buttons.push(`<button type="button" class="btn paused-lock" onclick="bulkSetStatus('BOOKED')">Έγκριση (${pending.length})</button>`);
   }
   if ((currentListKind === 'booked' || currentListKind === 'all' || currentListKind === 'history') && cancellable.length) {
-    buttons.push(`<button type="button" class="btn btn-warning" onclick="bulkCancelSelected()">Ακύρωση (${cancellable.length})</button>`);
+    buttons.push(`<button type="button" class="btn btn-warning paused-lock" onclick="bulkCancelSelected()">Ακύρωση (${cancellable.length})</button>`);
   }
   if ((currentListKind === 'history' || currentListKind === 'all' || currentListKind === 'unscheduled') && removable.length) {
-    buttons.push(`<button type="button" class="btn btn-danger" onclick="bulkDeleteSelected()">Διαγραφή (${removable.length})</button>`);
+    buttons.push(`<button type="button" class="btn btn-danger paused-lock" onclick="bulkDeleteSelected()">Διαγραφή (${removable.length})</button>`);
   }
   wrap.innerHTML = buttons.join('');
+  applyPausedUi();
 }
 
 function selectedBulkIds() {

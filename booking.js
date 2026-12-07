@@ -40,6 +40,35 @@
             }).catch(() => {});
         }
 
+        function shopVisitorId() {
+            const key = 'qb_form_visitor';
+            try {
+                let id = localStorage.getItem(key) || '';
+                if (!/^[a-f0-9]{24}$/.test(id)) {
+                    const bytes = new Uint8Array(12);
+                    crypto.getRandomValues(bytes);
+                    id = [...bytes].map((part) => part.toString(16).padStart(2, '0')).join('');
+                    localStorage.setItem(key, id);
+                }
+                return id;
+            } catch (err) {
+                return '';
+            }
+        }
+
+        if (business_code && !/form-preview/i.test(location.pathname || '')) {
+            fetch(`${API_BASE_URL}/api/${encodeURIComponent(business_code)}/visit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    visitor: shopVisitorId(),
+                    path: location.pathname || '/',
+                    referrer: document.referrer || ''
+                }),
+                keepalive: true
+            }).catch(() => {});
+        }
+
         function parseOptionalPrice(raw) {
             if (raw === null || raw === undefined || String(raw).trim() === '') return null;
             const n = Number(String(raw).trim().replace(',', '.'));
