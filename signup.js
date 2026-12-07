@@ -41,7 +41,8 @@ const CLIENT_THEMES = [
   { id: 'lavender', label: 'Lavender', brand: '#7c3aed', bg: '#ede9fe', card: '#ffffff', text: '#1e1b4b', muted: '#6b6590', border: '#ddd6fe', field: '#f5f3ff', fieldBorder: '#ddd6fe' },
   { id: 'noir', label: 'Noir', brand: '#d4af37', bg: '#121212', card: '#1e1e1e', text: '#f3f4f6', muted: '#a1a1aa', border: '#3f3f46', field: '#171717', fieldBorder: '#3f3f46' },
   { id: 'midnight', label: 'Midnight', brand: '#2563eb', bg: '#0b1220', card: '#162033', text: '#f8fafc', muted: '#94a3b8', border: '#2a3a52', field: '#0f172a', fieldBorder: '#334155' },
-  { id: 'ember', label: 'Ember', brand: '#f97316', bg: '#140e0c', card: '#2c1b14', text: '#fafafa', muted: '#a8a29e', border: '#3f2a22', field: '#1c1410', fieldBorder: '#3f2a22' }
+  { id: 'ember', label: 'Ember', brand: '#f97316', bg: '#140e0c', card: '#2c1b14', text: '#fafafa', muted: '#a8a29e', border: '#3f2a22', field: '#1c1410', fieldBorder: '#3f2a22' },
+  { id: 'custom', label: 'Δικό σου', brand: '#4f46e5', bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', border: '#e2e8f0', field: '#f1f5f9', fieldBorder: '#e2e8f0' }
 ];
 let clientTheme = 'light';
 const GREEK = {
@@ -54,6 +55,8 @@ const GREEK = {
 let step = 0;
 let codeEdited = false;
 let logoDataUrl = '';
+let reviewReady = false;
+let returnToReview = false;
 
 const form = document.getElementById('signupForm');
 const statusEl = document.getElementById('signupStatus');
@@ -76,35 +79,86 @@ function setStatus(text, kind) {
   statusEl.className = 'home-lead-status' + (kind ? ' is-' + kind : '');
 }
 
-function brandInk(hex) {
+function hexChannels(hex) {
   const raw = String(hex || '').replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff';
-  const channel = (i) => {
-    const value = parseInt(raw.slice(i, i + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+  return [0, 2, 4].map((index) => parseInt(raw.slice(index, index + 2), 16));
+}
+
+function relLum(hex) {
+  const rgb = hexChannels(hex);
+  if (!rgb) return 0;
+  const channel = (value) => {
+    const scaled = value / 255;
+    return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
   };
-  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-  return (1.05 / (luminance + 0.05)) < 3 ? '#111827' : '#ffffff';
+  return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+}
+
+function contrastRatio(a, b) {
+  const hi = Math.max(relLum(a), relLum(b));
+  const lo = Math.min(relLum(a), relLum(b));
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function mixHex(brand, surface, amount) {
+  const a = hexChannels(brand);
+  const b = hexChannels(surface);
+  if (!a || !b) return surface || '#f1f5f9';
+  const part = (index) => Math.round(a[index] * amount + b[index] * (1 - amount)).toString(16).padStart(2, '0');
+  return `#${part(0)}${part(1)}${part(2)}`;
+}
+
+function brandInk(hex) {
+  return contrastRatio('#ffffff', hex) < 3 ? '#111827' : '#ffffff';
+}
+
+function brandMark(brand, surface) {
+  const bg = hexChannels(surface) ? surface : '#f1f5f9';
+  const fg = hexChannels(brand) ? brand : '#4f46e5';
+  const chip = mixHex(fg, bg, 0.16);
+  if (contrastRatio(fg, chip) >= 3) return fg;
+  return contrastRatio('#ffffff', chip) >= contrastRatio('#111827', chip) ? '#ffffff' : '#111827';
 }
 
 function selectedTheme() {
   return CLIENT_THEMES.find((theme) => theme.id === clientTheme) || CLIENT_THEMES[0];
 }
 
+function customColors() {
+  const theme = CLIENT_THEMES.find((item) => item.id === 'custom');
+  const colors = {
+    bg: theme.bg,
+    card: theme.card,
+    text: theme.text,
+    muted: theme.muted,
+    field: theme.field,
+    border: theme.border
+  };
+  document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
+    if (/^#[0-9a-fA-F]{6}$/.test(input.value)) colors[input.dataset.tone] = input.value;
+  });
+  return colors;
+}
+
 function paintPreview() {
   const theme = selectedTheme();
+  const tones = theme.id === 'custom' ? customColors() : theme;
   const color = /^#[0-9a-fA-F]{6}$/.test(colorInput.value) ? colorInput.value : theme.brand;
   const stage = document.getElementById('signupFormStage');
+  const customBox = document.getElementById('signupCustom');
+  if (customBox) customBox.hidden = theme.id !== 'custom';
   stage.dataset.theme = theme.id;
-  stage.style.setProperty('--bg-color', theme.bg);
-  stage.style.setProperty('--card-bg', theme.card);
-  stage.style.setProperty('--text-color', theme.text);
-  stage.style.setProperty('--text-muted', theme.muted);
-  stage.style.setProperty('--border-color', theme.border);
-  stage.style.setProperty('--field-bg', theme.field);
-  stage.style.setProperty('--field-border', theme.fieldBorder);
+  stage.style.setProperty('--bg-color', tones.bg);
+  stage.style.setProperty('--card-bg', tones.card);
+  stage.style.setProperty('--text-color', tones.text);
+  stage.style.setProperty('--text-muted', tones.muted);
+  stage.style.setProperty('--border-color', tones.border);
+  stage.style.setProperty('--field-bg', tones.field);
+  stage.style.setProperty('--field-border', tones.border);
   stage.style.setProperty('--brand-color', color);
   stage.style.setProperty('--on-brand', brandInk(color));
+  stage.style.setProperty('--brand-mark', brandMark(color, tones.field));
   document.querySelectorAll('.signup-theme').forEach((button) => {
     const on = button.dataset.theme === theme.id;
     button.classList.toggle('is-on', on);
@@ -237,13 +291,25 @@ function fillSummary() {
   list.replaceChildren();
   rows.forEach(([label, value, target]) => {
     const li = document.createElement('li');
+    const body = document.createElement('div');
     const text = document.createElement('span');
     text.textContent = `${label}: ${value || '—'}`;
+    body.appendChild(text);
+    if (label === 'Σύνδεσμος') {
+      li.dataset.row = 'code';
+      const picks = document.createElement('div');
+      picks.className = 'signup-code-picks';
+      picks.hidden = true;
+      body.appendChild(picks);
+    }
     const edit = document.createElement('button');
     edit.type = 'button';
     edit.textContent = 'Αλλαγή';
-    edit.addEventListener('click', () => showStep(target));
-    li.append(text, edit);
+    edit.addEventListener('click', () => {
+      returnToReview = true;
+      showStep(target);
+    });
+    li.append(body, edit);
     list.appendChild(li);
   });
   const colorItem = document.createElement('li');
@@ -255,17 +321,58 @@ function fillSummary() {
   const colorEdit = document.createElement('button');
   colorEdit.type = 'button';
   colorEdit.textContent = 'Αλλαγή';
-  colorEdit.addEventListener('click', () => showStep(3));
+  colorEdit.addEventListener('click', () => {
+    returnToReview = true;
+    showStep(3);
+  });
   colorItem.append(colorText, colorEdit);
   list.appendChild(colorItem);
+}
+
+function localCodeSuggestions(code) {
+  const stem = String(code || '').replace(/-?\d+$/, '') || code;
+  const suggestions = [];
+  const seen = new Set([code]);
+  for (let n = 1; suggestions.length < 3 && n < 20; n += 1) {
+    const candidate = `${stem}${n}`.slice(0, 48);
+    if (seen.has(candidate) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(candidate)) continue;
+    seen.add(candidate);
+    suggestions.push(candidate);
+  }
+  return suggestions;
+}
+
+function markTakenCode(suggestions) {
+  const row = document.querySelector('#signupSummary [data-row="code"]');
+  if (!row) return;
+  row.classList.add('is-bad');
+  const picks = row.querySelector('.signup-code-picks');
+  if (!picks) return;
+  picks.hidden = false;
+  picks.replaceChildren();
+  const label = document.createElement('span');
+  label.textContent = 'Δοκίμασε';
+  picks.appendChild(label);
+  suggestions.forEach((code) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = code;
+    button.addEventListener('click', () => {
+      codeEdited = true;
+      codeInput.value = code;
+      fillSummary();
+      setStatus('');
+    });
+    picks.appendChild(button);
+  });
 }
 
 function passwordPolicyError(password) {
   const value = String(password || '');
   if (value.length > 200) return 'Ο κωδικός είναι πολύ μεγάλος.';
   if (value.length < 10) return 'Ο κωδικός θέλει τουλάχιστον 10 χαρακτήρες.';
-  if (!/\p{L}/u.test(value) || !/[0-9]/.test(value)) {
-    return 'Ο κωδικός θέλει τουλάχιστον ένα γράμμα και έναν αριθμό.';
+  if (!/\p{L}/u.test(value) || !/[0-9]/.test(value) || !/[^\p{L}\p{N}\s]/u.test(value)) {
+    return 'Ο κωδικός θέλει τουλάχιστον ένα γράμμα, έναν αριθμό και ένα σύμβολο.';
   }
   return '';
 }
@@ -329,14 +436,18 @@ function paintRules() {
   const pass = document.getElementById('signupPass').value;
   const pass2 = document.getElementById('signupPass2').value;
   const len = document.querySelector('#signupPassRules [data-rule="len"]');
-  const mix = document.querySelector('#signupPassRules [data-rule="mix"]');
+  const letter = document.querySelector('#signupPassRules [data-rule="letter"]');
+  const digit = document.querySelector('#signupPassRules [data-rule="digit"]');
+  const symbol = document.querySelector('#signupPassRules [data-rule="symbol"]');
   const match = document.querySelector('#signupPassRules [data-rule="match"]');
+  const mark = (el, ok) => { el.className = ok ? 'is-ok' : (pass.length ? 'is-bad' : ''); };
   len.textContent = pass.length
     ? `Τουλάχιστον 10 χαρακτήρες (${pass.length}/10)`
     : 'Τουλάχιστον 10 χαρακτήρες';
   len.className = pass.length >= 10 ? 'is-ok' : (pass.length ? 'is-bad' : '');
-  const hasMix = /\p{L}/u.test(pass) && /[0-9]/.test(pass);
-  mix.className = hasMix ? 'is-ok' : (pass.length ? 'is-bad' : '');
+  mark(letter, /\p{L}/u.test(pass));
+  mark(digit, /[0-9]/.test(pass));
+  mark(symbol, /[^\p{L}\p{N}\s]/u.test(pass));
   match.className = pass && pass2 && pass === pass2 ? 'is-ok' : (pass2 ? 'is-bad' : '');
 }
 
@@ -444,7 +555,13 @@ function showStep(next) {
   document.querySelector('.wizard').classList.toggle('is-theme', step === 3);
   document.getElementById('wizardBack').hidden = step === 0;
   const last = step === STEPS.length - 1;
-  document.getElementById('wizardNext').hidden = last;
+  if (last) {
+    reviewReady = true;
+    returnToReview = false;
+  }
+  const nextBtn = document.getElementById('wizardNext');
+  nextBtn.hidden = last;
+  nextBtn.textContent = returnToReview ? 'Στη σύνοψη' : 'Επόμενο';
   document.getElementById('wizardCreate').hidden = !last;
   if (step === 3) paintPreview();
   if (step === 6) fillSummary();
@@ -461,7 +578,10 @@ function buildProgress() {
     dot.dataset.step = String(index);
     dot.setAttribute('aria-label', item.title);
     dot.addEventListener('click', () => {
-      if (index < step) showStep(index);
+      if (index === step) return;
+      if (!reviewReady && index > step) return;
+      if (reviewReady && index < STEPS.length - 1) returnToReview = true;
+      showStep(index);
     });
     bar.appendChild(dot);
   });
@@ -509,6 +629,7 @@ function buildThemes() {
     button.className = 'signup-theme';
     button.dataset.theme = theme.id;
     button.setAttribute('aria-label', theme.label);
+    if (theme.id === 'custom') button.classList.add('is-custom');
     const swatch = document.createElement('span');
     swatch.className = 'signup-theme-swatch';
     swatch.style.setProperty('--swatch-bg', theme.bg);
@@ -520,7 +641,7 @@ function buildThemes() {
     button.append(swatch, name);
     button.addEventListener('click', () => {
       clientTheme = theme.id;
-      colorInput.value = theme.brand;
+      if (theme.id !== 'custom') colorInput.value = theme.brand;
       paintPreview();
     });
     box.appendChild(button);
@@ -533,6 +654,9 @@ nameInput.addEventListener('input', () => {
 });
 codeInput.addEventListener('input', () => { codeEdited = true; });
 colorInput.addEventListener('input', paintPreview);
+document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
+  input.addEventListener('input', paintPreview);
+});
 document.getElementById('signupLogoUrl').addEventListener('input', paintPreview);
 
 document.getElementById('signupLogo').addEventListener('change', () => {
@@ -576,11 +700,30 @@ document.getElementById('signupPerDay').addEventListener('change', renderDayHour
 form.addEventListener('input', paintNext);
 form.addEventListener('change', paintNext);
 
+function setPasswordVisible(show) {
+  ['signupPass', 'signupPass2'].forEach((id) => {
+    const input = document.getElementById(id);
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.type = show ? 'text' : 'password';
+    input.style.webkitTextSecurity = show ? 'none' : '';
+    const value = input.value;
+    input.value = '';
+    input.value = value;
+    if (document.activeElement === input && start != null) input.setSelectionRange(start, end);
+  });
+  document.querySelectorAll('.wizard-secret-btn').forEach((btn) => {
+    const open = show;
+    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού');
+  });
+}
+
 document.getElementById('signupShowPass').addEventListener('click', () => {
-  const show = document.getElementById('signupPass').type === 'password';
-  document.getElementById('signupPass').type = show ? 'text' : 'password';
-  document.getElementById('signupPass2').type = show ? 'text' : 'password';
-  document.getElementById('signupShowPass').textContent = show ? 'Απόκρυψη κωδικού' : 'Εμφάνιση κωδικού';
+  setPasswordVisible(document.getElementById('signupPass').type === 'password');
+});
+document.getElementById('signupShowPass2').addEventListener('click', () => {
+  setPasswordVisible(document.getElementById('signupPass').type === 'password');
 });
 
 document.getElementById('signupAddShift').addEventListener('click', () => {
@@ -620,6 +763,11 @@ document.getElementById('wizardNext').addEventListener('click', () => {
   const problem = validate(step);
   if (problem) {
     setStatus(problem, 'err');
+    return;
+  }
+  if (returnToReview) {
+    returnToReview = false;
+    showStep(STEPS.length - 1);
     return;
   }
   showStep(step + 1);
@@ -664,6 +812,7 @@ form.addEventListener('submit', async (event) => {
     services: readServices(),
     brand_color: colorInput.value,
     client_theme: clientTheme,
+    theme_colors: customColors(),
     logo_url: document.getElementById('signupLogoUrl').value.trim(),
     logo_image: logoDataUrl
   };
@@ -674,7 +823,11 @@ form.addEventListener('submit', async (event) => {
       body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Το προφίλ δεν δημιουργήθηκε.');
+    if (!res.ok) {
+      const taken = data.code === 'code_taken' || /χρησιμοποιείται ήδη/.test(String(data.error || ''));
+      if (taken) markTakenCode(Array.isArray(data.suggestions) && data.suggestions.length ? data.suggestions : localCodeSuggestions(payload.business_code));
+      throw new Error(data.error || 'Το προφίλ δεν δημιουργήθηκε.');
+    }
     document.getElementById('wizardLive').hidden = true;
     document.getElementById('wizardDone').hidden = false;
     const code = data.business_code || payload.business_code;

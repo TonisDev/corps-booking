@@ -1665,7 +1665,7 @@ a.home-create-link {
   background: transparent !important;
   border: 1.5px solid var(--brand-color);
   border-radius: 50%;
-  color: var(--brand-color) !important;
+  color: var(--brand-link, var(--brand-color)) !important;
   cursor: pointer;
 }
 #sharePageBtn svg { width: 1rem; height: 1rem; flex: none; }
@@ -1919,7 +1919,9 @@ select optgroup {
 [data-theme="midnight"] select option,
 [data-theme="midnight"] select optgroup,
 [data-theme="ember"] select option,
-[data-theme="ember"] select optgroup {
+[data-theme="ember"] select optgroup,
+[data-scheme="dark"] select option,
+[data-scheme="dark"] select optgroup {
   background-color: #0f172a;
   color: #f8fafc;
 }
@@ -1984,7 +1986,7 @@ select:disabled, .time-dropdown-btn:disabled {
 .time-item:hover { background: color-mix(in srgb, var(--brand-color) 8%, var(--field-bg)); }
 .time-item.is-on {
   background: color-mix(in srgb, var(--brand-color) 16%, var(--field-bg));
-  color: var(--brand-color);
+  color: var(--brand-mark, var(--brand-color));
 }
 .time-item.is-taken {
   color: var(--text-muted);
@@ -2357,7 +2359,7 @@ select:disabled, .time-dropdown-btn:disabled {
   margin-bottom: 0.2rem;
   color: var(--text-muted);
 }
-#businessAddress, #businessPhone { color: var(--brand-color) !important; }
+#businessAddress, #businessPhone { color: var(--brand-link, var(--brand-color)) !important; }
 #clientQr {
   margin: 1rem auto 1.1rem;
   width: 148px;
@@ -2560,7 +2562,7 @@ body.shop-info-open { overflow: hidden; }
   .service-picker-item.is-on {
     background: color-mix(in srgb, var(--brand-color) 16%, var(--field-bg));
     border-color: color-mix(in srgb, var(--brand-color) 55%, var(--field-border));
-    color: var(--brand-color);
+    color: var(--brand-mark, var(--brand-color));
   }
   html.service-menu-open,
   html.service-menu-open body { overflow: hidden; }
@@ -2625,6 +2627,29 @@ body.shop-info-open { overflow: hidden; }
 .wizard-step[hidden],
 #wizardLive[hidden],
 #wizardDone[hidden] { display: none !important; }
+.wizard-secret { position: relative; display: block; }
+.wizard-secret input { padding-right: 2.7rem !important; }
+.wizard-secret-btn {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+.wizard-secret-btn:hover { color: #0f172a; background: #f1f5f9; }
+.wizard-secret-btn svg { width: 1.2rem; height: 1.2rem; display: block; }
+.wizard-secret-btn .is-off { display: none; }
+.wizard-secret-btn[aria-pressed="true"] .is-on { display: none; }
+.wizard-secret-btn[aria-pressed="true"] .is-off { display: block; }
 .wizard-step label {
   display: flex;
   flex-direction: column;
@@ -2761,9 +2786,15 @@ body.shop-info-open { overflow: hidden; }
   display: grid;
   grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
   gap: 1.25rem;
-  align-items: start;
+  align-items: stretch;
 }
-.signup-theme-controls { display: flex; flex-direction: column; gap: 0.85rem; }
+.signup-theme-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  min-height: 100%;
+}
 .signup-themes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2815,8 +2846,26 @@ body.shop-info-open { overflow: hidden; }
   border-radius: 999px;
   background: var(--swatch-brand, #4f46e5);
 }
+.signup-theme.is-custom .signup-theme-swatch {
+  background: conic-gradient(from 210deg, #e2e8f0, #4f46e5, #0f172a, #fb7185, #fbbf24, #e2e8f0);
+}
 .signup-theme.is-on .signup-theme-swatch {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
+}
+.signup-custom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem 0.45rem;
+}
+.signup-custom[hidden] { display: none !important; }
+.signup-custom input[type="color"] {
+  width: 100%;
+  height: 2.2rem;
+  padding: 0.15rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.65rem;
+  background: #fff;
+  cursor: pointer;
 }
 .signup-theme:focus-visible .signup-theme-swatch {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
@@ -2830,6 +2879,25 @@ body.shop-info-open { overflow: hidden; }
   background: #fff;
   cursor: pointer;
 }
+.signup-logo-block { display: flex; flex-direction: column; gap: 0.55rem; }
+.signup-logo-title {
+  margin: 0;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid #0f172a;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #0f172a;
+}
+.signup-logo-title span {
+  margin-left: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #64748b;
+}
+.signup-logo-file { gap: 0; }
 .signup-preview-kicker {
   margin: 0 0 0.45rem;
   font-size: 0.72rem;
@@ -2902,7 +2970,7 @@ body.shop-info-open { overflow: hidden; }
 }
 .signup-preview-times .is-on {
   background: color-mix(in srgb, var(--brand-color, #4f46e5) 16%, var(--field-bg, #f1f5f9));
-  color: var(--brand-color, #4f46e5);
+  color: var(--brand-mark, var(--brand-color, #4f46e5));
 }
 @media (max-width: 860px) {
   .wizard.is-theme { max-width: 32rem; }
@@ -2948,6 +3016,21 @@ body.shop-info-open { overflow: hidden; }
   border-bottom: 1px solid #e2e8f0;
   font-size: 0.92rem;
 }
+.wizard-summary li.is-bad {
+  align-items: flex-start;
+  color: #991b1b;
+  border-bottom-color: #f87171;
+}
+.wizard-summary li > div { min-width: 0; }
+.signup-code-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+.signup-code-picks[hidden] { display: none !important; }
+.signup-code-picks span { font-size: 0.8rem; font-weight: 650; }
 .wizard-summary button {
   border: 0;
   background: none;
@@ -2957,6 +3040,17 @@ body.shop-info-open { overflow: hidden; }
   cursor: pointer;
   padding: 0;
 }
+.wizard-summary .signup-code-picks button {
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #991b1b;
+  border-radius: 999px;
+  min-height: 1.85rem;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.wizard-summary .signup-code-picks button:hover { background: #fff1f2; }
 .wizard-check {
   flex-direction: row !important;
   align-items: flex-start;

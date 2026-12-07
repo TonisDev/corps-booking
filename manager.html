@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207j">
+    <link rel="stylesheet" href="manager_style.css?v=20261207m">
 </head>
 <body data-theme="light">
 
@@ -66,7 +66,7 @@
       <button type="button" class="login-quiet" onclick="showLoginForm()">Πίσω στη σύνδεση</button>
     </form>
     <form id="resetForm" onsubmit="handleResetPassword(event)" style="display:none;">
-      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0 0.8rem;">Διάλεξε νέο κωδικό. Τουλάχιστον 10 χαρακτήρες, με γράμμα και αριθμό. Μετά συνδέσου με αυτόν.</p>
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.4rem 0 0.8rem;">Διάλεξε νέο κωδικό. Τουλάχιστον 10 χαρακτήρες, με γράμμα, αριθμό και σύμβολο. Μετά συνδέσου με αυτόν.</p>
       <div class="form-group">
         <label>Νέος κωδικός</label>
         <input class="field" type="password" id="resetPass" minlength="10" maxlength="200" autocomplete="new-password">
@@ -210,7 +210,7 @@
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
         </button>
-        <button type="button" class="stat-card clickable" onclick="openAppointmentList('unscheduled')" title="Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις.">
+        <button type="button" class="stat-card clickable" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις.">
           <div>
             <div class="stat-label">Bucket List</div>
             <div class="stat-value" id="statUnscheduled" style="color: #0ea5e9;">0</div>
@@ -230,7 +230,7 @@
       </div>
 
       <!-- Ημερολόγιο -->
-      <div class="card calendar-card">
+      <div class="card calendar-card" id="tourCalendar">
         <div class="calendar-head">
           <div class="calendar-title-row">
             <h3><i data-lucide="calendar" size="18"></i> Ημερολόγιο ραντεβού</h3>
@@ -626,6 +626,19 @@
                       <span class="theme-swatch theme-swatch-ember"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
                       <span class="theme-label">Ember</span>
                     </label>
+                    <label class="theme-option">
+                      <input type="radio" name="clientTheme" value="custom" aria-label="Δικό σου">
+                      <span class="theme-swatch theme-swatch-custom"><span class="theme-swatch-card"></span><span class="theme-swatch-bar"></span></span>
+                      <span class="theme-label">Δικό σου</span>
+                    </label>
+                  </div>
+                  <div class="theme-custom" id="setThemeCustom" hidden>
+                    <label>Φόντο<input class="appearance-input" type="color" data-tone="bg" value="#eef1f6" aria-label="Φόντο"></label>
+                    <label>Κάρτα<input class="appearance-input" type="color" data-tone="card" value="#ffffff" aria-label="Κάρτα"></label>
+                    <label>Κείμενο<input class="appearance-input" type="color" data-tone="text" value="#1e293b" aria-label="Κείμενο"></label>
+                    <label>Αχνό κείμενο<input class="appearance-input" type="color" data-tone="muted" value="#64748b" aria-label="Αχνό κείμενο"></label>
+                    <label>Πεδία<input class="appearance-input" type="color" data-tone="field" value="#f1f5f9" aria-label="Πεδία"></label>
+                    <label>Γραμμές<input class="appearance-input" type="color" data-tone="border" value="#e2e8f0" aria-label="Γραμμές"></label>
                   </div>
                 </div>
               </div>
@@ -759,7 +772,7 @@
                 <div class="form-group">
                   <label>Νέος κωδικός</label>
                   <input class="field" type="password" id="newPassword" autocomplete="new-password" minlength="10" maxlength="200">
-                  <p class="settings-hint">Τουλάχιστον 10 χαρακτήρες, με γράμμα και αριθμό.</p>
+                  <p class="settings-hint">Τουλάχιστον 10 χαρακτήρες, με γράμμα, αριθμό και σύμβολο.</p>
                 </div>
                 <div class="form-group">
                   <label>Επιβεβαίωση</label>
@@ -890,7 +903,7 @@
         </div>
         <div class="form-grid">
           <div class="form-group">
-            <label for="reminderDate">Ημέρα</label>
+            <label for="reminderDate" id="reminderDateLabel">Ημέρα</label>
             <input class="field" type="date" id="reminderDate" required>
           </div>
           <div class="form-group">
@@ -898,7 +911,15 @@
             <input class="field" type="time" id="reminderTime" required>
           </div>
         </div>
-        <p class="guide-note">Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.</p>
+        <div class="form-group">
+          <label for="reminderRepeat">Επανάληψη</label>
+          <select class="field" id="reminderRepeat" onchange="syncReminderRepeatNote()">
+            <option value="">Μία φορά</option>
+            <option value="daily">Κάθε μέρα</option>
+            <option value="weekly">Κάθε εβδομάδα</option>
+          </select>
+        </div>
+        <p class="guide-note" id="reminderRepeatNote">Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.</p>
         <div class="modal-form-actions">
           <button type="submit" class="btn paused-lock">Αποθήκευση</button>
         </div>
@@ -1312,7 +1333,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261207k"></script>
+<script src="manager.js?v=20261207p"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

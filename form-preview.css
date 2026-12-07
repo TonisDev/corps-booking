@@ -138,6 +138,18 @@
     --brand-color: #f97316;
     --on-brand: #111827;
 }
+[data-theme="custom"] {
+    color-scheme: light;
+    --bg-color: #eef1f6;
+    --card-bg: #ffffff;
+    --text-color: #1e293b;
+    --text-muted: #64748b;
+    --border-color: #e2e8f0;
+    --field-bg: #f1f5f9;
+    --field-border: #e2e8f0;
+    --brand-color: #4f46e5;
+    --on-brand: #ffffff;
+}
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -411,7 +423,7 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
     cursor: pointer;
 }
 .time-item:hover { background: color-mix(in srgb, var(--brand-color) 10%, var(--field-bg)); }
-.time-item.is-on { background: color-mix(in srgb, var(--brand-color) 18%, var(--field-bg)); color: var(--brand-color); }
+.time-item.is-on { background: color-mix(in srgb, var(--brand-color) 18%, var(--field-bg)); color: var(--brand-mark, var(--brand-color)); }
 .time-item:focus-visible { outline: 2px solid var(--brand-color); }
 
 #waitlistBox {

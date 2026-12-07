@@ -1,7 +1,8 @@
         // [SECTION: JS-SETUP]
         const API_BASE_URL = "https://corporate-bookings.tonisdevv.workers.dev";
-        const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember'];
+        const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember', 'custom'];
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
+        const THEME_TONE_DEFAULT = { bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', field: '#f1f5f9', border: '#e2e8f0' };
         const urlParams = new URLSearchParams(window.location.search);
         const queryPolluted = ['business_code', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
         const demoMode = !queryPolluted && urlParams.get('demo') === '1' && !urlParams.get('business_code');
@@ -104,22 +105,109 @@
             return text;
         }
 
-        function brandInk(hex) {
+        function hexChannels(hex) {
             const raw = String(hex || '').replace('#', '');
-            if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#ffffff';
-            const channel = (i) => {
-                const value = parseInt(raw.slice(i, i + 2), 16) / 255;
-                return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-            };
-            const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-            return (1.05 / (luminance + 0.05)) < 3 ? '#111827' : '#ffffff';
+            if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+            return [0, 2, 4].map((index) => parseInt(raw.slice(index, index + 2), 16));
         }
 
-        function applyClientTheme(theme) {
+        function relLum(hex) {
+            const rgb = hexChannels(hex);
+            if (!rgb) return 0;
+            const channel = (value) => {
+                const scaled = value / 255;
+                return scaled <= 0.04045 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+        }
+
+        function contrastRatio(a, b) {
+            const hi = Math.max(relLum(a), relLum(b));
+            const lo = Math.min(relLum(a), relLum(b));
+            return (hi + 0.05) / (lo + 0.05);
+        }
+
+        function mixHex(brand, surface, amount) {
+            const a = hexChannels(brand);
+            const b = hexChannels(surface);
+            if (!a || !b) return surface || '#f1f5f9';
+            const part = (index) => Math.round(a[index] * amount + b[index] * (1 - amount)).toString(16).padStart(2, '0');
+            return `#${part(0)}${part(1)}${part(2)}`;
+        }
+
+        function brandInk(hex) {
+            return contrastRatio('#ffffff', hex) < 3 ? '#111827' : '#ffffff';
+        }
+
+        function brandMark(brand, surface) {
+            const bg = hexChannels(surface) ? surface : '#f1f5f9';
+            const fg = hexChannels(brand) ? brand : '#4f46e5';
+            return inkOn(fg, mixHex(fg, bg, 0.16));
+        }
+
+        function inkOn(brand, surface) {
+            const bg = hexChannels(surface) ? surface : '#ffffff';
+            const fg = hexChannels(brand) ? brand : '#4f46e5';
+            if (contrastRatio(fg, bg) >= 3) return fg;
+            return contrastRatio('#ffffff', bg) >= contrastRatio('#111827', bg) ? '#ffffff' : '#111827';
+        }
+
+        function cssHex(name) {
+            const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            if (/^#[0-9a-fA-F]{6}$/i.test(value)) return value;
+            const rgb = value.match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/);
+            if (!rgb) return '';
+            const part = (n) => Number(n).toString(16).padStart(2, '0');
+            return `#${part(rgb[1])}${part(rgb[2])}${part(rgb[3])}`;
+        }
+
+        function themePalette(value) {
+            const colors = { ...THEME_TONE_DEFAULT };
+            const raw = value && typeof value === 'object' ? value : {};
+            Object.keys(THEME_TONE_DEFAULT).forEach((key) => {
+                const color = String(raw[key] || '').trim();
+                if (/^#[0-9a-fA-F]{6}$/.test(color)) colors[key] = color;
+            });
+            return colors;
+        }
+
+        function applyClientTheme(theme, palette) {
             const next = CLIENT_THEMES.includes(theme) ? theme : 'light';
             document.documentElement.setAttribute('data-theme', next);
             document.body.setAttribute('data-theme', next);
-            document.documentElement.style.colorScheme = DARK_CLIENT_THEMES.includes(next) ? 'dark' : 'light';
+            const toneVars = ['--bg-color', '--bg-accent', '--card-bg', '--text-color', '--text-muted', '--border-color', '--field-bg', '--field-border', '--card-shadow', '--ask-bg', '--ask-fg'];
+            toneVars.forEach((name) => {
+                document.documentElement.style.removeProperty(name);
+                document.body.style.removeProperty(name);
+            });
+            document.documentElement.removeAttribute('data-scheme');
+            document.body.removeAttribute('data-scheme');
+            if (next !== 'custom') {
+                document.documentElement.style.colorScheme = DARK_CLIENT_THEMES.includes(next) ? 'dark' : 'light';
+                return;
+            }
+            const colors = themePalette(palette);
+            const dark = brandInk(colors.text) === '#111827';
+            const vars = {
+                '--bg-color': colors.bg,
+                '--bg-accent': colors.border,
+                '--card-bg': colors.card,
+                '--text-color': colors.text,
+                '--text-muted': colors.muted,
+                '--border-color': colors.border,
+                '--field-bg': colors.field,
+                '--field-border': colors.border,
+                '--card-shadow': dark
+                    ? '0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 48px rgba(0, 0, 0, 0.4)'
+                    : '0 0 0 1px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.08)'
+            };
+            Object.entries(vars).forEach(([name, value]) => {
+                document.documentElement.style.setProperty(name, value);
+                document.body.style.setProperty(name, value);
+            });
+            document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-scheme', dark ? 'dark' : 'light');
+            document.body.setAttribute('data-scheme', dark ? 'dark' : 'light');
         }
 
         const dateInput = document.getElementById('date');
@@ -1036,14 +1124,20 @@
 
                 businessData = payload;
 
-                applyClientTheme(businessData.client_theme || 'light');
+                applyClientTheme(businessData.client_theme || 'light', businessData.theme_colors);
 
                 if (/^#[0-9a-fA-F]{6}$/.test(String(businessData.brand_color || ''))) {
                     const ink = brandInk(businessData.brand_color);
+                    const field = cssHex('--field-bg') || '#f1f5f9';
+                    const card = cssHex('--card-bg') || '#ffffff';
                     document.documentElement.style.setProperty('--brand-color', businessData.brand_color);
                     document.body.style.setProperty('--brand-color', businessData.brand_color);
                     document.documentElement.style.setProperty('--on-brand', ink);
                     document.body.style.setProperty('--on-brand', ink);
+                    document.documentElement.style.setProperty('--brand-mark', brandMark(businessData.brand_color, field));
+                    document.body.style.setProperty('--brand-mark', brandMark(businessData.brand_color, field));
+                    document.documentElement.style.setProperty('--brand-link', inkOn(businessData.brand_color, card));
+                    document.body.style.setProperty('--brand-link', inkOn(businessData.brand_color, card));
                 }
                 document.getElementById('businessName').textContent = businessData.name;
                 document.getElementById('pageTitle').textContent = `Κράτηση Ραντεβού | ${businessData.name}`;

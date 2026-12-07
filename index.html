@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261206a">
+    <link rel="stylesheet" href="style.css?v=20261207i">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -236,6 +236,24 @@
             --ask-ring: #ffedd5;
             --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0 72px rgba(249, 115, 22, 0.18), 0 24px 48px rgba(0, 0, 0, 0.4);
             --glow: rgba(249, 115, 22, 0.24);
+        }
+        [data-theme="custom"] {
+            color-scheme: light;
+            --bg-color: #eef1f6;
+            --bg-accent: #e2e8f0;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --field-bg: #f1f5f9;
+            --field-border: #e2e8f0;
+            --brand-color: #4f46e5;
+            --on-brand: #ffffff;
+            --ask-bg: #312e81;
+            --ask-fg: #ffffff;
+            --ask-ring: #e0e7ff;
+            --card-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 24px 48px rgba(15, 23, 42, 0.08);
+            --glow: rgba(79, 70, 229, 0.28);
         }
         body {
             background-color: var(--bg-color) !important;
@@ -605,6 +623,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261207c"></script>
+    <script src="booking.js?v=20261207e"></script>
 </body>
 </html>
