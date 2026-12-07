@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Αξιολόγηση</title>
+  <style>
+    :root {
+      --bg: #eef1f6;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --field: #f1f5f9;
+      --border: #e2e8f0;
+      --brand: #4f46e5;
+      --ink: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    main {
+      width: min(28rem, calc(100% - 1.5rem));
+      margin: 2.5rem auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1.15rem;
+      padding: 1.5rem 1.25rem 1.35rem;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+    .logo {
+      display: block;
+      width: auto;
+      max-width: 9rem;
+      max-height: 4.2rem;
+      margin: 0 auto 0.9rem;
+      object-fit: contain;
+    }
+    h1 { margin: 0; font-size: 1.35rem; text-align: center; }
+    .lead, .when { color: var(--muted); text-align: center; line-height: 1.45; }
+    .lead { margin: 0.45rem 0 0; }
+    .when { margin: 0.35rem 0 0; font-size: 0.92rem; }
+    .stars { display: flex; justify-content: center; gap: 0.35rem; margin: 1.15rem 0 0.85rem; }
+    .stars button {
+      width: 2.7rem;
+      height: 2.7rem;
+      border: 1px solid var(--border);
+      border-radius: 0.7rem;
+      background: var(--field);
+      color: var(--muted);
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .stars button.is-on { background: var(--brand); color: var(--ink); border-color: var(--brand); }
+    label { display: block; font-size: 0.85rem; font-weight: 650; margin-bottom: 0.35rem; }
+    textarea {
+      width: 100%;
+      min-height: 6.2rem;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: var(--field);
+      color: var(--text);
+      font: inherit;
+      padding: 0.7rem 0.75rem;
+    }
+    button.send {
+      width: 100%;
+      margin-top: 0.9rem;
+      border: 0;
+      border-radius: 0.75rem;
+      background: var(--brand);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      padding: 0.8rem 1rem;
+      cursor: pointer;
+    }
+    button.send:disabled { opacity: 0.65; cursor: default; }
+    .error { color: #b91c1c; font-size: 0.88rem; margin: 0.7rem 0 0; text-align: center; }
+    .thanks { text-align: center; }
+    .thanks .stars { pointer-events: none; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <img id="logo" class="logo" alt="" hidden>
+    <h1 id="title">Αξιολόγηση</h1>
+    <p class="lead" id="lead">Φόρτωση…</p>
+    <p class="when" id="when" hidden></p>
+    <form id="form" hidden>
+      <div class="stars" id="stars" role="radiogroup" aria-label="Αστέρια"></div>
+      <label for="comment">Λίγα λόγια, αν θέλεις</label>
+      <textarea id="comment" maxlength="400" placeholder="Πώς πήγε η συνεδρία;"></textarea>
+      <p class="error" id="error" hidden></p>
+      <button class="send" type="submit" id="send">Αποστολή</button>
+    </form>
+    <div class="thanks" id="thanks" hidden>
+      <div class="stars" id="thanksStars"></div>
+      <p id="thanksText">Ευχαριστούμε. Η γνώμη σου έφτασε στο κατάστημα.</p>
+    </div>
+  </main>
+  <script>
+    const API = 'https://corporate-bookings.tonisdevv.workers.dev';
+    const params = new URLSearchParams(location.search);
+    const token = params.get('t') || '';
+    const preview = params.get('preview') === '1' && !token;
+    let stars = 0;
+
+    function ink(hex) {
+      const n = Number.parseInt(String(hex || '').slice(1), 16);
+      if (!Number.isFinite(n)) return '#ffffff';
+      const y = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+      return y > 170 ? '#1e293b' : '#ffffff';
+    }
+
+    function paintTheme(data) {
+      const root = document.documentElement;
+      ['bg', 'card', 'text', 'muted', 'field', 'border', 'brand'].forEach((key) => {
+        if (data[key]) root.style.setProperty('--' + key, data[key]);
+      });
+      root.style.setProperty('--ink', ink(data.brand));
+      const logo = document.getElementById('logo');
+      if (data.logo) {
+        logo.src = data.logo;
+        logo.hidden = false;
+      }
+      document.title = 'Αξιολόγηση · ' + (data.shop || 'QuickBook');
+      document.getElementById('title').textContent = data.shop || 'Αξιολόγηση';
+    }
+
+    function starButtons(box, value, pick) {
+      box.replaceChildren();
+      for (let n = 1; n <= 5; n += 1) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '★';
+        button.className = n <= value ? 'is-on' : '';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', n === value ? 'true' : 'false');
+        button.setAttribute('aria-label', n === 1 ? '1 αστέρι' : n + ' αστέρια');
+        if (pick) button.addEventListener('click', () => pick(n));
+        box.appendChild(button);
+      }
+    }
+
+    function showThanks(value, comment) {
+      document.getElementById('form').hidden = true;
+      document.getElementById('lead').textContent = 'Ευχαριστούμε. Η γνώμη σου έφτασε στο κατάστημα.';
+      const thanks = document.getElementById('thanks');
+      thanks.hidden = false;
+      starButtons(document.getElementById('thanksStars'), value, null);
+      const text = document.getElementById('thanksText');
+      text.hidden = !comment;
+      text.textContent = comment || '';
+    }
+
+    function showForm(data) {
+      paintTheme(data);
+      const when = [data.service_name, data.when].filter(Boolean).join(' · ');
+      document.getElementById('lead').textContent = data.customer_name
+        ? data.customer_name + ', πες μας πώς πήγε.'
+        : 'Πες μας πώς πήγε η συνεδρία.';
+      const whenEl = document.getElementById('when');
+      whenEl.hidden = !when;
+      whenEl.textContent = when;
+      if (data.submitted) {
+        showThanks(data.stars || 0, data.comment || '');
+        return;
+      }
+      const box = document.getElementById('stars');
+      box.replaceChildren();
+      for (let n = 1; n <= 5; n += 1) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = '★';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', 'false');
+        button.setAttribute('aria-label', n === 1 ? '1 αστέρι' : n + ' αστέρια');
+        button.addEventListener('click', () => {
+          stars = n;
+          box.querySelectorAll('button').forEach((item, index) => {
+            item.classList.toggle('is-on', index < n);
+            item.setAttribute('aria-checked', index + 1 === n ? 'true' : 'false');
+          });
+        });
+        box.appendChild(button);
+      }
+      document.getElementById('form').hidden = false;
+    }
+
+    document.getElementById('form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const error = document.getElementById('error');
+      error.hidden = true;
+      if (stars < 1) {
+        error.hidden = false;
+        error.textContent = 'Διάλεξε από 1 έως 5 αστέρια.';
+        return;
+      }
+      const comment = document.getElementById('comment').value.trim();
+      if (preview) {
+        showThanks(stars, comment);
+        return;
+      }
+      const send = document.getElementById('send');
+      send.disabled = true;
+      try {
+        const res = await fetch(API + '/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ t: token, stars, comment })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Δεν στάλθηκε. Δοκίμασε ξανά.');
+        showThanks(stars, comment);
+      } catch (err) {
+        send.disabled = false;
+        error.hidden = false;
+        error.textContent = err.message || 'Δεν στάλθηκε. Δοκίμασε ξανά.';
+      }
+    });
+
+    async function start() {
+      if (preview) {
+        showForm({
+          shop: 'Το κατάστημα',
+          brand: '#2e5a44',
+          bg: '#e4ede7',
+          card: '#ffffff',
+          text: '#1c2b22',
+          muted: '#5f6f66',
+          field: '#f2f5f3',
+          border: '#d3e0d8',
+          customer_name: 'Μαρία',
+          service_name: 'Συνεδρία',
+          when: 'σήμερα'
+        });
+        return;
+      }
+      if (!/^[a-f0-9]{64}$/.test(token)) {
+        document.getElementById('lead').textContent = 'Ο σύνδεσμος δεν ισχύει.';
+        return;
+      }
+      try {
+        const res = await fetch(API + '/api/feedback?t=' + encodeURIComponent(token));
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Ο σύνδεσμος δεν ισχύει.');
+        showForm(data);
+      } catch (err) {
+        document.getElementById('lead').textContent = err.message || 'Ο σύνδεσμος δεν ισχύει.';
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

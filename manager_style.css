@@ -106,7 +106,8 @@ button, input, select, textarea { font-family: inherit; }
   height: calc(100dvh - 5.25rem);
   max-height: calc(100dvh - 5.25rem);
   min-height: 0;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -139,6 +140,10 @@ button, input, select, textarea { font-family: inherit; }
 }
 .manager-side-btn svg { flex: none; width: 1.15rem; height: 1.15rem; }
 .manager-side-btn-bottom { margin-top: auto; }
+.side-count { margin-left: auto; color: var(--text-muted); font-size: 0.82rem; font-weight: 700; }
+.feedback-stars { color: #d97706; letter-spacing: 0.04em; font-weight: 700; }
+.customer-reviews { margin: 0 0 0.85rem; display: grid; gap: 0.45rem; }
+.customer-reviews[hidden] { display: none; }
 .manager-side-btn[hidden],
 .mobile-more-action[hidden] { display: none !important; }
 .side-public-share {
@@ -418,8 +423,7 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 }
 
 /* [SECTION: CSS-LISTS] */
-.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.55rem; margin-bottom: 0.85rem; }
-.stat-card-bucket { grid-column: 1 / -1; }
+.stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55rem; margin-bottom: 0.85rem; }
 .stat-card { background: var(--card-bg); padding: 0.65rem 0.8rem; border-radius: 0.75rem; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
 .stat-label { font-size: 0.78rem; color: var(--text-muted); line-height: 1.15; }
 .stat-card.clickable { cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
@@ -2228,17 +2232,11 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   .container > .calendar-card { order: 3; }
   .card { padding: 1rem; margin-bottom: 0.9rem; border-radius: 0.85rem; }
   .stats-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     justify-content: stretch;
     gap: 0.3rem;
     margin-bottom: 0.65rem;
   }
-  .stat-card-bucket {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .stat-card-bucket .stat-label { font-size: 0.85rem; }
   .stats-grid .stat-card {
     width: auto;
     height: auto;

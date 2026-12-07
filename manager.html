@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208b">
+    <link rel="stylesheet" href="manager_style.css?v=20261208d">
 </head>
 <body data-theme="light">
 
@@ -161,6 +161,8 @@
       <button type="button" class="manager-side-btn paused-lock" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
+      <button type="button" class="manager-side-btn" onclick="openCustomers()" title="Πελάτες από τη φόρμα και από ραντεβού που έβαλες εσύ"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span><span id="sideCustomerCount" class="side-count"></span></button>
+      <button type="button" class="manager-side-btn" onclick="openFeedback()" title="Κριτικές μετά τη συνεδρία"><i data-lucide="star" size="18"></i><span>Το feedback μου</span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" id="analyticsSideBtn" hidden onclick="openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
@@ -204,14 +206,7 @@
           </div>
           <div style="color: #64748b;"><i data-lucide="history" size="24"></i></div>
         </button>
-        <button type="button" class="stat-card clickable" id="tourCustomers" onclick="openCustomers()" title="Πελάτες από τη φόρμα και από ραντεβού που έβαλες εσύ.">
-          <div>
-            <div class="stat-label">Οι πελάτες μου</div>
-            <div class="stat-value" id="statCustomers" style="color: #4f46e5;">0</div>
-          </div>
-          <div style="color: #4f46e5;"><i data-lucide="users" size="24"></i></div>
-        </button>
-        <button type="button" class="stat-card clickable stat-card-bucket" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Ραντεβού που δεν έχουν ακόμα ημέρα και ώρα.">
+        <button type="button" class="stat-card clickable" id="tourBucket" onclick="openAppointmentList('unscheduled')" title="Ραντεβού που δεν έχουν ακόμα ημέρα και ώρα.">
           <div>
             <div class="stat-label">Bucket List</div>
             <div class="stat-value" id="statUnscheduled" style="color: #0ea5e9;">0</div>
@@ -301,6 +296,8 @@
         </div>
         <button type="button" class="mobile-more-action paused-lock" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openCustomers()"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openFeedback()"><i data-lucide="star" size="18"></i><span>Το feedback μου</span></button>
         <button type="button" class="mobile-more-action" id="mobileAnalyticsBtn" hidden onclick="closeMobileMore(); openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
@@ -842,9 +839,23 @@
         <h3 id="customerDetailName" style="margin:0.85rem 0 0.2rem;"></h3>
         <p id="customerDetailMeta" class="apt-row-meta" style="margin:0;"></p>
         <p id="customerDetailLast" style="margin:0.65rem 0 0.85rem;"></p>
+        <div id="customerDetailReviews" class="customer-reviews" hidden></div>
         <button type="button" class="btn paused-lock" id="customerBook">Νέο ραντεβού</button>
         <div id="customerHistory" class="customer-list" style="margin-top:0.85rem;"></div>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="feedbackModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3>Το feedback μου</h3>
+        <button type="button" class="icon-close" onclick="closeModal('feedbackModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="guide-note" style="margin-top:0;">Μετά τη συνεδρία φεύγει email. Όταν ο πελάτης βάλει αστέρια, η κριτική μένει εδώ και ανοίγει την επαφή του.</p>
+      <div id="feedbackList" class="customer-list"></div>
     </div>
   </div>
 
@@ -947,7 +958,7 @@
             <option value="weekly">Κάθε εβδομάδα</option>
           </select>
         </div>
-        <p class="guide-note" id="reminderRepeatNote">Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.</p>
+        <p class="guide-note" id="reminderRepeatNote" hidden></p>
         <div class="modal-form-actions">
           <button type="submit" class="btn paused-lock">Αποθήκευση</button>
         </div>
@@ -1368,7 +1379,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261208c"></script>
+<script src="manager.js?v=20261208f"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

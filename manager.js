@@ -1110,6 +1110,18 @@ function openWelcomeTour() {
   document.getElementById('welcomeTourNext')?.focus();
 }
 
+function welcomeScrollTarget(target, toStart) {
+  unlockWelcomeScroll();
+  if (!toStart) {
+    target.scrollIntoView({ block: 'center', inline: 'nearest' });
+    return;
+  }
+  const header = document.querySelector('.header');
+  const head = header ? header.getBoundingClientRect().height : 0;
+  const delta = target.getBoundingClientRect().top - head - 8;
+  window.scrollBy(0, delta);
+}
+
 function welcomeProgramEl() {
   const pick = (el) => {
     if (!el || el.hidden) return null;
@@ -1137,12 +1149,11 @@ function welcomeHoleBox(rect) {
   const left = Math.max(margin, rect.left);
   const right = Math.min(window.innerWidth - margin, rect.right);
   const bottom = Math.min(limit - margin, rect.bottom);
-  const maxH = managerIsPhone()
-    ? Math.round((limit - margin * 2) * 0.62)
-    : Math.max(0, bottom - top);
-  const height = Math.min(Math.max(0, bottom - top), maxH);
+  const room = Math.max(0, limit - margin * 2);
+  const natural = Math.max(0, bottom - top);
+  const height = natural > room * 0.72 ? Math.round(room * 0.62) : natural;
   const width = Math.max(0, right - left);
-  if (height < 40 || width < 40) return null;
+  if (height < 36 || width < 36) return null;
   return { top, left, width, height, bottom: top + height };
 }
 
@@ -1166,8 +1177,8 @@ function paintWelcomeStep(options) {
     if (index === welcomeTourIndex) dot.className = 'is-on';
     dots.appendChild(dot);
   });
-  const phoneProgram = step.target === 'tourCalendar' && managerIsPhone();
-  const target = phoneProgram
+  const programStep = step.target === 'tourCalendar';
+  const target = programStep
     ? welcomeProgramEl()
     : (step.target ? document.getElementById(step.target) : null);
   const rect = target ? target.getBoundingClientRect() : null;
@@ -1182,20 +1193,18 @@ function paintWelcomeStep(options) {
     return;
   }
   root.classList.remove('is-center');
-  if (options.scroll !== false && !target.closest('.mobile-dock')) {
-    unlockWelcomeScroll();
-    target.scrollIntoView({ block: phoneProgram ? 'start' : 'center', inline: 'nearest' });
+  if (!options.box && options.scroll !== false && !target.closest('.mobile-dock')) {
+    welcomeScrollTarget(target, programStep);
   }
-  const raw = options.box || target.getBoundingClientRect();
   if (!options.box) {
+    lockWelcomeScroll();
     window.requestAnimationFrame(() => {
       if (!welcomeTourOn) return;
-      const fresh = target.getBoundingClientRect();
-      if (Math.abs(fresh.top - raw.top) > 2 || Math.abs(fresh.left - raw.left) > 2) {
-        paintWelcomeStep({ scroll: false, box: fresh });
-      }
+      paintWelcomeStep({ scroll: false, box: target.getBoundingClientRect() });
     });
+    return;
   }
+  const raw = options.box;
   const fitted = welcomeHoleBox(raw) || raw;
   const pad = 6;
   hole.hidden = false;
@@ -1919,6 +1928,8 @@ document.addEventListener('click', (event) => {
 }, true);
 
 let shopCustomers = [];
+let shopFeedback = [];
+let feedbackLoaded = false;
 let openContactKey = '';
 
 function hideContactSuggest() {
@@ -2099,12 +2110,13 @@ async function loadCustomers() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return;
     shopCustomers = Array.isArray(data.customers) ? data.customers : [];
-    const count = document.getElementById('statCustomers');
-    if (count) count.textContent = String(shopCustomers.length);
+    const count = document.getElementById('sideCustomerCount');
+    if (count) count.textContent = shopCustomers.length ? String(shopCustomers.length) : '';
     if (document.getElementById('customersModal')?.style.display === 'flex') {
       renderCustomerList();
       if (openContactKey) refreshOpenCustomer();
     }
+    if (document.getElementById('feedbackModal')?.style.display === 'flex') renderFeedbackList();
   } catch (err) {}
 }
 
@@ -2147,11 +2159,91 @@ function renderCustomerDetail(contact) {
   if (meta) meta.textContent = contactMeta(contact) || '';
   if (last) last.textContent = contactVisitSummary(visits);
   if (history) history.innerHTML = visitRowsHtml(visits);
+  const reviews = document.getElementById('customerDetailReviews');
+  if (reviews) {
+    const mine = shopFeedback.filter((row) => row.contact_key && row.contact_key === contact.contact_key);
+    reviews.hidden = !mine.length;
+    reviews.innerHTML = mine.map((row) => `
+      <div class="apt-row">
+        <div>
+          <div class="feedback-stars">${feedbackStars(row.stars)}</div>
+          <div class="apt-row-meta">${escapeHtml([row.service_name, feedbackWhen(row)].filter(Boolean).join(' · '))}</div>
+          ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
+        </div>
+      </div>`).join('');
+  }
+}
+
+function feedbackStars(count) {
+  const n = Math.max(0, Math.min(5, Number(count) || 0));
+  return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(n);
+}
+
+function feedbackWhen(row) {
+  const date = String(row && row.date || '');
+  const match = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const pretty = match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+  const time = String(row && row.start_time || '').slice(0, 5);
+  return [pretty, time].filter(Boolean).join(' ');
+}
+
+async function loadFeedback() {
+  if (!currentBusinessCode) return;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/feedback`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return;
+    shopFeedback = Array.isArray(data.feedback) ? data.feedback : [];
+    feedbackLoaded = true;
+    renderFeedbackList();
+    if (openContactKey) refreshOpenCustomer();
+  } catch (err) {}
+}
+
+function renderFeedbackList() {
+  const list = document.getElementById('feedbackList');
+  if (!list) return;
+  if (!shopFeedback.length) {
+    list.innerHTML = '<p class="today-empty">Οι κριτικές εμφανίζονται εδώ αφού ο πελάτης απαντήσει στο email που φεύγει μετά τη συνεδρία.</p>';
+    return;
+  }
+  list.innerHTML = shopFeedback.map((row, index) => {
+    const contact = shopCustomers.find((item) => item.contact_key && item.contact_key === row.contact_key);
+    const when = [row.service_name, feedbackWhen(row)].filter(Boolean).join(' · ');
+    return `
+    <div class="apt-row">
+      <div>
+        <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}</div>
+        <div class="feedback-stars">${feedbackStars(row.stars)}</div>
+        <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
+        ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
+        ${contact ? `<button type="button" class="btn btn-outline" data-index="${index}" style="margin-top:0.55rem;">Άνοιγμα επαφής</button>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('button[data-index]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const row = shopFeedback[Number(button.getAttribute('data-index'))];
+      const contact = row && shopCustomers.find((item) => item.contact_key === row.contact_key);
+      if (!contact) return;
+      closeModal('feedbackModal');
+      openCustomers();
+      openCustomerDetail(contact);
+    });
+  });
+}
+
+function openFeedback() {
+  openModal('feedbackModal');
+  renderFeedbackList();
+  if (!shopCustomers.length) loadCustomers();
+  loadFeedback();
 }
 
 function openCustomerDetail(contact) {
   if (!contact) return;
   openContactKey = contact.contact_key || '';
+  if (!feedbackLoaded) loadFeedback();
   const browse = document.getElementById('customerBrowse');
   const detail = document.getElementById('customerDetail');
   const lead = document.getElementById('customersLead');
@@ -3343,7 +3435,6 @@ async function fetchAppointments() {
     appointmentsLoaded = true;
     noteOpenRequests();
     await applyPendingNav();
-    maybeOpenDayBrief();
     if (document.getElementById('dayBriefModal')?.style.display === 'flex') renderDayBrief();
     if (document.getElementById('listModal').style.display === 'flex') {
       renderAppointmentList();
@@ -4031,8 +4122,11 @@ function syncReminderRepeatNote() {
   } else if (repeat === 'weekly') {
     note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Το «Ολοκληρώθηκε» την βγάζει μέχρι την επόμενη.';
   } else {
-    note.textContent = 'Φτάνει στην ειδοποίηση την ώρα που διαλέγεις. Το κείμενο είναι μόνο αυτό που γράφεις εδώ.';
+    note.textContent = '';
+    note.hidden = true;
+    return;
   }
+  note.hidden = false;
 }
 
 function openReminderModal(slot, item) {
