@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261207b">
+    <link rel="stylesheet" href="manager_style.css?v=20261207d">
 </head>
 <body data-theme="light">
 
@@ -160,7 +160,6 @@
       <button type="button" class="manager-side-btn" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
-      <button type="button" class="manager-side-btn" onclick="openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
       <button type="button" class="manager-side-btn" onclick="openMyQr()" title="QR της σελίδας πελάτη — λήψη ή κοινοποίηση"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
@@ -293,7 +292,6 @@
         </div>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
-        <button type="button" class="mobile-more-action" data-feature="notes" onclick="closeMobileMore(); openStickyBoard()"><i data-lucide="sticky-note" size="18"></i><span>Σημειώσεις</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
@@ -301,9 +299,6 @@
       </div>
     </div>
 
-    <button type="button" id="notesFloatBtn" class="notes-float" data-feature="notes" onclick="openStickyBoard()" aria-label="Σημειώσεις" title="Σημειώσεις">
-      <i data-lucide="sticky-note" size="18"></i>
-    </button>
   </div>
 
   <!-- Settings Modal -->
@@ -390,7 +385,7 @@
               <input type="checkbox" id="setEmailNotify" checked>
               Email προς εσένα
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας. Ισχύει και για τις υπενθυμίσεις των σημειώσεων.</span>
+              <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας.</span>
             </label>
           </div>
 
@@ -656,10 +651,6 @@
               Λίστα αναμονής
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Όταν γεμίζει η μέρα, ο πελάτης μπορεί να μπει σε ουρά.</span>
-            </label>
-            <label class="remember-me" style="margin-top:0.65rem;">
-              <input type="checkbox" id="featNotes" checked>
-              Εσωτερικές σημειώσεις
             </label>
             <label class="remember-me" style="margin-top:0.65rem;">
               <input type="checkbox" id="featInstagram" checked>
@@ -1164,7 +1155,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Πάτα το κουτί του πελάτη, γράψε την απάντηση και φεύγει email. Αν απαντήσεις από το Telegram, η ίδια απάντηση φαίνεται εδώ.</p>
+      <p class="guide-note" style="margin-top:0;">Ερωτήσεις από τη φόρμα. Πάτα το κουτί του πελάτη, γράψε την απάντηση και φεύγει email.</p>
       <div id="questionsList" class="apt-list"></div>
     </div>
   </div>
@@ -1195,7 +1186,10 @@
       <div class="modal-head">
         <div>
           <h2 style="margin:0;">Εγκατάσταση στο κινητό</h2>
-          <p class="settings-hint">Άνοιξε το <strong>quickbook.gr/manager.html</strong> στον browser του κινητού, συνδέσου μία φορά και ακολούθησε τα βήματα παρακάτω. Προτίμησε την εγκατάσταση, όχι μόνο το εικονίδιο.</p>
+          <div class="home-guide-desk">
+            <p class="settings-hint">Άνοιξε το <strong>quickbook.gr/manager.html</strong> στον browser του κινητού, συνδέσου μία φορά και ακολούθησε τα βήματα παρακάτω.</p>
+            <div id="installQr" aria-label="QR για άνοιγμα στον browser του κινητού"></div>
+          </div>
         </div>
         <button type="button" class="icon-close" onclick="closeModal('homeGuideModal')" aria-label="Κλείσιμο">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -1266,36 +1260,6 @@
     </div>
   </div>
 
-  <!-- Sticky notes board -->
-  <div class="modal" id="notesModal">
-    <div class="modal-content notes-modal-content">
-      <div class="notes-head">
-        <div>
-          <h3 style="margin:0;">Σημειώσεις</h3>
-          <p class="notes-lead">Χαρτάκια μόνο για εσένα. Τα νέα μπαίνουν πάνω. Καρφίτσωμα, αναζήτηση, υπενθύμιση στο κινητό και στο email.</p>
-        </div>
-        <button type="button" class="icon-close" onclick="closeModal('notesModal')" aria-label="Κλείσιμο">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        </button>
-      </div>
-      <form class="notes-compose" onsubmit="createStickyNote(event)">
-        <textarea class="field note-compose-paper" id="noteBody" rows="3" maxlength="800" placeholder="π.χ. Να πάρω σαμπουάν · Να καλέσω τον Γιώργο για Τρίτη" required></textarea>
-        <div class="notes-compose-row">
-          <span class="notes-compose-hint">Το To-do είναι λίστα. Enter ανοίγει το επόμενο κουτάκι.</span>
-          <div class="notes-compose-actions">
-            <button type="button" class="btn btn-outline" onclick="createTodoNote()">To-do</button>
-            <button type="submit" class="btn"><i data-lucide="plus" size="16"></i> Κόλλησε</button>
-          </div>
-        </div>
-      </form>
-      <label class="notes-search-wrap">
-        <i data-lucide="search" size="16"></i>
-        <input class="notes-search" id="notesSearch" type="search" placeholder="Αναζήτηση σημειώσεων" autocomplete="off" oninput="renderStickyNotes()">
-      </label>
-      <div id="notesBoard" class="notes-board"></div>
-    </div>
-  </div>
-
   <!-- [SECTION: HTML-CLIENT] πλευρικό ιστορικό πελάτη -->
 
   <aside id="clientDrawer" class="client-drawer">
@@ -1308,7 +1272,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261207b"></script>
+<script src="manager.js?v=20261207d"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

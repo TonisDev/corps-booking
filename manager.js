@@ -12,7 +12,6 @@
  *  5040  JS-BULK
  *  5178  JS-CLIENT
  *  5339  JS-TOAST
- *  5470  JS-NOTES
  */
 // [SECTION: JS-SETUP]
 const WORKER_URL = "https://corporate-bookings.tonisdevv.workers.dev";
@@ -999,11 +998,9 @@ async function refreshDashboard(silent) {
   }
 }
 
-function renderAdminQr() {
-  const box = document.getElementById('adminQr');
+function paintQrBox(box, url, size) {
   if (!box) return;
-  const url = managerLoginUrl();
-  if (box.dataset.url === url) return;
+  if (box.dataset.url === url && box.childElementCount) return;
   box.innerHTML = '';
   box.dataset.url = url;
   if (typeof QRCode === 'undefined') {
@@ -1012,10 +1009,18 @@ function renderAdminQr() {
   }
   new QRCode(box, {
     text: url,
-    width: 120,
-    height: 120,
+    width: size,
+    height: size,
     correctLevel: QRCode.CorrectLevel.M
   });
+}
+
+function renderAdminQr() {
+  paintQrBox(document.getElementById('adminQr'), managerLoginUrl(), 120);
+}
+
+function renderInstallQr() {
+  paintQrBox(document.getElementById('installQr'), managerLoginUrl(), 148);
 }
 
 function extraLabelsFromRaw(raw, instagram, extraLabel) {
@@ -1432,7 +1437,6 @@ function featureOn(key) {
 
 function applyFeatureUi() {
   const bucketOn = featureOn('bucket');
-  const notesOn = featureOn('notes');
   const igOn = featureOn('instagram');
   ['bookBucketBtn', 'listAddBucketBtn'].forEach((id) => {
     const el = document.getElementById(id);
@@ -1441,9 +1445,6 @@ function applyFeatureUi() {
   });
   const unsCard = document.querySelector('.stat-card[onclick*="unscheduled"]');
   if (unsCard) unsCard.style.display = bucketOn ? '' : 'none';
-  document.querySelectorAll('[onclick="openStickyBoard()"], [data-feature="notes"]').forEach((el) => {
-    el.style.display = notesOn ? '' : 'none';
-  });
   document.querySelectorAll('[onclick="copyInstagramPack()"], [data-feature="instagram"]').forEach((el) => {
     el.style.display = igOn ? '' : 'none';
   });
@@ -3014,7 +3015,7 @@ function openAppointmentList(kind) {
     all: 'Εκκρεμή και εγκεκριμένα της σημερινής μέρας.',
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
-    history: 'Ραντεβού και κλειστά slots που έχουν ήδη περάσει.',
+    history: 'Ραντεβού υπενθυμίσεις και κλειστά slots που έχουν ήδη περάσει.',
     unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
@@ -5488,8 +5489,6 @@ function openSettingsModal() {
   if (featBucket) featBucket.checked = feats.bucket !== false;
   const featWaitlist = document.getElementById('featWaitlist');
   if (featWaitlist) featWaitlist.checked = featureOn('waitlist');
-  const featNotes = document.getElementById('featNotes');
-  if (featNotes) featNotes.checked = feats.notes !== false;
   const featInstagram = document.getElementById('featInstagram');
   if (featInstagram) featInstagram.checked = feats.instagram !== false;
   renderConnectStatus();
@@ -5846,6 +5845,7 @@ function openModal(id) {
   if (!el) return;
   const already = el.style.display === 'flex';
   el.style.display = 'flex';
+  if (id === 'homeGuideModal') renderInstallQr();
   if (!already) pushOverlay('modal', id);
   el.style.zIndex = String(100 + Math.max(1, overlayStack.length) * 10);
   lucide.createIcons();
@@ -6289,7 +6289,6 @@ async function saveSettings(e) {
         features: {
           bucket: document.getElementById('featBucket') ? document.getElementById('featBucket').checked : true,
           waitlist: document.getElementById('featWaitlist') ? document.getElementById('featWaitlist').checked : true,
-          notes: document.getElementById('featNotes') ? document.getElementById('featNotes').checked : true,
           instagram: document.getElementById('featInstagram') ? document.getElementById('featInstagram').checked : true,
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
@@ -6565,7 +6564,6 @@ function navFromParts(parts) {
     const id = /^q_[0-9]+$/.test(parts[1] || '') ? parts[1] : '';
     return { t: 'questions', id };
   }
-  if (kind === 'note' && /^note_[A-Za-z0-9]+$/.test(parts[1] || '')) return { t: 'note', id: parts[1] };
   if (kind === 'apt' && /^apt_[A-Za-z0-9]+$/.test(parts[1] || '')) {
     const list = LIST_KINDS.includes(parts[2]) ? parts[2] : 'pending';
     return { t: 'apt', id: parts[1], list };
@@ -6601,10 +6599,6 @@ async function applyPendingNav() {
   }
   if (nav.t === 'questions') {
     openQuestionsModal(nav.id);
-    return;
-  }
-  if (nav.t === 'note') {
-    openStickyBoard(nav.id);
     return;
   }
   if (nav.t === 'list') {
@@ -6753,394 +6747,6 @@ function showToast(text, isError = false, undoable = false) {
   clearTimeout(toastTimer);
   clearTimeout(toastHideTimer);
   toastTimer = setTimeout(hideToast, canUndo ? 12000 : 3000);
-}
-
-// [SECTION: JS-NOTES] — sticky notes board ανά επιχείρηση
-let shopNotesCache = [];
-let pendingNoteFocus = '';
-let pendingTodoCursor = -1;
-let todoSaving = false;
-
-function foldNoteSearch(value) {
-  return String(value || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ς/g, 'σ');
-}
-
-function noteFetchMessage(err, fallback) {
-  const msg = err && err.message ? String(err.message) : '';
-  if (!msg || msg === 'Failed to fetch' || msg === 'Load failed') {
-    return fallback || 'Δεν έγινε η επικοινωνία. Δοκίμασε ξανά.';
-  }
-  return msg;
-}
-
-function noteRemindValue(note) {
-  const value = String(note && note.remind_at || '');
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? value : '';
-}
-
-const TODO_MARK = '§todo';
-
-function isTodoNote(note) {
-  return String(note && note.color || '') === 'todo' || String(note && note.body || '').startsWith(TODO_MARK + '\n');
-}
-
-function parseTodoItems(body) {
-  let text = String(body || '');
-  if (text.startsWith(TODO_MARK + '\n')) text = text.slice(TODO_MARK.length + 1);
-  const lines = text.split('\n');
-  const items = lines.map((line) => {
-    const marked = line.match(/^([01])\t(.*)$/);
-    if (marked) return { done: marked[1] === '1', text: marked[2] };
-    return { done: false, text: line };
-  });
-  return items.length ? items : [{ done: false, text: '' }];
-}
-
-function serializeTodoItems(items) {
-  const list = items.length ? items : [{ done: false, text: '' }];
-  const lines = list.map((item) => `${item.done ? '1' : '0'}\t${String(item.text || '').replace(/[\t\n\r]/g, ' ')}`).join('\n');
-  return `${TODO_MARK}\n${lines}`;
-}
-
-function noteSearchText(note) {
-  if (!isTodoNote(note)) return String(note && note.body || '');
-  return parseTodoItems(note.body).map((item) => item.text).join('\n');
-}
-
-function sortedShopNotes(list) {
-  return list.slice().sort((a, b) => {
-    const pinDelta = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
-    if (pinDelta) return pinDelta;
-    return String(b.created_at || '').localeCompare(String(a.created_at || ''));
-  });
-}
-
-function openStickyBoard(noteId) {
-  pendingNoteFocus = typeof noteId === 'string' ? noteId : '';
-  const search = document.getElementById('notesSearch');
-  if (search && pendingNoteFocus) search.value = '';
-  const body = document.getElementById('noteBody');
-  if (body && !pendingNoteFocus) body.value = '';
-  openModal('notesModal');
-  loadStickyNotes();
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-}
-
-async function loadStickyNotes() {
-  const board = document.getElementById('notesBoard');
-  if (!board || !currentBusinessCode) return;
-  board.innerHTML = '<p class="notes-empty">Φόρτωση…</p>';
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Οι σημειώσεις δεν φορτώθηκαν.');
-    shopNotesCache = data.notes || [];
-    renderStickyNotes();
-  } catch (err) {
-    if (err.message === 'Unauthorized') return;
-    board.innerHTML = `<p class="error-text" style="margin:0;">${escapeHtml(noteFetchMessage(err, 'Οι σημειώσεις δεν φορτώθηκαν.'))}</p>`;
-  }
-}
-
-function renderStickyNotes() {
-  const board = document.getElementById('notesBoard');
-  if (!board) return;
-  const query = foldNoteSearch(document.getElementById('notesSearch')?.value || '').trim();
-  const notes = sortedShopNotes(shopNotesCache).filter((note) => {
-    if (!query) return true;
-    return foldNoteSearch(noteSearchText(note)).includes(query);
-  });
-  const scroll = board.scrollTop;
-  if (!shopNotesCache.length) {
-    board.innerHTML = '<p class="notes-empty">Δεν έχεις κολλήσει ακόμα σημείωση. Γράψε κάτι πάνω και πάτα «Κόλλησε».</p>';
-    return;
-  }
-  if (!notes.length) {
-    board.innerHTML = '<p class="notes-empty">Καμία σημείωση δεν ταιριάζει.</p>';
-    return;
-  }
-  board.innerHTML = notes.map((note) => {
-    const id = jsString(note.id);
-    const remind = noteRemindValue(note);
-    const todo = isTodoNote(note);
-    const content = todo
-      ? `<div class="todo-list" onclick="event.stopPropagation()">${parseTodoItems(note.body).map((item, index) => `
-          <div class="todo-item${item.done ? ' is-done' : ''}">
-            <input type="checkbox" ${item.done ? 'checked' : ''} aria-label="Έγινε" onchange="toggleTodoItem('${id}', ${index}, this.checked)">
-            <input class="todo-item-text" data-index="${index}" type="text" maxlength="240" value="${escapeHtml(item.text)}"
-              placeholder="Νέο to-do"
-              onkeydown="todoItemKeydown(event, '${id}', ${index})"
-              onblur="saveTodoFromDom('${id}')">
-          </div>`).join('')}</div>`
-      : `<textarea class="sticky-note-body" maxlength="800"
-        onclick="event.stopPropagation()"
-        onfocus="this.dataset.orig = this.value"
-        onblur="saveStickyNoteBody('${id}', this.value)">${escapeHtml(note.body || '')}</textarea>`;
-    return `
-    <article class="sticky-note${todo ? ' is-todo' : ''}${note.pinned ? ' is-pinned' : ''}" data-id="${escapeHtml(note.id)}"
-      onclick="focusStickyNote(event, '${id}')">
-      <div class="sticky-note-top">
-        <button type="button" class="sticky-note-pin${note.pinned ? ' is-on' : ''}" title="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-label="${note.pinned ? 'Ξεκαρφίτσωμα' : 'Καρφίτσωμα'}" aria-pressed="${note.pinned ? 'true' : 'false'}" onclick="event.stopPropagation(); toggleStickyNotePin('${id}', ${note.pinned ? 'false' : 'true'})"><i data-lucide="pin"></i></button>
-        <button type="button" class="sticky-note-del" onclick="event.stopPropagation(); deleteStickyNote('${id}')" title="Διαγραφή" aria-label="Διαγραφή">×</button>
-      </div>
-      ${content}
-      <div class="sticky-note-alarm-row" onclick="event.stopPropagation()">
-        <label class="sticky-note-alarm">
-          <i data-lucide="bell"></i>
-          <input type="datetime-local" value="${escapeHtml(remind)}" aria-label="Υπενθύμιση" onchange="saveStickyNoteRemind('${id}', this.value)">
-        </label>
-        ${remind ? `<button type="button" class="sticky-note-alarm-clear" onclick="saveStickyNoteRemind('${id}', '')" title="Χωρίς υπενθύμιση" aria-label="Χωρίς υπενθύμιση">×</button>` : ''}
-        ${note.remind_sent && remind ? '<span class="sticky-note-alarm-sent">Στάλθηκε</span>' : ''}
-      </div>
-    </article>`;
-  }).join('');
-  if (pendingNoteFocus) {
-    const target = board.querySelector(`.sticky-note[data-id="${CSS.escape(pendingNoteFocus)}"]`);
-    pendingNoteFocus = '';
-    const cursor = pendingTodoCursor;
-    pendingTodoCursor = -1;
-    if (target) {
-      target.classList.add('is-target');
-      target.scrollIntoView({ block: 'center' });
-      const area = cursor >= 0
-        ? target.querySelector(`.todo-item-text[data-index="${cursor}"]`)
-        : target.querySelector('.sticky-note-body, .todo-item-text');
-      if (area) area.focus({ preventScroll: true });
-    }
-  } else {
-    board.scrollTop = scroll;
-  }
-  if (typeof lucide !== 'undefined') lucide.createIcons();
-}
-
-function focusStickyNote(event, id) {
-  if (event.target.closest('textarea, button, label, input, .todo-list')) return;
-  const note = document.querySelector(`.sticky-note[data-id="${CSS.escape(id)}"] .sticky-note-body, .sticky-note[data-id="${CSS.escape(id)}"] .todo-item-text`);
-  if (note) {
-    note.focus();
-    const len = note.value.length;
-    try { note.setSelectionRange(len, len); } catch (_) { /* ignore */ }
-  }
-}
-
-function readTodoDom(id) {
-  const root = document.querySelector(`.sticky-note[data-id="${CSS.escape(id)}"] .todo-list`);
-  if (!root) return null;
-  return [...root.querySelectorAll('.todo-item')].map((row) => ({
-    done: !!row.querySelector('input[type="checkbox"]')?.checked,
-    text: row.querySelector('.todo-item-text')?.value || ''
-  }));
-}
-
-async function commitTodo(id, items, focusIndex) {
-  const row = shopNotesCache.find((note) => note.id === id);
-  if (!row) return;
-  row.body = serializeTodoItems(items).slice(0, 800);
-  row.color = 'todo';
-  if (focusIndex >= 0) {
-    pendingNoteFocus = id;
-    pendingTodoCursor = focusIndex;
-  }
-  todoSaving = true;
-  renderStickyNotes();
-  todoSaving = false;
-  try {
-    await patchStickyNote(id, { body: row.body, color: 'todo' });
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
-  }
-}
-
-function todoItemKeydown(event, id, index) {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    const items = readTodoDom(id);
-    if (!items) return;
-    items.splice(index + 1, 0, { done: false, text: '' });
-    commitTodo(id, items, index + 1);
-    return;
-  }
-  if (event.key === 'Backspace' && !event.target.value && index > 0) {
-    event.preventDefault();
-    const items = readTodoDom(id);
-    if (!items || items.length < 2) return;
-    items.splice(index, 1);
-    commitTodo(id, items, index - 1);
-  }
-}
-
-function toggleTodoItem(id, index, done) {
-  const items = readTodoDom(id);
-  if (!items || !items[index]) return;
-  items[index].done = !!done;
-  commitTodo(id, items, -1);
-}
-
-function saveTodoFromDom(id) {
-  if (todoSaving) return;
-  const items = readTodoDom(id);
-  if (!items) return;
-  const row = shopNotesCache.find((note) => note.id === id);
-  if (!row) return;
-  const body = serializeTodoItems(items).slice(0, 800);
-  if (body === row.body) return;
-  row.body = body;
-  patchStickyNote(id, { body, color: 'todo' }).catch((err) => {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
-  });
-}
-
-async function patchStickyNote(id, payload) {
-  const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ id }, payload))
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Δεν αποθηκεύτηκε.');
-  return data;
-}
-
-async function createStickyNote(event) {
-  event.preventDefault();
-  const input = document.getElementById('noteBody');
-  const body = (input?.value || '').trim();
-  if (!body) return;
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Η σημείωση δεν αποθηκεύτηκε.');
-    input.value = '';
-    const search = document.getElementById('notesSearch');
-    if (search) search.value = '';
-    await loadStickyNotes();
-    const board = document.getElementById('notesBoard');
-    if (board) board.scrollTop = 0;
-    showToast('Κολλήθηκε σημείωση.');
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η σημείωση δεν αποθηκεύτηκε.'), true);
-  }
-}
-
-async function saveStickyNoteBody(id, body) {
-  const text = String(body || '').trim();
-  if (!text) {
-    showToast('Άδεια σημείωση — γράψε κάτι ή διέγραψέ την.', true);
-    await loadStickyNotes();
-    return;
-  }
-  try {
-    await patchStickyNote(id, { body: text });
-    const row = shopNotesCache.find((n) => n.id === id);
-    if (row) row.body = text;
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err), true);
-  }
-}
-
-async function createTodoNote() {
-  const input = document.getElementById('noteBody');
-  const raw = String(input?.value || '').trim();
-  const lines = raw ? raw.split(/\n/).map((line) => line.trim()).filter(Boolean) : [''];
-  const body = serializeTodoItems(lines.map((text) => ({ done: false, text }))).slice(0, 800);
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ body, color: 'todo' })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Το to-do δεν αποθηκεύτηκε.');
-    if (input) input.value = '';
-    const search = document.getElementById('notesSearch');
-    if (search) search.value = '';
-    pendingNoteFocus = data.id || '';
-    pendingTodoCursor = Math.max(0, lines.length - 1);
-    await loadStickyNotes();
-    const board = document.getElementById('notesBoard');
-    if (board) board.scrollTop = 0;
-    showToast('Κολλήθηκε to-do.');
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το to-do δεν αποθηκεύτηκε.'), true);
-  }
-}
-
-async function toggleStickyNotePin(id, pinned) {
-  try {
-    await patchStickyNote(id, { pinned: !!pinned });
-    const row = shopNotesCache.find((n) => n.id === id);
-    if (row) row.pinned = pinned ? 1 : 0;
-    renderStickyNotes();
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Το καρφίτσωμα δεν αποθηκεύτηκε.'), true);
-  }
-}
-
-async function saveStickyNoteRemind(id, value) {
-  const remindAt = String(value || '').slice(0, 16);
-  try {
-    await patchStickyNote(id, { remind_at: remindAt });
-    const row = shopNotesCache.find((n) => n.id === id);
-    if (row) {
-      row.remind_at = remindAt;
-      row.remind_sent = 0;
-    }
-    renderStickyNotes();
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η υπενθύμιση δεν αποθηκεύτηκε.'), true);
-    await loadStickyNotes();
-  }
-}
-
-async function deleteStickyNote(id) {
-  if (!confirm('Να διαγραφεί αυτή η σημείωση;')) return;
-  const snap = shopNotesCache.find((n) => n.id === id);
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Δεν διαγράφηκε.');
-    lastUndo = snap ? { type: 'note-delete', snapshot: snap } : null;
-    await loadStickyNotes();
-    showToast('Η σημείωση διαγράφηκε.', false, true);
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Δεν διαγράφηκε.'), true);
-  }
-}
-
-async function restoreStickyNote(snapshot) {
-  if (!snapshot) return;
-  try {
-    const res = await adminFetch(`/api/${currentBusinessCode}/admin/notes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        body: snapshot.body || '',
-        color: snapshot.color || 'yellow',
-        done: !!snapshot.done,
-        pinned: !!snapshot.pinned,
-        remind_at: noteRemindValue(snapshot),
-        remind_sent: snapshot.remind_sent ? 1 : 0
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Η αναίρεση απέτυχε.');
-    await loadStickyNotes();
-    showToast('Η σημείωση επαναφέρθηκε.');
-  } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(noteFetchMessage(err, 'Η αναίρεση απέτυχε.'), true);
-  }
 }
 
 // Εμφάνιση μηνύματος logout (π.χ. λήξη συνεδρίας) μετά από reload, αν υπάρχει.
