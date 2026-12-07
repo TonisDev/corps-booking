@@ -18,9 +18,10 @@
 const WORKER_URL = "https://corporate-bookings.tonisdevv.workers.dev";
 
 function parseOptionalPrice(raw) {
-  if (raw === null || raw === undefined || raw === '') return null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0 || n > 10000) return null;
+  return Math.round(n * 100) / 100;
 }
 
 function optionalPriceInputValue(price) {
@@ -1017,18 +1018,33 @@ function renderAdminQr() {
   });
 }
 
+function extraLabelsFromRaw(raw, instagram, extraLabel) {
+  if (raw && Array.isArray(raw.extras)) {
+    return raw.extras
+      .map((item) => String(typeof item === 'string' ? item : (item && item.label) || '').trim())
+      .filter(Boolean)
+      .slice(0, 3);
+  }
+  if (!instagram) return [];
+  const label = String(extraLabel || '').trim();
+  return [label || 'Instagram'];
+}
+
 function formFieldsFromTenant(tenant) {
-  const d = { phone: true, email: true, instagram: true, notes: true, extra_label: 'Instagram' };
+  const d = { phone: true, email: true, instagram: true, notes: true, extra_label: 'Instagram', extras: ['Instagram'] };
   const raw = tenant && tenant.form_fields;
   if (!raw || typeof raw !== 'object') return d;
   const instagram = raw.instagram !== false && raw.instagram !== 0 && raw.instagram !== '0';
   const hasLabel = Object.prototype.hasOwnProperty.call(raw, 'extra_label');
+  const extra_label = hasLabel ? String(raw.extra_label || '').trim() : (instagram ? 'Instagram' : '');
+  const extras = extraLabelsFromRaw(raw, instagram, extra_label);
   return {
     phone: raw.phone !== false && raw.phone !== 0 && raw.phone !== '0',
     email: raw.email !== false && raw.email !== 0 && raw.email !== '0',
-    instagram,
+    instagram: extras.length > 0,
     notes: raw.notes !== false && raw.notes !== 0 && raw.notes !== '0',
-    extra_label: hasLabel ? String(raw.extra_label || '').trim() : (instagram ? 'Instagram' : '')
+    extra_label: extras[0] || '',
+    extras
   };
 }
 
@@ -1047,9 +1063,12 @@ function extraFieldTitle() {
 }
 
 function formFieldBoxes() {
-  return ['formFieldPhone', 'formFieldEmail', 'formFieldInstagram', 'formFieldNotes']
-    .map((id) => document.getElementById(id))
-    .filter(Boolean);
+  const ids = ['formFieldPhone', 'formFieldEmail', 'formFieldNotes'];
+  for (let i = 1; i <= 3; i++) {
+    const row = document.getElementById('extraFieldRow' + i);
+    if (row && !row.hidden) ids.push('formFieldExtra' + i);
+  }
+  return ids.map((id) => document.getElementById(id)).filter(Boolean);
 }
 
 function syncFormFieldSelect() {
@@ -1069,23 +1088,28 @@ function syncEmailFieldWarn() {
 }
 
 function toggleFormFields(checked) {
-  if (checked) {
-    formFieldBoxes().forEach((box) => { box.checked = true; });
-  } else {
-    const instagram = document.getElementById('formFieldInstagram');
-    const notes = document.getElementById('formFieldNotes');
-    if (instagram) instagram.checked = false;
-    if (notes) notes.checked = false;
-  }
-  syncExtraField();
+  const ids = checked
+    ? ['formFieldPhone', 'formFieldEmail', 'formFieldNotes', 'formFieldExtra1', 'formFieldExtra2', 'formFieldExtra3']
+    : ['formFieldExtra1', 'formFieldExtra2', 'formFieldExtra3', 'formFieldNotes'];
+  ids.forEach((id) => {
+    const box = document.getElementById(id);
+    if (box) box.checked = checked;
+  });
+  syncExtraFields();
   syncFormFieldSelect();
 }
 
-function syncExtraField() {
-  const on = document.getElementById('formFieldInstagram');
-  const input = document.getElementById('formFieldExtraLabel');
-  if (!on || !input) return;
-  input.style.display = on.checked ? 'block' : 'none';
+function syncExtraFields() {
+  for (let i = 1; i <= 3; i++) {
+    const row = document.getElementById('extraFieldRow' + i);
+    const box = document.getElementById('formFieldExtra' + i);
+    const input = document.getElementById('formFieldExtraLabel' + i);
+    if (!row || !box || !input) continue;
+    const prev = i === 1 ? true : document.getElementById('formFieldExtra' + (i - 1)).checked;
+    if (!prev) box.checked = false;
+    row.hidden = !prev;
+    input.hidden = !box.checked;
+  }
 }
 
 function toggleNamedChecks(name, checked) {
@@ -1907,12 +1931,11 @@ function renderClockPicker(spec, opts) {
   bindBookWheels(picker, pickTick);
   picker.querySelectorAll('.book-clock-col').forEach(centerClockColumn);
   if (hint) {
-    if (!dated && spec.emptyHint) hint.textContent = spec.emptyHint;
-    else {
-      hint.textContent = spec.outside
-        ? 'Φαίνονται και ώρες εκτός ωραρίου.'
-        : 'Διαθέσιμες οι ώρες λειτουργίας του καταστήματος.';
-    }
+    let text = '';
+    if (!dated && spec.emptyHint) text = spec.emptyHint;
+    else if (spec.outside) text = 'Φαίνονται και ώρες εκτός ωραρίου.';
+    hint.textContent = text;
+    hint.hidden = !text;
   }
   if (spec.hour === 'bookHour') {
     syncBookPastWarning();
@@ -2383,6 +2406,7 @@ function initCalendar() {
     },
     eventShortHeight: 22,
     eventMinHeight: 28,
+    slotEventOverlap: false,
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     slotMinTime: bounds.slotMinTime,
@@ -2712,6 +2736,7 @@ function renderTodayList() {
       if (isUnscheduled(item) && !waitlistNeedsTime(item)) return false;
       if (item.status === 'CANCELLED' || item.status === 'REJECTED' || item.status === 'NO_SHOW') return false;
       if (waitlistNeedsTime(item)) return true;
+      if (item.status === 'REMINDER') return true;
       const [hh, mm] = String(item.start_time).slice(0, 5).split(':').map(Number);
       const startMins = (hh || 0) * 60 + (mm || 0);
       return startMins >= nowMins - 15;
@@ -2751,36 +2776,53 @@ function dayProgramRows() {
     .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
 }
 
+function dayReminderRows() {
+  const today = todayISO();
+  return allAppointments
+    .filter((item) => item.date === today && item.status === 'REMINDER')
+    .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
+}
+
 function dayBriefLine(item) {
+  const reminder = item.status === 'REMINDER';
   const bucket = isUnscheduled(item);
   const time = bucket ? appointmentTimeLabel(item) : String(item.start_time || '').slice(0, 5);
+  const title = reminder ? reminderTitle(item) : (item.customer_name || 'Χωρίς όνομα');
+  const meta = reminder ? 'Υπενθύμιση' : (item.service_name || '—');
   return `
     <button type="button" class="apt-row" data-id="${escapeHtml(item.id)}">
       <div class="apt-time${bucket ? ' is-bucket' : ''}">${escapeHtml(time)}</div>
       <div>
-        <div style="font-weight:650;">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</div>
-        <div class="apt-row-meta">${escapeHtml(item.service_name || '—')}</div>
+        <div style="font-weight:650;">${escapeHtml(title)}</div>
+        <div class="apt-row-meta">${escapeHtml(meta)}</div>
       </div>
     </button>`;
 }
 
 function renderDayBrief() {
   const rows = dayProgramRows();
+  const reminders = dayReminderRows();
   const bucket = featureOn('bucket') ? allAppointments.filter(isActiveBucketItem) : [];
   const sub = document.getElementById('dayBriefSubtitle');
   if (sub) {
     const count = rows.length === 1 ? '1 ραντεβού' : `${rows.length} ραντεβού`;
-    sub.textContent = `${formatLongGreekDate(todayISO())} · ${count}`;
+    const reminderCount = reminders.length === 1 ? '1 υπενθύμιση' : `${reminders.length} υπενθυμίσεις`;
+    sub.textContent = reminders.length
+      ? `${formatLongGreekDate(todayISO())} · ${count} · ${reminderCount}`
+      : `${formatLongGreekDate(todayISO())} · ${count}`;
   }
   const list = document.getElementById('dayBriefList');
   if (!list) return;
   const program = rows.length
     ? rows.map(dayBriefLine).join('')
     : '<p class="today-empty">Δεν υπάρχουν ραντεβού για σήμερα.</p>';
+  const reminderHtml = reminders.length
+    ? `<h3 class="apt-day">Υπενθυμίσεις · ${reminders.length}</h3>${reminders.map(dayBriefLine).join('')}`
+    : '';
   const bucketHtml = bucket.length
     ? `<h3 class="apt-day">Bucket List · ${bucket.length}</h3>${bucket.map(dayBriefLine).join('')}`
     : '';
-  list.innerHTML = program + bucketHtml;
+  list.innerHTML = program + reminderHtml + bucketHtml;
   list.querySelectorAll('.apt-row').forEach((btn) => {
     btn.addEventListener('click', () => {
       const found = allAppointments.find((row) => row.id === btn.getAttribute('data-id'));
@@ -2793,7 +2835,8 @@ let dayBriefOffered = false;
 
 function openDayBrief(force) {
   const rows = dayProgramRows();
-  if (!force && !rows.length) return;
+  const reminders = dayReminderRows();
+  if (!force && !rows.length && !reminders.length) return;
   let seen = false;
   try { seen = localStorage.getItem(dayBriefKey()) === '1'; } catch (err) { seen = false; }
   if (!force && seen) return;
@@ -2861,7 +2904,7 @@ function foldSearch(value) {
 
 function matchesQuery(item, q) {
   if (!q) return true;
-  const hay = foldSearch([item.customer_name, item.customer_phone, item.instagram, item.service_name, item.notes, item.date].join(' '));
+  const hay = foldSearch([item.customer_name, item.customer_phone, item.instagram, item.extra_2, item.extra_3, item.service_name, item.notes, item.date].join(' '));
   const needle = foldSearch(q);
   if (!searchRelaxed) return hay.includes(needle);
   return needle.split(/\s+/).filter(Boolean).every((part) => hay.includes(part));
@@ -3344,7 +3387,7 @@ function openAppointmentDetails(item, opts) {
       <div class="detail-row"><span class="detail-k">Ημερομηνία</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))}</strong></div>
       <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
       <div class="detail-row"><span class="detail-k">Email</span> <strong class="detail-v">${escapeHtml(item.customer_email || '-')}</strong></div>
-      ${item.instagram ? `<div class="detail-row"><span class="detail-k">${escapeHtml(extraFieldTitle())}</span> <strong class="detail-v">${escapeHtml(item.instagram)}</strong></div>` : ''}
+      ${extraDetailRows(item)}
       <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(item.service_name || '-')}${item.duration ? ` · ${escapeHtml(String(item.duration))} λεπτά` : ''}</strong></div>
       <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${escapeHtml(item.start_time || '-')} – ${escapeHtml(item.end_time || '-')}`}</strong></div>
       ${notesDetailRow(item)}
@@ -4225,17 +4268,44 @@ function syncEditCustomDuration() {
   input.innerHTML = durationOptionHtml(minutes);
 }
 
+function extraDetailRows(item) {
+  const labels = formFieldsFromTenant(currentTenantData).extras || [];
+  const values = [item && item.instagram, item && item.extra_2, item && item.extra_3];
+  return values.map((value, index) => {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    const label = labels[index] || 'Επιπλέον';
+    return `<div class="detail-row"><span class="detail-k">${escapeHtml(label)}</span> <strong class="detail-v">${escapeHtml(text)}</strong></div>`;
+  }).join('');
+}
+
+function paintEditExtra(index, label, value) {
+  const group = document.getElementById(index === 1 ? 'editExtraGroup' : 'editExtraGroup' + index);
+  const labelEl = document.getElementById(index === 1 ? 'editExtraLabel' : 'editExtraLabel' + index);
+  const input = document.getElementById(index === 1 ? 'editCustExtra' : 'editCustExtra' + index);
+  const text = String(value || '').trim();
+  const show = Boolean(label) || Boolean(text);
+  if (group) group.hidden = !show;
+  if (labelEl) labelEl.textContent = label || 'Επιπλέον';
+  if (input) input.value = text;
+}
+
+function editExtraValue(index) {
+  const group = document.getElementById(index === 1 ? 'editExtraGroup' : 'editExtraGroup' + index);
+  const input = document.getElementById(index === 1 ? 'editCustExtra' : 'editCustExtra' + index);
+  if (!group || group.hidden || !input) return '';
+  return input.value.trim();
+}
+
 function fillEditAppointmentForm(item) {
   const fields = formFieldsFromTenant(currentTenantData);
   document.getElementById('editCustName').value = item.customer_name || '';
   document.getElementById('editCustPhone').value = item.customer_phone || '';
   document.getElementById('editCustEmail').value = item.customer_email || '';
-  const extraGroup = document.getElementById('editExtraGroup');
-  const showExtra = fields.instagram || String(item.instagram || '').trim();
-  if (extraGroup) extraGroup.hidden = !showExtra;
-  const extraLabel = document.getElementById('editExtraLabel');
-  if (extraLabel) extraLabel.textContent = extraFieldTitle();
-  document.getElementById('editCustExtra').value = item.instagram || '';
+  const labels = fields.extras || [];
+  paintEditExtra(1, labels[0] || '', item.instagram);
+  paintEditExtra(2, labels[1] || '', item.extra_2);
+  paintEditExtra(3, labels[2] || '', item.extra_3);
   const service = document.getElementById('editServiceSelect');
   if (service) service.innerHTML = bucketServiceOptionsHtml(item.service_name, item.duration);
   document.getElementById('editApptNotes').value = appointmentOwnNotes(item);
@@ -4399,7 +4469,9 @@ async function saveAppointmentDetails() {
           name,
           phone: document.getElementById('editCustPhone')?.value.trim() || '',
           email,
-          instagram: document.getElementById('editCustExtra')?.value.trim() || '',
+          instagram: editExtraValue(1),
+          extra_2: editExtraValue(2),
+          extra_3: editExtraValue(3),
           service_name: picked.service_name,
           duration: picked.duration || 60,
           notes: document.getElementById('editApptNotes')?.value.trim() || '',
@@ -5463,10 +5535,16 @@ function openSettingsModal() {
   document.getElementById('formFieldPhone').checked = fields.phone;
   document.getElementById('formFieldEmail').checked = fields.email;
   syncEmailFieldWarn();
-  document.getElementById('formFieldInstagram').checked = fields.instagram;
   document.getElementById('formFieldNotes').checked = fields.notes;
-  document.getElementById('formFieldExtraLabel').value = fields.extra_label || '';
-  syncExtraField();
+  const extras = fields.extras || [];
+  for (let i = 1; i <= 3; i++) {
+    const box = document.getElementById('formFieldExtra' + i);
+    const input = document.getElementById('formFieldExtraLabel' + i);
+    if (!box || !input) continue;
+    box.checked = i <= extras.length;
+    input.value = extras[i - 1] || '';
+  }
+  syncExtraFields();
   syncFormFieldSelect();
   document.getElementById('setTelegramChatId').value = currentTenantData.telegram_chat_id || '';
   const botUser = String(currentTenantData.telegram_bot_username || '').replace(/^@/, '');
@@ -6092,19 +6170,29 @@ async function saveSettings(e) {
   const success_message = document.getElementById('setSuccessMessage').value.trim();
   const buffer_minutes = parseInt(document.getElementById('setBuffer').value) || 0;
   const telegram_chat_id = document.getElementById('setTelegramChatId').value.trim();
-  const extraOn = document.getElementById('formFieldInstagram').checked;
-  const extraLabel = document.getElementById('formFieldExtraLabel').value.trim();
-  if (extraOn && !extraLabel) {
-    showToast('Γράψε τίτλο για το επιπλέον πεδίο.', true);
-    document.getElementById('formFieldExtraLabel').focus();
-    return;
+  const extras = [];
+  for (let i = 1; i <= 3; i++) {
+    const row = document.getElementById('extraFieldRow' + i);
+    const box = document.getElementById('formFieldExtra' + i);
+    const input = document.getElementById('formFieldExtraLabel' + i);
+    if (!row || row.hidden || !box || !box.checked) continue;
+    const label = (input.value || '').trim();
+    if (!label) {
+      showToast('Γράψε τίτλο για το επιπλέον πεδίο.', true);
+      showSettingsPanel('form');
+      input.hidden = false;
+      input.focus();
+      return;
+    }
+    extras.push(label);
   }
   const form_fields = {
     phone: document.getElementById('formFieldPhone').checked,
     email: document.getElementById('formFieldEmail').checked,
-    instagram: extraOn,
+    instagram: extras.length > 0,
     notes: document.getElementById('formFieldNotes').checked,
-    extra_label: extraLabel
+    extra_label: extras[0] || '',
+    extras
   };
   if (!form_fields.phone && !form_fields.email) {
     showToast('Πρέπει να μείνει τηλέφωνο ή email στη φόρμα.', true);

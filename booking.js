@@ -41,9 +41,10 @@
         }
 
         function parseOptionalPrice(raw) {
-            if (raw === null || raw === undefined || raw === '') return null;
-            const n = Number(raw);
-            return Number.isFinite(n) && n > 0 ? n : null;
+            if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+            const n = Number(String(raw).trim().replace(',', '.'));
+            if (!Number.isFinite(n) || n < 0 || n > 10000) return null;
+            return Math.round(n * 100) / 100;
         }
 
         function formatServiceLabel(service) {
@@ -149,37 +150,50 @@
             document.getElementById('submitBtnText').textContent = 'Ναι, ενημερώστε με';
         }
 
+        function publicExtraLabels(raw) {
+            if (raw && Array.isArray(raw.extras)) {
+                return raw.extras.map((item) => String(item || '').trim()).filter(Boolean).slice(0, 3);
+            }
+            const instagram = !(raw && (raw.instagram === false || raw.instagram === 0));
+            const named = raw && Object.prototype.hasOwnProperty.call(raw, 'extra_label');
+            const extraLabel = named
+                ? String(raw.extra_label || '').trim()
+                : (instagram ? 'Instagram' : '');
+            return instagram && extraLabel ? [extraLabel] : [];
+        }
+
         function applyPublicFormFields(raw) {
             const fields = {
                 phone: raw && raw.phone !== false && raw.phone !== 0,
                 email: raw && raw.email !== false && raw.email !== 0,
-                instagram: !(raw && (raw.instagram === false || raw.instagram === 0)),
                 notes: !(raw && (raw.notes === false || raw.notes === 0))
             };
             if (!raw) {
                 fields.phone = true;
                 fields.email = true;
             }
-            const named = raw && Object.prototype.hasOwnProperty.call(raw, 'extra_label');
-            const extraLabel = named
-                ? String(raw.extra_label || '').trim()
-                : (fields.instagram ? 'Instagram' : '');
-            fields.instagram = fields.instagram && Boolean(extraLabel);
-            const extraLabelEl = document.getElementById('extraFieldLabel');
-            if (extraLabelEl && extraLabel) extraLabelEl.textContent = extraLabel;
-            const setWrap = (wrapId, inputId, on, required) => {
+            const extras = publicExtraLabels(raw);
+            const setWrap = (wrapId, inputId, labelId, label, on) => {
                 const wrap = document.getElementById(wrapId);
                 const input = document.getElementById(inputId);
+                const labelEl = labelId ? document.getElementById(labelId) : null;
+                if (labelEl && label) labelEl.textContent = label;
                 if (wrap) wrap.style.display = on ? '' : 'none';
                 if (input) {
-                    input.required = Boolean(on && required);
+                    input.required = false;
                     if (!on) input.value = '';
                 }
             };
-            setWrap('wrapPhone', 'phone', fields.phone, true);
-            setWrap('wrapEmail', 'email', fields.email, true);
-            setWrap('wrapInstagram', 'instagram', fields.instagram, false);
-            setWrap('wrapNotes', 'notes', fields.notes, false);
+            setWrap('wrapPhone', 'phone', '', '', fields.phone);
+            const phoneInput = document.getElementById('phone');
+            if (phoneInput) phoneInput.required = fields.phone;
+            setWrap('wrapEmail', 'email', '', '', fields.email);
+            const emailInput = document.getElementById('email');
+            if (emailInput) emailInput.required = fields.email;
+            setWrap('wrapInstagram', 'instagram', 'extraFieldLabel', extras[0] || '', Boolean(extras[0]));
+            setWrap('wrapExtra2', 'extra2', 'extraFieldLabel2', extras[1] || '', Boolean(extras[1]));
+            setWrap('wrapExtra3', 'extra3', 'extraFieldLabel3', extras[2] || '', Boolean(extras[2]));
+            setWrap('wrapNotes', 'notes', '', '', fields.notes);
         }
 
         function isoDate(date) {
@@ -552,6 +566,13 @@
             document.getElementById('payModal').classList.remove('hidden');
         }
 
+        function extraBookingValue(inputId, index) {
+            const labels = publicExtraLabels((businessData && businessData.form_fields) || null);
+            if (!labels[index]) return '';
+            const input = document.getElementById(inputId);
+            return input ? input.value.trim() : '';
+        }
+
         function buildBookingPayload(payMode) {
             const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
             const duration = parseInt(selectedOption.getAttribute('data-duration')) || 60;
@@ -565,7 +586,9 @@
                 name: document.getElementById('name').value.trim(),
                 phone: fields.phone === false ? '' : document.getElementById('phone').value.trim(),
                 email: fields.email === false ? '' : document.getElementById('email').value.trim(),
-                instagram: fields.instagram === false ? '' : document.getElementById('instagram').value.trim(),
+                instagram: extraBookingValue('instagram', 0),
+                extra_2: extraBookingValue('extra2', 1),
+                extra_3: extraBookingValue('extra3', 2),
                 service_name: serviceSelect.value,
                 duration,
                 date: dateInput.value,

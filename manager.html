@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261203n">
+    <link rel="stylesheet" href="manager_style.css?v=20261207b">
 </head>
 <body data-theme="light">
 
@@ -488,7 +488,7 @@
             </div>
             <div id="hoursExceptions"></div>
             <button type="button" class="btn" id="addHoursExceptionBtn" onclick="addHoursException()" style="background:#059669; font-size: 0.8rem;">+ Εξαίρεση</button>
-            <p class="settings-hint">Η εξαίρεση παίρνει δικές της μέρες και άλλο ωράριο. Μπορείς να βάλεις μαζί την Τρίτη και την Πέμπτη. Οι υπόλοιπες μένουν στον πρώτο κανόνα. Για διαφορετικό πρόγραμμα κάθε μέρα, πρόσθεσε μία εξαίρεση τη φορά. Αν τσεκάρεις μια μέρα εδώ, φεύγει από τον άλλο κανόνα.</p>
+            <p class="settings-hint">Η εξαίρεση παίρνει δικές της μέρες και άλλο ωράριο. Για διαφορετικό πρόγραμμα κάθε μέρα, πρόσθεσε μία εξαίρεση τη φορά.</p>
             <div class="form-group" style="max-width: 280px;">
               <label class="with-tip">Κενό ανάμεσα στα ραντεβού (λεπτά)
                 <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
@@ -500,7 +500,7 @@
 
           <div class="settings-panel" id="settingsPanel-services">
             <h3 class="settings-panel-title">Υπηρεσίες & τιμές</h3>
-            <p class="settings-hint">Αν δεν θέλεις να αναγράφεται τιμή, βάλε 0 ή άφησε το πεδίο κενό.</p>
+            <p class="settings-hint">Το 0 είναι 0€. Άφησε το πεδίο κενό αν δεν θέλεις να αναγράφεται τιμή.</p>
             <div class="service-head" aria-hidden="true">
               <span>Όνομα</span>
               <span>Διάρκεια (λεπτά)</span>
@@ -522,8 +522,18 @@
               <label><input type="checkbox" id="formFieldPhone" checked onchange="guardContactFields('phone'); syncFormFieldSelect(); syncEmailFieldWarn()"> Τηλέφωνο</label>
               <label><input type="checkbox" id="formFieldEmail" checked onchange="guardContactFields('email'); syncFormFieldSelect(); syncEmailFieldWarn()"> Email</label>
               <label><input type="checkbox" id="formFieldNotes" checked onchange="syncFormFieldSelect()"> Σημειώσεις</label>
-              <label class="extra-field-toggle"><input type="checkbox" id="formFieldInstagram" checked onchange="syncExtraField(); syncFormFieldSelect()"> Επιπλέον πεδίο</label>
-              <input class="field extra-field-title" type="text" id="formFieldExtraLabel" maxlength="40" placeholder="Τίτλος, π.χ. Instagram ή Telegram" oninput="syncExtraField()">
+              <div class="extra-field-row" id="extraFieldRow1">
+                <label class="extra-field-toggle"><input type="checkbox" id="formFieldExtra1" onchange="syncExtraFields(); syncFormFieldSelect()"> Επιπλέον πεδίο</label>
+                <input class="field extra-field-title" type="text" id="formFieldExtraLabel1" maxlength="40" placeholder="Τίτλος, π.χ. Instagram ή Telegram" hidden>
+              </div>
+              <div class="extra-field-row" id="extraFieldRow2" hidden>
+                <label class="extra-field-toggle"><input type="checkbox" id="formFieldExtra2" onchange="syncExtraFields(); syncFormFieldSelect()"> Επιπλέον πεδίο</label>
+                <input class="field extra-field-title" type="text" id="formFieldExtraLabel2" maxlength="40" placeholder="Τίτλος, π.χ. Telegram" hidden>
+              </div>
+              <div class="extra-field-row" id="extraFieldRow3" hidden>
+                <label class="extra-field-toggle"><input type="checkbox" id="formFieldExtra3" onchange="syncExtraFields(); syncFormFieldSelect()"> Επιπλέον πεδίο</label>
+                <input class="field extra-field-title" type="text" id="formFieldExtraLabel3" maxlength="40" placeholder="Τίτλος" hidden>
+              </div>
             </div>
 
           </div>
@@ -665,11 +675,13 @@
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Ξετσέκαρε και πάτα Αποθήκευση για να σταματήσουν σε όλες τις συσκευές. Το κουμπί από κάτω αφορά μόνο αυτή τη συσκευή.</span>
             </label>
-            <label class="remember-me" style="margin:0.65rem 0 0;">
+            <label class="remember-me with-tip" style="margin:0.65rem 0 0;">
               <input type="checkbox" id="pushActionsEnabled" checked>
-              Κουμπιά έγκρισης στην ειδοποίηση
+              Κουμπιά έγκρισης στην ειδοποίηση του κινητού
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Στο iPhone το σύστημα συχνά δεν επιτρέπει κουμπιά σε ειδοποιήσεις ιστοσελίδας.</span>
             </label>
-            <p class="settings-hint">Στα νέα αιτήματα η ειδοποίηση έχει Έγκριση και Απόρριψη. Ξετσέκαρε και πάτα Αποθήκευση για να φύγουν από τις επόμενες. Στο Android εμφανίζονται. Στο iPhone το σύστημα συχνά δεν δείχνει κουμπιά σε ειδοποιήσεις ιστοσελίδας.</p>
+            <p class="settings-hint">Στα νέα αιτήματα η ειδοποίηση έχει κουμπί Έγκριση και Απόρριψη.</p>
             <p id="pushStatus" class="settings-hint"></p>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.7rem;">
               <button type="button" class="btn" id="pushToggleBtn" onclick="toggleAdminPush()" aria-pressed="false">Ενεργοποίηση</button>
@@ -690,12 +702,9 @@
           </div>
 
           <div class="settings-panel" id="settingsPanel-calendar">
-            <h3 class="settings-panel-title with-tip">Google Calendar
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Μόνο τα εγκεκριμένα, σε ξεχωριστό ημερολόγιο. Το Google τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες. Δεν γίνεται την ίδια στιγμή.</span>
-            </h3>
+            <h3 class="settings-panel-title">Google Calendar</h3>
             <p id="calendarMissing" style="display:none; margin:0 0 0.7rem; color:var(--text-muted); font-size:0.85rem;">Χρειάζεται ενημέρωση της βάσης για να βγει ο σύνδεσμος.</p>
-            <p class="settings-hint" id="calendarConnectedHint">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού, σε ξεχωριστό ημερολόγιο με το όνομα του καταστήματος. Το Google δεν τα παίρνει μόλις πατήσεις το κουμπί. Τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες και καμιά φορά την επόμενη μέρα. Στο iPhone, αν ανοίξει το ημερολόγιο χωρίς να το προσθέσει, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
+            <p class="settings-hint" id="calendarConnectedHint">Μπαίνουν μόνο τα εγκεκριμένα ραντεβού, σε ξεχωριστό ημερολόγιο με το όνομα του καταστήματος. Το Google τα κατεβάζει μόνο του, συχνά μετά από αρκετές ώρες και καμιά φορά την επόμενη μέρα. Στο iPhone, αν ανοίξει το ημερολόγιο χωρίς να το προσθέσει, πήγαινε στις ρυθμίσεις του και διάλεξε «Προσθήκη από URL».</p>
             <p class="settings-hint" id="calendarOffHint" hidden>Ο συγχρονισμός είναι κλειστός. Με τη σύνδεση, τα εγκεκριμένα μπαίνουν σε ξεχωριστό ημερολόγιο στο Google.</p>
             <input class="field readonly-url" id="calendarUrl" readonly>
             <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.7rem 0 0;">
@@ -709,7 +718,7 @@
           <div class="settings-panel" id="settingsPanel-website">
             <h3 class="settings-panel-title with-tip">Ιστοσελίδα
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Βάλε τον κώδικα στη σελίδα σου, εκεί που θες τη φόρμα. Κρατά το χρώμα και το λογότυπο του καταστήματος.</span>
+              <span class="info-tip-pop" hidden>Βάλε τον κώδικα στη σελίδα σου, εκεί που θες τη φόρμα κρατήσεων.</span>
             </h3>
               <textarea class="field readonly-url" id="embedSnippet" readonly rows="4" style="min-height:6.5rem; resize:vertical; font-family:ui-monospace,monospace; font-size:0.78rem;"></textarea>
               <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin: 0.7rem 0 0;">
@@ -760,7 +769,7 @@
             </div>
             <div class="help-box">
               <h3>Διαγραφή λογαριασμού</h3>
-              <p class="settings-hint">Η σελίδα κρατήσεων κλείνει και βγαίνεις από τον πίνακα. Για να συνεχίσεις, βάλε τον κωδικό σου.</p>
+              <p class="settings-hint">Για να συνεχίσεις, βάλε τον κωδικό σου.</p>
               <div class="form-group">
                 <label for="deleteAccountPass">Κωδικός</label>
                 <input class="field" type="password" id="deleteAccountPass" autocomplete="current-password">
@@ -852,7 +861,7 @@
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Πάτησε εδώ για να ανοίξεις ώρες που κανονικά είναι εκτός του ωραρίου σου.</span>
             </span>
-            <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;">Διαθέσιμες οι ώρες λειτουργίας του καταστήματος.</p>
+            <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;" hidden></p>
           </div>
         </div>
         </div>
@@ -1097,6 +1106,14 @@
           <label for="editCustExtra" id="editExtraLabel">Instagram</label>
           <input class="field" type="text" id="editCustExtra" maxlength="80">
         </div>
+        <div class="form-group" id="editExtraGroup2" hidden>
+          <label for="editCustExtra2" id="editExtraLabel2">Επιπλέον</label>
+          <input class="field" type="text" id="editCustExtra2" maxlength="80">
+        </div>
+        <div class="form-group" id="editExtraGroup3" hidden>
+          <label for="editCustExtra3" id="editExtraLabel3">Επιπλέον</label>
+          <input class="field" type="text" id="editCustExtra3" maxlength="80">
+        </div>
         <div class="form-group">
           <label for="editServiceSelect">Υπηρεσία</label>
           <select class="field" id="editServiceSelect" onchange="syncEditCustomDuration()"></select>
@@ -1291,7 +1308,7 @@
     <div id="clientDrawerBody"></div>
   </aside>
 
-<script src="manager.js?v=20261206c"></script>
+<script src="manager.js?v=20261207b"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
