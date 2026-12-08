@@ -3042,22 +3042,42 @@ body.shop-info-open { overflow: hidden; }
 }
 .wizard.is-theme { max-width: 68rem; }
 .signup-theme-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.signup-theme-row {
   display: grid;
   grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: stretch;
 }
-.signup-theme-controls {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.85rem;
-  min-height: 100%;
-}
 .signup-themes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.55rem 0.4rem;
+  align-content: start;
+}
+.signup-theme-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+.signup-brand-color {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-width: 16rem;
+}
+.signup-theme-extra input[type="color"] {
+  width: 100%;
+  height: 2.6rem;
+  padding: 0.2rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.8rem;
+  background: #fff;
+  cursor: pointer;
 }
 .signup-theme {
   display: flex;
@@ -3129,16 +3149,20 @@ body.shop-info-open { overflow: hidden; }
 .signup-theme:focus-visible .signup-theme-swatch {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
 }
-.signup-theme-controls input[type="color"] {
-  width: 100%;
-  height: 2.6rem;
-  padding: 0.2rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.8rem;
-  background: #fff;
-  cursor: pointer;
+.signup-logo-block { display: flex; flex-direction: column; gap: 0.75rem; max-width: 28rem; }
+.signup-logo-preview {
+  display: flex;
+  justify-content: center;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
 }
-.signup-logo-block { display: flex; flex-direction: column; gap: 0.55rem; }
+.signup-logo-preview .business-logo {
+  width: 72px;
+  height: 72px;
+  margin: 0;
+}
 .signup-logo-title {
   margin: 0;
   padding-bottom: 0.35rem;
@@ -3178,8 +3202,11 @@ body.shop-info-open { overflow: hidden; }
 .signup-form-stage .booking-card {
   width: 100%;
   max-width: 28rem;
+  min-height: 0;
   margin: 0;
   padding: 1.45rem 1.2rem 1.25rem;
+  border-radius: 1rem;
+  box-shadow: var(--card-shadow, 0 12px 28px rgba(15, 23, 42, 0.08));
 }
 .signup-form-stage .brand-block { margin-bottom: 1rem; }
 .signup-form-stage .business-logo {
@@ -3233,16 +3260,28 @@ body.shop-info-open { overflow: hidden; }
 }
 @media (max-width: 860px) {
   .wizard.is-theme { max-width: none; }
-  .signup-theme-layout {
+  .signup-theme-layout { gap: 0.85rem; }
+  .signup-theme-row {
     grid-template-columns: 8.6rem minmax(0, 1fr);
-    grid-template-areas: "themes preview" "extra extra";
     gap: 0.65rem;
-    align-items: start;
+    align-items: stretch;
   }
-  .signup-theme-controls { display: contents; }
-  .signup-themes { grid-area: themes; grid-template-columns: 1fr; gap: 0.28rem; }
-  .signup-theme-extra { grid-area: extra; display: flex; flex-direction: column; gap: 0.75rem; }
-  .signup-preview-col { grid-area: preview; }
+  .signup-themes {
+    grid-template-columns: 1fr;
+    gap: 0.28rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-right: 0.1rem;
+  }
+  .signup-theme-extra {
+    width: 100%;
+  }
+  .signup-custom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .signup-brand-color { max-width: none; }
   .signup-theme {
     flex-direction: row;
     justify-content: flex-start;
@@ -3256,13 +3295,22 @@ body.shop-info-open { overflow: hidden; }
     aspect-ratio: auto;
     flex: none;
   }
-  .signup-preview-col { position: sticky; top: 0.45rem; }
-  .signup-form-stage { padding: 0.55rem 0.4rem; }
-  .signup-form-stage .booking-card { padding: 0.85rem 0.65rem 0.75rem; }
-  .signup-form-stage .business-logo { width: 42px; height: 42px; margin-bottom: 0.4rem; }
-  .signup-form-stage .shot-name { font-size: 1rem; }
-  .signup-form-stage .shot-sub { font-size: 0.75rem; }
-  .signup-fake-field { min-height: 2.1rem; padding: 0.4rem 0.5rem; font-size: 0.75rem; }
+  .signup-preview-col { min-width: 0; }
+  .signup-preview-kicker { margin-bottom: 0.3rem; font-size: 0.66rem; }
+  .signup-form-stage { padding: 0.45rem 0.35rem; }
+  .signup-form-stage .booking-card { padding: 0.7rem 0.55rem 0.6rem; }
+  .signup-form-stage .brand-block { margin-bottom: 0.55rem; }
+  .signup-form-stage .business-logo { width: 36px; height: 36px; margin-bottom: 0.3rem; }
+  .signup-form-stage .shot-name { font-size: 0.92rem; }
+  .signup-form-stage .shot-sub { font-size: 0.7rem; margin: 0.2rem 0 0; }
+  .signup-form-stage .booking-fields { gap: 0.45rem; }
+  .signup-form-stage .field-label { font-size: 0.72rem; margin-bottom: 0.2rem; }
+  .signup-fake-field { min-height: 1.85rem; padding: 0.3rem 0.4rem; font-size: 0.72rem; }
+  .signup-form-stage .shot-submit {
+    min-height: 2.35rem;
+    margin-top: 0.15rem;
+    font-size: 0.82rem;
+  }
 }
 .wizard-shift, .wizard-service {
   display: flex;

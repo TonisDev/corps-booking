@@ -17,6 +17,10 @@ const STEPS = [
     lead: ''
   },
   {
+    title: 'Βάλε λογότυπο',
+    lead: 'Προαιρετικό. Μπορείς να το προσθέσεις και αργότερα από τις ρυθμίσεις.'
+  },
+  {
     title: 'Πότε δουλεύεις;',
     lead: 'Διάλεξε τις μέρες και το ωράριο που δουλεύεις.'
   },
@@ -165,11 +169,17 @@ function paintPreview() {
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   document.getElementById('signupPreviewName').textContent = nameInput.value.trim() || 'Η επιχείρησή σου';
-  const previewLogo = document.getElementById('signupPreviewLogo');
   const remote = String(document.getElementById('signupLogoUrl').value || '').trim();
   const custom = logoDataUrl || (/^https:\/\/\S+$/i.test(remote) ? remote : '');
-  previewLogo.src = custom || 'logos/quickbook_cropped.png';
-  previewLogo.classList.toggle('is-fallback', !custom);
+  const fallback = 'logos/quickbook_cropped.png';
+  const logoStage = document.getElementById('signupLogoStage');
+  if (logoStage) {
+    logoStage.src = custom || fallback;
+    logoStage.classList.toggle('is-fallback', !custom);
+  }
+  if (step === 3) {
+    window.requestAnimationFrame(syncThemeColumnHeight);
+  }
 }
 
 function readDays() {
@@ -280,13 +290,16 @@ function hoursSummary() {
 function fillSummary() {
   const list = document.getElementById('signupSummary');
   const services = readServices().map((service) => service.name).join(', ');
+  const logoUrl = document.getElementById('signupLogoUrl').value.trim();
+  const logoLabel = logoDataUrl ? 'Αρχείο εικόνας' : (logoUrl || 'Χωρίς λογότυπο');
   const rows = [
     ['Επιχείρηση', nameInput.value.trim(), 0],
     ['Σύνδεσμος', `quickbook.gr/?business_code=${codeInput.value.trim()}`, 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
-    ['Ωράριο', hoursSummary(), 4],
-    ['Υπηρεσίες', services, 5],
-    ['Θέμα', selectedTheme().label, 3]
+    ['Θέμα', selectedTheme().label, 3],
+    ['Λογότυπο', logoLabel, 4],
+    ['Ωράριο', hoursSummary(), 5],
+    ['Υπηρεσίες', services, 6]
   ];
   list.replaceChildren();
   rows.forEach(([label, value, target]) => {
@@ -396,7 +409,7 @@ function validate(index) {
     if (passwordError) return passwordError;
     if (pass !== document.getElementById('signupPass2').value) return 'Οι δύο κωδικοί δεν ταιριάζουν.';
   }
-  if (index === 4) {
+  if (index === 5) {
     if (!readWorkDays().length) return 'Διάλεξε τουλάχιστον μία ημέρα.';
     const shifts = rawShifts();
     if (readDays().length) {
@@ -413,7 +426,7 @@ function validate(index) {
       if (extraOverlap) return overlapMessage(extraOverlap);
     }
   }
-  if (index === 5 && !readServices().length) return 'Βάλε τουλάχιστον μία υπηρεσία.';
+  if (index === 6 && !readServices().length) return 'Βάλε τουλάχιστον μία υπηρεσία.';
   return '';
 }
 
@@ -563,9 +576,10 @@ function showStep(next) {
   nextBtn.hidden = last;
   nextBtn.textContent = returnToReview ? 'Στη σύνοψη' : 'Επόμενο';
   document.getElementById('wizardCreate').hidden = !last;
-  if (step === 3) paintPreview();
-  if (step === 6) fillSummary();
+  if (step === 3 || step === 4) paintPreview();
+  if (step === 7) fillSummary();
   paintNext();
+  if (step === 3) syncThemeColumnHeight();
   const focusable = document.querySelector(`.wizard-step[data-step="${step}"] input, .wizard-step[data-step="${step}"] button`);
   if (focusable) focusable.focus();
 }
@@ -648,9 +662,35 @@ function buildThemes() {
   });
 }
 
+function syncThemeColumnHeight() {
+  const themes = document.getElementById('signupThemes');
+  const card = document.querySelector('.signup-form-stage .booking-card');
+  const stage = document.getElementById('signupFormStage');
+  if (!themes || !card) return;
+  if (!window.matchMedia('(max-width: 860px)').matches) {
+    themes.style.maxHeight = '';
+    return;
+  }
+  const kicker = document.querySelector('.signup-preview-kicker');
+  const kickerH = kicker ? kicker.getBoundingClientRect().height + 6 : 0;
+  const stagePad = stage
+    ? (parseFloat(getComputedStyle(stage).paddingTop) || 0)
+      + (parseFloat(getComputedStyle(stage).paddingBottom) || 0)
+    : 0;
+  const height = Math.ceil(card.getBoundingClientRect().height + kickerH + stagePad);
+  themes.style.maxHeight = `${Math.max(180, height)}px`;
+}
+
+window.addEventListener('resize', () => {
+  if (step === 3) syncThemeColumnHeight();
+});
+
 nameInput.addEventListener('input', () => {
   if (!codeEdited) codeInput.value = slugify(nameInput.value);
-  if (step === 3) paintPreview();
+  if (step === 3) {
+    paintPreview();
+    syncThemeColumnHeight();
+  }
 });
 codeInput.addEventListener('input', () => { codeEdited = true; });
 colorInput.addEventListener('input', paintPreview);

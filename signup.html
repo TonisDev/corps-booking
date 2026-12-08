@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261207o">
+    <link rel="stylesheet" href="style.css?v=20261208b">
     <style>
         :root {
             color-scheme: light;
@@ -34,7 +34,7 @@
             <a class="home-nav-link" href="manager.html">Είσοδος</a>
         </header>
         <div id="wizardLive">
-            <p class="wizard-kicker" id="wizardKicker">Βήμα 1 από 7</p>
+            <p class="wizard-kicker" id="wizardKicker">Βήμα 1 από 8</p>
             <h1 id="wizardTitle">Πώς λέγεται η επιχείρηση;</h1>
             <p class="wizard-lead" id="wizardLead">Αυτό το όνομα βλέπουν οι πελάτες. Ο σύνδεσμος φτιάχνεται μόνος του.</p>
             <div class="wizard-progress" id="wizardProgress" role="tablist" aria-label="Βήματα"></div>
@@ -91,9 +91,32 @@
                 </section>
                 <section class="wizard-step" data-step="3" hidden>
                     <div class="signup-theme-layout">
-                        <div class="signup-theme-controls">
+                        <div class="signup-theme-row">
                             <div class="signup-themes" id="signupThemes" role="radiogroup" aria-label="Θέμα"></div>
-                            <div class="signup-theme-extra">
+                            <div class="signup-preview-col">
+                                <p class="signup-preview-kicker">Προεπισκόπηση</p>
+                                <div class="signup-form-stage" id="signupFormStage" data-theme="light">
+                                    <div class="booking-card">
+                                        <div class="brand-block">
+                                            <h2 id="signupPreviewName" class="shot-name">Η επιχείρησή σου</h2>
+                                            <p class="shot-sub">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
+                                        </div>
+                                        <div class="booking-fields">
+                                            <div class="field-block">
+                                                <span class="field-label">Ονοματεπώνυμο</span>
+                                                <div class="signup-fake-field">Το όνομά σας</div>
+                                            </div>
+                                            <div class="field-block">
+                                                <span class="field-label">Υπηρεσία</span>
+                                                <div class="signup-fake-field is-select">Επιλέξτε υπηρεσία</div>
+                                            </div>
+                                            <div class="shot-submit"><span>Υποβολή</span></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="signup-theme-extra">
                             <div class="signup-custom" id="signupCustom" hidden>
                                 <label>Φόντο<input type="color" data-tone="bg" value="#eef1f6" aria-label="Φόντο"></label>
                                 <label>Κάρτα<input type="color" data-tone="card" value="#ffffff" aria-label="Κάρτα"></label>
@@ -102,64 +125,27 @@
                                 <label>Πεδία<input type="color" data-tone="field" value="#f1f5f9" aria-label="Πεδία"></label>
                                 <label>Γραμμές<input type="color" data-tone="border" value="#e2e8f0" aria-label="Γραμμές"></label>
                             </div>
-                            <label>Χρώμα κουμπιών
+                            <label class="signup-brand-color">Χρώμα κουμπιών
                                 <input id="signupColor" name="brand_color" type="color" value="#4f46e5">
                             </label>
-                            <div class="signup-logo-block">
-                                <p class="signup-logo-title">Λογότυπο <span>προαιρετικό</span></p>
-                                <label class="signup-logo-file">
-                                    <input id="signupLogo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Αρχείο λογότυπου">
-                                </label>
-                                <label>Ή σύνδεσμος εικόνας
-                                    <input id="signupLogoUrl" name="logo_url" type="url" placeholder="https://…">
-                                </label>
-                            </div>
-                            </div>
-                        </div>
-                        <div class="signup-preview-col">
-                            <p class="signup-preview-kicker">Προεπισκόπηση</p>
-                            <div class="signup-form-stage" id="signupFormStage" data-theme="light">
-                                <div class="booking-card">
-                                    <div class="brand-block">
-                                        <img id="signupPreviewLogo" class="business-logo" alt="" src="logos/quickbook_cropped.png">
-                                        <h2 id="signupPreviewName" class="shot-name">Η επιχείρησή σου</h2>
-                                        <p class="shot-sub">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
-                                        <div class="brand-actions">
-                                            <span class="shot-info">Πληροφορίες καταστήματος</span>
-                                        </div>
-                                    </div>
-                                    <div class="booking-fields">
-                                        <div class="field-block">
-                                            <span class="field-label">Ονοματεπώνυμο</span>
-                                            <div class="signup-fake-field">Το όνομά σας</div>
-                                        </div>
-                                        <div class="field-block">
-                                            <span class="field-label">Υπηρεσία</span>
-                                            <div class="signup-fake-field is-select">Επιλέξτε υπηρεσία</div>
-                                        </div>
-                                        <div class="when-row">
-                                            <div class="field-block">
-                                                <span class="field-label">Ημερομηνία</span>
-                                                <div class="signup-fake-field">Επιλέξτε ημερομηνία</div>
-                                            </div>
-                                            <div class="field-block">
-                                                <span class="field-label">Ώρα</span>
-                                                <div class="signup-fake-field is-select">Επιλέξτε ώρα</div>
-                                            </div>
-                                        </div>
-                                        <div class="signup-preview-times" aria-hidden="true">
-                                            <span>10:00</span>
-                                            <span class="is-on">10:30</span>
-                                            <span>11:00</span>
-                                        </div>
-                                        <div class="shot-submit"><span>Υποβολή Αιτήματος Κράτησης</span></div>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </section>
                 <section class="wizard-step" data-step="4" hidden>
+                    <div class="signup-logo-block">
+                        <p class="signup-logo-title">Λογότυπο <span>προαιρετικό</span></p>
+                        <label class="signup-logo-file">
+                            <input id="signupLogo" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Αρχείο λογότυπου">
+                        </label>
+                        <label>Ή σύνδεσμος εικόνας
+                            <input id="signupLogoUrl" name="logo_url" type="url" placeholder="https://…">
+                        </label>
+                        <div class="signup-logo-preview" aria-hidden="true">
+                            <img id="signupLogoStage" class="business-logo" alt="" src="logos/quickbook_cropped.png">
+                        </div>
+                    </div>
+                </section>
+                <section class="wizard-step" data-step="5" hidden>
                     <div class="wizard-days" id="signupDays">
                         <button type="button" class="wizard-day is-on" data-day="1" aria-pressed="true">Δευ</button>
                         <button type="button" class="wizard-day is-on" data-day="2" aria-pressed="true">Τρί</button>
@@ -189,7 +175,7 @@
                         <button type="button" class="wizard-ghost" id="signupAddExtraShift" hidden>+ Βάρδια</button>
                     </div>
                 </section>
-                <section class="wizard-step" data-step="5" hidden>
+                <section class="wizard-step" data-step="6" hidden>
                     <div id="signupServices">
                         <div class="wizard-service">
                             <input type="text" value="Ραντεβού" maxlength="80" aria-label="Όνομα υπηρεσίας">
@@ -202,7 +188,7 @@
                     </div>
                     <button type="button" class="home-lead-mini" id="signupAddService">+ Υπηρεσία</button>
                 </section>
-                <section class="wizard-step" data-step="6" hidden>
+                <section class="wizard-step" data-step="7" hidden>
                     <ul class="wizard-summary" id="signupSummary"></ul>
                     <label class="wizard-check">
                         <input id="signupTerms" type="checkbox" name="accept_terms">
@@ -226,6 +212,6 @@
             <p class="wizard-lead" id="wizardResendStatus"></p>
         </section>
     </main>
-    <script src="signup.js?v=20261207k"></script>
+    <script src="signup.js?v=20261208a"></script>
 </body>
 </html>
