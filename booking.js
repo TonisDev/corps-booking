@@ -1383,25 +1383,25 @@
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const slides = [
                 {
-                    src: 'landing/slide-form.png?v=20261208b',
-                    alt: 'Η φόρμα του πελάτη με επιλογή ώρας',
+                    src: 'landing/slide-form.png?v=20261208c',
+                    alt: 'Η φόρμα του πελάτη με επιλογή υπηρεσίας',
                     caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.',
-                    w: 540,
-                    h: 1166,
-                    maxW: 420,
-                    maxH: 620
+                    w: 496,
+                    h: 629,
+                    maxW: 520,
+                    maxH: 560
                 },
                 {
-                    src: 'landing/slide-approve.png?v=20261208b',
+                    src: 'landing/slide-approve.png?v=20261208c',
                     alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
                     caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.',
                     w: 670,
-                    h: 585,
+                    h: 603,
                     maxW: 520,
                     maxH: 460
                 },
                 {
-                    src: 'landing/slide-calendar.png?v=20261208b',
+                    src: 'landing/slide-calendar.png?v=20261208c',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
                     caption: 'Και το βλέπεις στο πρόγραμμα.',
                     w: 678,
