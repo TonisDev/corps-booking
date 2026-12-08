@@ -1952,18 +1952,18 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .mini-day.is-free {
-  background: color-mix(in srgb, var(--brand-color) 22%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 28%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 42%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 48%, transparent);
   color: var(--brand-mark, var(--brand-color));
   cursor: pointer;
 }
 .mini-day.is-free:hover {
-  background: color-mix(in srgb, var(--brand-color) 34%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 48%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 52%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 62%, transparent);
 }
 .mini-day.is-wait {
-  background: color-mix(in srgb, var(--brand-color) 14%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 22%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 28%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 36%, transparent);
   color: var(--brand-mark, var(--text-color));
   cursor: pointer;
 }
@@ -1998,8 +1998,8 @@ body[data-theme="dark"] .mini-day.is-free,
 body[data-theme="noir"] .mini-day.is-free,
 body[data-theme="ember"] .mini-day.is-free,
 body[data-theme="midnight"] .mini-day.is-free {
-  background: color-mix(in srgb, var(--brand-color) 28%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 48%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 58%, transparent);
 }
 html[data-theme="dark"] .mini-day.is-off,
 html[data-theme="noir"] .mini-day.is-off,
@@ -2029,7 +2029,7 @@ body[data-theme="midnight"] .mini-day.is-off {
   border-radius: 0.2rem;
   vertical-align: -0.05rem;
 }
-.mini-cal-legend .is-free { background: color-mix(in srgb, var(--brand-color) 40%, var(--field-bg)); }
+.mini-cal-legend .is-free { background: color-mix(in srgb, var(--brand-color) 55%, var(--field-bg)); }
 .mini-cal-legend .is-off { background: color-mix(in srgb, var(--text-muted) 45%, var(--field-bg)); }
 #stepDate .step-next { margin-top: 0.85rem; }
 .client-time-picker { min-height: 4rem; }
@@ -2052,14 +2052,14 @@ body[data-theme="midnight"] .mini-day.is-off {
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .time-chip.is-free {
-  background: color-mix(in srgb, var(--brand-color) 22%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 28%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 42%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 48%, transparent);
   color: var(--brand-mark, var(--brand-color));
   cursor: pointer;
 }
 .time-chip.is-free:hover {
-  background: color-mix(in srgb, var(--brand-color) 34%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 48%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 52%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 62%, transparent);
 }
 .time-chip.is-taken {
   background: color-mix(in srgb, var(--text-muted) 14%, var(--field-bg));
@@ -2101,8 +2101,8 @@ body[data-theme="dark"] .time-chip.is-free,
 body[data-theme="noir"] .time-chip.is-free,
 body[data-theme="ember"] .time-chip.is-free,
 body[data-theme="midnight"] .time-chip.is-free {
-  background: color-mix(in srgb, var(--brand-color) 28%, var(--field-bg));
-  border-color: color-mix(in srgb, var(--brand-color) 40%, transparent);
+  background: color-mix(in srgb, var(--brand-color) 48%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 58%, transparent);
 }
 html[data-theme="dark"] .time-chip.is-taken,
 html[data-theme="noir"] .time-chip.is-taken,
