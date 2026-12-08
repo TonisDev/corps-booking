@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208j">
+    <link rel="stylesheet" href="manager_style.css?v=20261208l">
 </head>
 <body data-theme="light">
 
@@ -1266,6 +1266,18 @@
       <p class="my-qr-lead my-qr-lead-phone">Η σελίδα κρατήσεων. Κατέβασέ το ως εικόνα ή κοινοποίησέ το.</p>
       <div id="myQrBox" aria-label="QR σελίδας πελάτη"></div>
       <p id="myQrName"></p>
+      <div class="my-qr-options">
+        <label class="my-qr-option">
+          <input type="checkbox" id="myQrTransparent" onchange="renderMyQr(true)">
+          Διαφανές φόντο
+        </label>
+        <label class="my-qr-option my-qr-color">
+          Χρώμα QR
+          <input type="color" id="myQrColor" value="#0f172a" onchange="renderMyQr(true)" aria-label="Χρώμα QR">
+        </label>
+        <button type="button" class="my-qr-reset" onclick="resetMyQrColor()">Χρώμα θέματος</button>
+      </div>
+      <p class="settings-hint my-qr-option-hint">Προτείνεται το χρώμα θέματος. Με διαφάνεια κατεβαίνει μόνο το QR σε PNG.</p>
       <div class="my-qr-actions">
         <button type="button" class="btn" onclick="downloadMyQr()">Λήψη εικόνας</button>
         <button type="button" class="btn btn-outline my-qr-copy" onclick="copyMyQrLink()">Αντιγραφή συνδέσμου</button>
@@ -1422,7 +1434,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261208k"></script>
+<script src="manager.js?v=20261208l"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

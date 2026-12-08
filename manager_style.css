@@ -1608,15 +1608,63 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   width: 240px;
   height: 240px;
   margin: 0 auto 0.75rem;
-  background: #fff;
   border-radius: 0.85rem;
   padding: 0.45rem;
   box-sizing: border-box;
+  background:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 #myQrBox canvas,
 #myQrBox img { display: block; width: 100% !important; height: auto !important; }
 #myQrBox table { display: none !important; }
-#myQrName { margin: 0 0 0.9rem; font-weight: 700; }
+#myQrName { margin: 0 0 0.75rem; font-weight: 700; }
+.my-qr-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.85rem;
+  justify-content: center;
+  align-items: center;
+  margin: 0 0 0.45rem;
+}
+.my-qr-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text-color);
+}
+.my-qr-color input[type="color"] {
+  width: 2rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 0.4rem;
+  background: transparent;
+  cursor: pointer;
+}
+.my-qr-reset {
+  border: 0;
+  background: transparent;
+  color: var(--brand-color, #4f46e5);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+  padding: 0;
+}
+.my-qr-option-hint {
+  margin: 0 0 0.85rem;
+  text-align: center;
+}
 .my-qr-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
 .my-qr-actions .btn { flex: 1 1 9rem; justify-content: center; }
 .my-qr-hint { margin: 0.8rem 0 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }

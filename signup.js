@@ -700,21 +700,19 @@ function buildThemes() {
 
 function syncThemeColumnHeight() {
   const themes = document.getElementById('signupThemes');
-  const card = document.querySelector('.signup-form-stage .booking-card');
-  const stage = document.getElementById('signupFormStage');
-  if (!themes || !card) return;
+  const previewCol = document.querySelector('.signup-preview-col');
+  if (!themes) return;
   if (!window.matchMedia('(max-width: 860px)').matches) {
+    themes.style.height = '';
     themes.style.maxHeight = '';
     return;
   }
-  const kicker = document.querySelector('.signup-preview-kicker');
-  const kickerH = kicker ? kicker.getBoundingClientRect().height + 6 : 0;
-  const stagePad = stage
-    ? (parseFloat(getComputedStyle(stage).paddingTop) || 0)
-      + (parseFloat(getComputedStyle(stage).paddingBottom) || 0)
+  const previewH = previewCol
+    ? Math.ceil(previewCol.getBoundingClientRect().height)
     : 0;
-  const height = Math.ceil(card.getBoundingClientRect().height + kickerH + stagePad);
-  themes.style.maxHeight = `${Math.max(180, height)}px`;
+  const height = Math.max(180, previewH);
+  themes.style.height = `${height}px`;
+  themes.style.maxHeight = `${height}px`;
 }
 
 window.addEventListener('resize', () => {

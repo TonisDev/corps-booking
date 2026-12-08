@@ -4996,13 +4996,88 @@ async function copyInstagramPack() {
   }
 }
 
-function renderMyQr() {
+function myQrThemeColor() {
+  const fromTenant = String((currentTenantData && currentTenantData.brand_color) || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/i.test(fromTenant)) return fromTenant.toLowerCase();
+  const fromCss = String(getComputedStyle(document.documentElement).getPropertyValue('--brand-color') || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/i.test(fromCss)) return fromCss.toLowerCase();
+  return '#0f172a';
+}
+
+function myQrColor() {
+  const value = String(document.getElementById('myQrColor')?.value || '').trim();
+  return /^#[0-9a-fA-F]{6}$/i.test(value) ? value.toLowerCase() : myQrThemeColor();
+}
+
+function myQrTransparentOn() {
+  return !!document.getElementById('myQrTransparent')?.checked;
+}
+
+function hexToRgbChannels(hex) {
+  const raw = String(hex || '').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(raw)) return [15, 23, 42];
+  return [0, 2, 4].map((i) => parseInt(raw.slice(i, i + 2), 16));
+}
+
+function recolorMyQrCanvas(src, { color, transparent }) {
+  const w = src.width || src.naturalWidth || 240;
+  const h = src.height || src.naturalHeight || 240;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(src, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const [cr, cg, cb] = hexToRgbChannels(color);
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+    if (lum > 200) {
+      if (transparent) {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = 0;
+      } else {
+        data[i] = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+        data[i + 3] = 255;
+      }
+    } else {
+      data[i] = cr;
+      data[i + 1] = cg;
+      data[i + 2] = cb;
+      data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}
+
+function resetMyQrColor() {
+  const color = document.getElementById('myQrColor');
+  if (color) color.value = myQrThemeColor();
+  renderMyQr(true);
+}
+
+function renderMyQr(force = false) {
   const box = document.getElementById('myQrBox');
   if (!box || !currentBusinessCode) return;
   const url = publicBookingUrl();
-  if (box.dataset.url === url && box.querySelector('canvas, img')) return;
+  const color = myQrColor();
+  const transparent = myQrTransparentOn();
+  if (
+    !force
+    && box.dataset.url === url
+    && box.dataset.color === color
+    && box.dataset.transparent === String(transparent)
+    && box.querySelector('canvas, img')
+  ) return;
   box.innerHTML = '';
   box.dataset.url = url;
+  box.dataset.color = color;
+  box.dataset.transparent = String(transparent);
   if (typeof QRCode === 'undefined') {
     box.textContent = url;
     return;
@@ -5015,11 +5090,19 @@ function renderMyQr() {
     colorLight: '#ffffff',
     correctLevel: QRCode.CorrectLevel.M
   });
+  const src = box.querySelector('canvas') || box.querySelector('img');
+  if (!src) return;
+  const painted = recolorMyQrCanvas(src, { color, transparent });
+  box.replaceChildren(painted);
 }
 
 function openMyQr() {
   if (!currentBusinessCode) return;
-  renderMyQr();
+  const color = document.getElementById('myQrColor');
+  if (color) color.value = myQrThemeColor();
+  const transparent = document.getElementById('myQrTransparent');
+  if (transparent) transparent.checked = false;
+  renderMyQr(true);
   const nameEl = document.getElementById('myQrName');
   if (nameEl) nameEl.textContent = (currentTenantData && currentTenantData.name) || '';
   openModal('myQrModal');
@@ -5050,9 +5133,46 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
   shown.forEach((row, i) => ctx.fillText(row, x, start + i * lineHeight));
 }
 
+async function buildMyQrModuleCanvas(size) {
+  const url = publicBookingUrl();
+  if (!url || typeof QRCode === 'undefined') return null;
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;';
+  document.body.appendChild(host);
+  try {
+    new QRCode(host, {
+      text: url,
+      width: size,
+      height: size,
+      colorDark: '#0f172a',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    const src = host.querySelector('canvas') || host.querySelector('img');
+    if (!src) return null;
+    if (src.decode) {
+      try { await src.decode(); } catch (err) {}
+    }
+    return recolorMyQrCanvas(src, {
+      color: myQrColor(),
+      transparent: myQrTransparentOn()
+    });
+  } finally {
+    host.remove();
+  }
+}
+
 async function myQrImageBlob() {
-  const src = myQrSource();
-  if (!src) return null;
+  const transparent = myQrTransparentOn();
+  const color = myQrColor();
+  if (transparent) {
+    const qr = await buildMyQrModuleCanvas(640);
+    if (!qr) return null;
+    return new Promise((resolve) => qr.toBlob(resolve, 'image/png'));
+  }
+  const qr = await buildMyQrModuleCanvas(640);
+  if (!qr) return null;
   if (document.fonts && document.fonts.load) {
     try { await document.fonts.load('700 46px "IBM Plex Sans"'); } catch (err) {}
   }
@@ -5073,8 +5193,8 @@ async function myQrImageBlob() {
   const qrSize = 640;
   const qrX = (w - qrSize) / 2;
   const qrY = 170;
-  ctx.drawImage(src, qrX, qrY, qrSize, qrSize);
-  ctx.fillStyle = '#0f172a';
+  ctx.drawImage(qr, qrX, qrY, qrSize, qrSize);
+  ctx.fillStyle = color;
   ctx.font = '600 34px "IBM Plex Sans", sans-serif';
   ctx.fillText('Κλείσε ραντεβού', w / 2, qrY + qrSize + 78);
   ctx.fillStyle = '#64748b';
@@ -5085,7 +5205,7 @@ async function myQrImageBlob() {
 
 function myQrFileName() {
   const code = String(currentBusinessCode || 'quickbook').replace(/[^\w.-]+/g, '-');
-  return `qr-${code}.png`;
+  return myQrTransparentOn() ? `qr-${code}-transparent.png` : `qr-${code}.png`;
 }
 
 async function downloadMyQr() {
