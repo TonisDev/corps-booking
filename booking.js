@@ -236,6 +236,7 @@
         let takenSlots = [];
         let waitlistMode = false;
         let notifyTakenTime = '';
+        let pendingDayWaitlist = '';
         let bookStep = 'service';
         let calCursor = null;
         let monthBusyCache = {};
@@ -290,6 +291,7 @@
                 if (!calCursor) calCursor = monthStart(new Date());
                 renderMiniCal();
                 loadMonthBusy(calCursor);
+                syncDayWaitBanner();
                 syncDateNext();
             }
             if (step === 'time') {
@@ -356,8 +358,87 @@
             if (next) next.hidden = false;
         }
 
-        function showWaitlistCta(dateStr) {
+        function formatDayLabel(dateStr) {
+            try {
+                return new Date(`${dateStr}T12:00:00`).toLocaleDateString('el-GR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long'
+                });
+            } catch (_) {
+                return dateStr;
+            }
+        }
+
+        function syncDayWaitBanner() {
+            const banner = document.getElementById('dayWaitBanner');
+            if (!banner) return;
+            if (!pendingDayWaitlist) {
+                banner.textContent = '';
+                banner.classList.add('hidden');
+                banner.hidden = true;
+                return;
+            }
+            banner.textContent = `Θα μείνετε στη λίστα αναμονής για την ${formatDayLabel(pendingDayWaitlist)}. Διαλέξτε και μια διαθέσιμη μέρα και ώρα.`;
+            banner.classList.remove('hidden');
+            banner.hidden = false;
+        }
+
+        function clearPendingDayWaitlist() {
+            pendingDayWaitlist = '';
+            syncDayWaitBanner();
+        }
+
+        function enterDayWaitlistOnly(dateStr) {
+            const day = dateStr || dateInput.value;
+            if (!day) return;
+            dateInput.value = day;
             waitlistMode = true;
+            notifyTakenTime = '';
+            clearPendingDayWaitlist();
+            closeDayWaitModal();
+            hideWaitlistBox();
+            const submitText = document.getElementById('submitBtnText');
+            if (submitText) submitText.textContent = 'Ναι, ενημερώστε με';
+            goToStep('details');
+        }
+
+        function enterDayWaitlistWithBackup(dateStr) {
+            const day = dateStr || dateInput.value;
+            if (!day) return;
+            pendingDayWaitlist = day;
+            waitlistMode = false;
+            notifyTakenTime = '';
+            dateInput.value = '';
+            resetTimePickers();
+            hideWaitlistBox();
+            closeDayWaitModal();
+            syncDayWaitBanner();
+            if (!calCursor) calCursor = monthStart(new Date());
+            renderMiniCal();
+            goToStep('date');
+        }
+
+        function openDayWaitModal(dateStr) {
+            const modal = document.getElementById('dayWaitModal');
+            if (!modal) {
+                enterDayWaitlistOnly(dateStr);
+                return;
+            }
+            modal.dataset.date = dateStr || dateInput.value || '';
+            const ask = document.getElementById('dayWaitAsk');
+            if (ask) {
+                ask.textContent = 'Θα ενημερωθείτε για τυχόν ακυρώσεις. Θέλετε να επιλέξετε και μια διαθέσιμη ώρα αν δεν υπάρξουν ακυρώσεις;';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeDayWaitModal() {
+            document.getElementById('dayWaitModal')?.classList.add('hidden');
+        }
+
+        function showWaitlistCta(dateStr) {
+            waitlistMode = false;
             resetTimePickers('—');
             const picker = document.getElementById('clientTimePicker');
             const label = document.getElementById('timeLabel');
@@ -366,18 +447,25 @@
             if (label) label.style.display = 'none';
             if (next) next.hidden = true;
             const box = document.getElementById('waitlistBox');
-            document.getElementById('waitlistCopy').textContent =
-                'Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.';
-            document.getElementById('waitlistAsk').textContent =
-                'Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;';
+            const copy = document.getElementById('waitlistCopy');
+            const ask = document.getElementById('waitlistAsk');
+            if (copy) copy.textContent = 'Θα ενημερωθείτε για τυχόν ακυρώσεις.';
+            if (ask) ask.textContent = 'Θέλετε να επιλέξετε και μια διαθέσιμη ώρα αν δεν υπάρξουν ακυρώσεις;';
             const waitBtn = document.getElementById('waitlistBtn');
+            const onlyBtn = document.getElementById('waitlistOnlyBtn');
             if (waitBtn) {
                 waitBtn.classList.remove('hidden');
                 waitBtn.hidden = false;
-                waitBtn.textContent = 'Συνέχεια';
+                waitBtn.textContent = 'Ναι, διάλεξε ώρα';
+                waitBtn.dataset.date = dateStr || dateInput.value || '';
+            }
+            if (onlyBtn) {
+                onlyBtn.classList.remove('hidden');
+                onlyBtn.hidden = false;
+                onlyBtn.dataset.date = dateStr || dateInput.value || '';
             }
             if (box) box.classList.remove('hidden');
-            slotHint.textContent = 'Δεν χρειάζεται να επιλέξετε ώρα. Πατήστε συνέχεια για τα στοιχεία σας.';
+            slotHint.textContent = 'Η ημέρα είναι γεμάτη. Μπορείτε να μπείτε στη λίστα αναμονής.';
             slotHint.className = 'field-help field-help-wait';
             const submitText = document.getElementById('submitBtnText');
             if (submitText) submitText.textContent = 'Ναι, ενημερώστε με';
@@ -597,10 +685,15 @@
             const dateStr = String(dateInput.value || '');
             if (!dateStr) {
                 dateNext.disabled = true;
+                dateNext.textContent = 'Συνέχεια';
                 return;
             }
             const state = dayAvailability(dateStr);
-            dateNext.disabled = !(state === 'free' || state === 'wait');
+            const canContinue = state === 'free' || state === 'wait';
+            dateNext.disabled = !canContinue;
+            dateNext.textContent = state === 'wait'
+                ? 'Μπες λίστα αναμονής για τη μέρα'
+                : 'Συνέχεια';
         }
 
         function syncTimeNext() {
@@ -1036,7 +1129,8 @@
                 const classes = ['mini-day', `is-${state}`];
                 if (dateStr === todayStr) classes.push('is-today');
                 if (selected) classes.push('is-on');
-                const disabled = state === 'off' || past;
+                // Backup pick after day-waitlist: μόνο διαθέσιμες μέρες
+                const disabled = state === 'off' || past || (pendingDayWaitlist && state !== 'free');
                 cells += `<button type="button" class="${classes.join(' ')}" data-day="${dateStr}" ${disabled ? 'disabled' : ''}>${day}</button>`;
             }
             miniCal.innerHTML = `
@@ -1048,6 +1142,7 @@
                 <div class="mini-cal-week">${week}</div>
                 <div class="mini-cal-grid">${cells}</div>
                 <p class="mini-cal-legend"><span><i class="is-free"></i>Διαθέσιμη</span><span><i class="is-off"></i>Μη διαθέσιμη</span></p>`;
+            syncDayWaitBanner();
             document.getElementById('calPrev')?.addEventListener('click', () => {
                 const next = shiftMonth(calCursor, -1);
                 if (!monthWithinWindow(next)) return;
@@ -1148,6 +1243,35 @@
             };
         }
 
+        async function postDayWaitlistCompanion(payload) {
+            const day = pendingDayWaitlist;
+            if (!day || !waitlistAllowed() || payload.waitlist || !payload.date || day === payload.date) {
+                clearPendingDayWaitlist();
+                return;
+            }
+            const companion = {
+                ...payload,
+                date: day,
+                time: '',
+                waitlist: true,
+                pay_mode: '',
+                rebook: '',
+                notes: payload.notes
+                    ? `${payload.notes}\nΛίστα αναμονής — χωρίς συγκεκριμένη ώρα (${day})`
+                    : `Λίστα αναμονής — χωρίς συγκεκριμένη ώρα (${day})`
+            };
+            try {
+                await fetch(`${API_BASE_URL}/api/${business_code}/bookings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(companion)
+                });
+            } catch (_) {
+                /* companion waitlist is best-effort */
+            }
+            clearPendingDayWaitlist();
+        }
+
         async function sendBooking(payload) {
             const submitBtn = document.getElementById('submitBtn');
             const submitBtnText = document.getElementById('submitBtnText');
@@ -1171,6 +1295,15 @@
                         }, location.origin);
                     }
                     addDemoRequest(payload);
+                    if (pendingDayWaitlist && !payload.waitlist) {
+                        addDemoRequest({
+                            ...payload,
+                            date: pendingDayWaitlist,
+                            time: '',
+                            waitlist: true
+                        });
+                    }
+                    clearPendingDayWaitlist();
                     bookingForm.reset();
                     dateInput.value = '';
                     monthBusyCache = {};
@@ -1190,10 +1323,12 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.checkout_url) {
+                    await postDayWaitlistCompanion(payload);
                     window.location.href = data.checkout_url;
                     return;
                 }
                 if (res.ok) {
+                    await postDayWaitlistCompanion(payload);
                     const successText = data.message || businessData?.success_message || 'Η κράτηση ολοκληρώθηκε επιτυχώς!';
                     let calendarUrl = '';
                     if (data.status !== 'WAITLIST' && !isRequestMode()) {
@@ -1201,6 +1336,7 @@
                     }
                     bookingForm.reset();
                     dateInput.value = '';
+                    clearPendingDayWaitlist();
                     monthBusyCache = {};
                     resetTimePickers();
                     hideWaitlistBox();
@@ -1678,6 +1814,7 @@
         serviceSelect.addEventListener('change', () => {
             monthBusyCache = {};
             dateInput.value = '';
+            clearPendingDayWaitlist();
             resetTimePickers();
             hideWaitlistBox();
             renderServiceCards();
@@ -1688,6 +1825,7 @@
             }
         });
         bookingForm.addEventListener('reset', () => {
+            clearPendingDayWaitlist();
             window.setTimeout(renderServiceCards, 0);
         });
 
@@ -1699,6 +1837,11 @@
         });
         dateNext?.addEventListener('click', () => {
             if (!dateInput.value || dateNext.disabled) return;
+            const state = dayAvailability(dateInput.value);
+            if (state === 'wait') {
+                openDayWaitModal(dateInput.value);
+                return;
+            }
             goToStep('time');
         });
         timeNext?.addEventListener('click', () => {
@@ -1706,13 +1849,31 @@
                 goToStep('details');
             }
         });
+        document.getElementById('waitlistOnlyBtn')?.addEventListener('click', () => {
+            const dateStr = document.getElementById('waitlistOnlyBtn')?.dataset.date || dateInput.value;
+            enterDayWaitlistOnly(dateStr);
+        });
         document.getElementById('waitlistBtn')?.addEventListener('click', () => {
-            waitlistMode = true;
-            goToStep('details');
+            const dateStr = document.getElementById('waitlistBtn')?.dataset.date || dateInput.value;
+            enterDayWaitlistWithBackup(dateStr);
+        });
+        document.getElementById('dayWaitNo')?.addEventListener('click', () => {
+            const dateStr = document.getElementById('dayWaitModal')?.dataset.date || dateInput.value;
+            enterDayWaitlistOnly(dateStr);
+        });
+        document.getElementById('dayWaitYes')?.addEventListener('click', () => {
+            const dateStr = document.getElementById('dayWaitModal')?.dataset.date || dateInput.value;
+            enterDayWaitlistWithBackup(dateStr);
+        });
+        document.getElementById('dayWaitModal')?.addEventListener('click', (event) => {
+            if (event.target.id === 'dayWaitModal') closeDayWaitModal();
         });
 
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeTakenDialog();
+            if (event.key === 'Escape') {
+                closeTakenDialog();
+                closeDayWaitModal();
+            }
         });
 
         function openTakenDialog(time) {

@@ -79,6 +79,7 @@
 
                         <div class="book-step hidden" id="stepDate" data-step="date" hidden>
                             <div id="miniCal" class="mini-cal" aria-live="polite"></div>
+                            <p id="dayWaitBanner" class="field-help field-help-wait hidden" hidden></p>
                             <input type="hidden" id="date" value="">
                             <button type="button" id="dateNext" class="step-next" disabled>Συνέχεια</button>
                         </div>
@@ -94,9 +95,12 @@
                             </select>
                             <p id="slotHint" class="field-help">Επιλέξτε ώρα από τις διαθέσιμες.</p>
                             <div id="waitlistBox" class="hidden">
-                                <p id="waitlistCopy">Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.</p>
-                                <p id="waitlistAsk" class="waitlist-ask">Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;</p>
-                                <button type="button" id="waitlistBtn" class="hidden">Συνέχεια</button>
+                                <p id="waitlistCopy">Θα ενημερωθείτε για τυχόν ακυρώσεις.</p>
+                                <p id="waitlistAsk" class="waitlist-ask">Θέλετε να επιλέξετε και μια διαθέσιμη ώρα αν δεν υπάρξουν ακυρώσεις;</p>
+                                <div class="waitlist-actions">
+                                    <button type="button" id="waitlistOnlyBtn" class="hidden">Όχι, μόνο λίστα</button>
+                                    <button type="button" id="waitlistBtn" class="hidden">Ναι, διάλεξε ώρα</button>
+                                </div>
                             </div>
                             <button type="button" id="timeNext" class="step-next" disabled>Συνέχεια</button>
                         </div>

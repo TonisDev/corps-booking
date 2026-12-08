@@ -4517,7 +4517,9 @@ function openAppointmentDetails(item, opts) {
   if (editGroup) editGroup.style.display = 'none';
   const editBtn = document.getElementById('btnEditAppt');
   if (editBtn) {
-    editBtn.style.display = item.status === 'BLOCKED' ? 'none' : 'inline-flex';
+    // Όχι στο πρώτο πάνελ έγκρισης/απόρριψης — μόνο μετά (BOOKED / REJECTED / CANCELLED / …)
+    const canEditAppt = !actionable && item.status !== 'BLOCKED';
+    editBtn.style.display = canEditAppt ? 'inline-flex' : 'none';
     editBtn.innerHTML = '<i data-lucide="pencil" size="16"></i> Επεξεργασία';
   }
   const rescheduleBtn = document.getElementById('btnReschedule');
