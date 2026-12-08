@@ -238,7 +238,9 @@ html[data-mode="home"] .page-bg::before {
   left: 50%;
   height: auto;
   width: auto;
-  max-width: none;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
   transform: translate(-50%, -50%);
   transform-origin: center center;
   backface-visibility: hidden;
@@ -1939,7 +1941,7 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
 }
 .mini-day {
   aspect-ratio: 1;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 0.65rem;
   background: transparent;
   color: var(--text-muted);
@@ -1947,29 +1949,68 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   font-size: 0.86rem;
   font-weight: 650;
   cursor: default;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .mini-day.is-free {
-  background: color-mix(in srgb, var(--brand-color) 32%, var(--field-bg));
+  background: color-mix(in srgb, var(--brand-color) 22%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 28%, transparent);
   color: var(--brand-mark, var(--brand-color));
   cursor: pointer;
 }
+.mini-day.is-free:hover {
+  background: color-mix(in srgb, var(--brand-color) 34%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 48%, transparent);
+}
 .mini-day.is-wait {
-  background: color-mix(in srgb, var(--brand-color) 18%, var(--field-bg));
+  background: color-mix(in srgb, var(--brand-color) 14%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 22%, transparent);
   color: var(--brand-mark, var(--text-color));
   cursor: pointer;
 }
 .mini-day.is-off {
-  background: color-mix(in srgb, var(--text-muted) 16%, var(--field-bg));
+  background: color-mix(in srgb, var(--text-muted) 14%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--text-muted) 22%, transparent);
   color: var(--text-muted);
-  opacity: 0.72;
+  opacity: 0.78;
 }
 .mini-day.is-today { box-shadow: inset 0 0 0 1.5px var(--brand-color); }
 .mini-day.is-on,
 .mini-day.is-free.is-on,
 .mini-day.is-wait.is-on {
   background: var(--brand-color);
+  border-color: var(--brand-color);
   color: var(--on-brand, #fff);
   opacity: 1;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--brand-color) 28%, transparent);
+}
+.mini-day.is-on:hover,
+.mini-day.is-free.is-on:hover,
+.mini-day.is-wait.is-on:hover {
+  background: var(--brand-color);
+  border-color: var(--brand-color);
+  color: var(--on-brand, #fff);
+}
+html[data-theme="dark"] .mini-day.is-free,
+html[data-theme="noir"] .mini-day.is-free,
+html[data-theme="ember"] .mini-day.is-free,
+html[data-theme="midnight"] .mini-day.is-free,
+body[data-theme="dark"] .mini-day.is-free,
+body[data-theme="noir"] .mini-day.is-free,
+body[data-theme="ember"] .mini-day.is-free,
+body[data-theme="midnight"] .mini-day.is-free {
+  background: color-mix(in srgb, var(--brand-color) 28%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--brand-color) 40%, transparent);
+}
+html[data-theme="dark"] .mini-day.is-off,
+html[data-theme="noir"] .mini-day.is-off,
+html[data-theme="ember"] .mini-day.is-off,
+html[data-theme="midnight"] .mini-day.is-off,
+body[data-theme="dark"] .mini-day.is-off,
+body[data-theme="noir"] .mini-day.is-off,
+body[data-theme="ember"] .mini-day.is-off,
+body[data-theme="midnight"] .mini-day.is-off {
+  background: color-mix(in srgb, var(--text-muted) 20%, var(--field-bg));
+  border-color: color-mix(in srgb, var(--text-muted) 30%, transparent);
 }
 .mini-cal-legend {
   display: flex;
@@ -1988,8 +2029,9 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   border-radius: 0.2rem;
   vertical-align: -0.05rem;
 }
-.mini-cal-legend .is-free { background: color-mix(in srgb, var(--brand-color) 55%, var(--field-bg)); }
+.mini-cal-legend .is-free { background: color-mix(in srgb, var(--brand-color) 40%, var(--field-bg)); }
 .mini-cal-legend .is-off { background: color-mix(in srgb, var(--text-muted) 45%, var(--field-bg)); }
+#stepDate .step-next { margin-top: 0.85rem; }
 .client-time-picker { min-height: 4rem; }
 .client-time-grid {
   display: grid;

@@ -227,6 +227,7 @@
         const bookBack = document.getElementById('bookBack');
         const bookKicker = document.getElementById('bookKicker');
         const bookProgress = document.getElementById('bookProgress');
+        const dateNext = document.getElementById('dateNext');
         const timeNext = document.getElementById('timeNext');
 
         let businessData = null;
@@ -289,6 +290,7 @@
                 if (!calCursor) calCursor = monthStart(new Date());
                 renderMiniCal();
                 loadMonthBusy(calCursor);
+                syncDateNext();
             }
             if (step === 'time') {
                 syncTimeNext();
@@ -588,6 +590,17 @@
         function selectedTimeValue() {
             if (!timeHourSelect.value || !timeMinuteSelect.value) return '';
             return `${timeHourSelect.value}:${timeMinuteSelect.value}`;
+        }
+
+        function syncDateNext() {
+            if (!dateNext) return;
+            const dateStr = String(dateInput.value || '');
+            if (!dateStr) {
+                dateNext.disabled = true;
+                return;
+            }
+            const state = dayAvailability(dateStr);
+            dateNext.disabled = !(state === 'free' || state === 'wait');
         }
 
         function syncTimeNext() {
@@ -1055,9 +1068,11 @@
                     if (!dateStr || btn.disabled) return;
                     dateInput.value = dateStr;
                     resetTimePickers('Υπολογισμός...');
-                    goToStep('time');
+                    renderMiniCal();
+                    syncDateNext();
                 });
             });
+            syncDateNext();
         }
 
         async function loadMonthBusy(cursor) {
@@ -1383,25 +1398,25 @@
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const slides = [
                 {
-                    src: 'landing/slide-form.png?v=20261208c',
+                    src: 'landing/slide-form.png?v=20261208e',
                     alt: 'Η φόρμα του πελάτη με επιλογή υπηρεσίας',
                     caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.',
-                    w: 496,
-                    h: 629,
-                    maxW: 520,
-                    maxH: 560
+                    w: 390,
+                    h: 628,
+                    maxW: 400,
+                    maxH: 620
                 },
                 {
-                    src: 'landing/slide-approve.png?v=20261208c',
+                    src: 'landing/slide-approve.png?v=20261208e',
                     alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
                     caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.',
-                    w: 670,
-                    h: 603,
+                    w: 520,
+                    h: 510,
                     maxW: 520,
-                    maxH: 460
+                    maxH: 480
                 },
                 {
-                    src: 'landing/slide-calendar.png?v=20261208c',
+                    src: 'landing/slide-calendar.png?v=20261208e',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
                     caption: 'Και το βλέπεις στο πρόγραμμα.',
                     w: 678,
@@ -1417,20 +1432,31 @@
 
             const fit = (slide) => {
                 const maxW = Math.min(slide.maxW, Math.max(220, stage.clientWidth || root.clientWidth));
-                const maxH = Math.max(220, Math.min(slide.maxH, Math.round(window.innerHeight * 0.5)));
+                const maxH = Math.max(220, Math.min(slide.maxH, Math.round(window.innerHeight * 0.55)));
                 const scale = Math.min(maxW / slide.w, maxH / slide.h);
                 return { w: Math.round(slide.w * scale), h: Math.round(slide.h * scale) };
             };
             const place = (img, slide) => {
                 const box = fit(slide);
+                // Μόνο πλάτος — το ύψος από το φυσικό ratio, χωρίς stretch.
                 img.style.width = `${box.w}px`;
-                img.style.height = `${box.h}px`;
+                img.style.height = 'auto';
+                img.style.maxWidth = '100%';
+                img.removeAttribute('height');
+                img.setAttribute('width', String(box.w));
                 return box;
             };
             const applySize = (slide, img) => {
-                const box = place(img || current, slide);
-                stage.style.height = `${box.h}px`;
-                stage.style.setProperty('--slide-shift', `${Math.round(Math.max(box.w, stage.clientWidth || box.w) * 0.72)}px`);
+                const target = img || current;
+                const box = place(target, slide);
+                const syncStage = () => {
+                    const h = Math.round((target && target.getBoundingClientRect().height) || box.h);
+                    stage.style.height = `${h}px`;
+                    stage.style.setProperty('--slide-shift', `${Math.round(Math.max(box.w, stage.clientWidth || box.w) * 0.72)}px`);
+                };
+                syncStage();
+                if (target && !target.complete) target.addEventListener('load', syncStage, { once: true });
+                else if (target) requestAnimationFrame(syncStage);
                 return box;
             };
             const paintChrome = () => {
@@ -1670,6 +1696,10 @@
             const index = steps.indexOf(bookStep);
             if (index <= 0) return;
             goToStep(steps[index - 1]);
+        });
+        dateNext?.addEventListener('click', () => {
+            if (!dateInput.value || dateNext.disabled) return;
+            goToStep('time');
         });
         timeNext?.addEventListener('click', () => {
             if (waitlistMode || (selectedTimeValue() && availableSlots.includes(selectedTimeValue()))) {

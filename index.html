@@ -263,7 +263,7 @@
         h1, h2, h3 {
             font-family: var(--heading-font);
         }
-        #submitBtn, #timeNext, .step-next {
+        #submitBtn, #dateNext, #timeNext, .step-next {
             background-color: var(--brand-color) !important;
         }
         input:focus, select:focus, textarea:focus {
@@ -313,7 +313,7 @@
             <section class="home-show" aria-roledescription="καρουζέλ" aria-label="Πώς φαίνεται">
                 <div class="home-show-stage">
                     <div class="home-show-reel">
-                        <img id="homeSlide" src="landing/slide-form.png?v=20261208c" alt="Η φόρμα του πελάτη με επιλογή υπηρεσίας" width="496" height="629">
+                        <img id="homeSlide" src="landing/slide-form.png?v=20261208e" alt="Η φόρμα του πελάτη με επιλογή υπηρεσίας" width="390" height="628">
                     </div>
                 </div>
                 <div class="home-show-bar">
@@ -453,6 +453,7 @@
             <div class="book-step hidden" id="stepDate" data-step="date" hidden>
                 <div id="miniCal" class="mini-cal" aria-live="polite"></div>
                 <input type="hidden" id="date" value="">
+                <button type="button" id="dateNext" class="step-next" disabled>Συνέχεια</button>
             </div>
 
             <div class="book-step hidden" id="stepTime" data-step="time" hidden>
