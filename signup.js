@@ -154,6 +154,27 @@ function customColors() {
   return colors;
 }
 
+function seedCustomFromTheme(source) {
+  const tones = source && source.id === 'custom' ? customColors() : (source || CLIENT_THEMES[0]);
+  document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
+    const value = tones[input.dataset.tone];
+    if (/^#[0-9a-fA-F]{6}$/.test(String(value || ''))) input.value = value;
+  });
+  const customTheme = CLIENT_THEMES.find((item) => item.id === 'custom');
+  if (customTheme) {
+    ['bg', 'card', 'text', 'muted', 'field', 'border'].forEach((key) => {
+      if (/^#[0-9a-fA-F]{6}$/.test(String(tones[key] || ''))) customTheme[key] = tones[key];
+    });
+  }
+  const swatch = document.querySelector('.signup-theme[data-theme="custom"] .signup-theme-swatch');
+  if (swatch) {
+    if (tones.bg) swatch.style.setProperty('--swatch-bg', tones.bg);
+    if (tones.card) swatch.style.setProperty('--swatch-card', tones.card);
+    const brand = /^#[0-9a-fA-F]{6}$/.test(colorInput.value) ? colorInput.value : (tones.brand || customTheme?.brand);
+    if (brand) swatch.style.setProperty('--swatch-brand', brand);
+  }
+}
+
 function paintPreview() {
   const theme = selectedTheme();
   const tones = theme.id === 'custom' ? customColors() : theme;
@@ -664,8 +685,13 @@ function buildThemes() {
     name.textContent = theme.label;
     button.append(swatch, name);
     button.addEventListener('click', () => {
+      const previous = selectedTheme();
+      if (theme.id === 'custom' && previous.id !== 'custom') {
+        seedCustomFromTheme(previous);
+      } else if (theme.id !== 'custom') {
+        colorInput.value = theme.brand;
+      }
       clientTheme = theme.id;
-      if (theme.id !== 'custom') colorInput.value = theme.brand;
       paintPreview();
     });
     box.appendChild(button);

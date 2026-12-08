@@ -749,16 +749,20 @@ body.shop-info-open { overflow: hidden; }
   cursor: default;
 }
 .mini-day.is-free {
-  background: color-mix(in srgb, var(--brand-color) 16%, var(--field-bg));
-  color: var(--brand-link, var(--text-color));
+  background: color-mix(in srgb, var(--brand-color) 32%, var(--field-bg));
+  color: var(--brand-mark, var(--brand-color));
   cursor: pointer;
 }
 .mini-day.is-wait {
-  background: color-mix(in srgb, var(--text-muted) 18%, var(--field-bg));
-  color: var(--text-color);
+  background: color-mix(in srgb, var(--brand-color) 18%, var(--field-bg));
+  color: var(--brand-mark, var(--text-color));
   cursor: pointer;
 }
-.mini-day.is-off { opacity: 0.38; }
+.mini-day.is-off {
+  background: color-mix(in srgb, var(--text-muted) 16%, var(--field-bg));
+  color: var(--text-muted);
+  opacity: 0.72;
+}
 .mini-day.is-today { box-shadow: inset 0 0 0 1.5px var(--brand-color); }
 .mini-day.is-on,
 .mini-day.is-free.is-on,
