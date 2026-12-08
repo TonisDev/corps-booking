@@ -6732,6 +6732,8 @@ function openSettingsModal() {
   if (featWaitlist) featWaitlist.checked = featureOn('waitlist');
   const featInstagram = document.getElementById('featInstagram');
   if (featInstagram) featInstagram.checked = feats.instagram !== false;
+  const featFeedback = document.getElementById('featFeedback');
+  if (featFeedback) featFeedback.checked = feats.feedback !== false;
   renderConnectStatus();
   document.getElementById('setPhone').value = currentTenantData.phone || '';
   document.getElementById('setAddress').value = currentTenantData.address || '';
@@ -7796,6 +7798,7 @@ async function saveSettings(e) {
           bucket: document.getElementById('featBucket') ? document.getElementById('featBucket').checked : true,
           waitlist: document.getElementById('featWaitlist') ? document.getElementById('featWaitlist').checked : true,
           instagram: document.getElementById('featInstagram') ? document.getElementById('featInstagram').checked : true,
+          feedback: document.getElementById('featFeedback') ? document.getElementById('featFeedback').checked : true,
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
         }
