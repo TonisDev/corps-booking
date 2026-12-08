@@ -8071,6 +8071,7 @@ function navFromParts(parts) {
   if (kind === 'day') return { t: 'day' };
   if (kind === 'list' && LIST_KINDS.includes(parts[1])) return { t: 'list', list: parts[1] };
   if (kind === 'pay') return { t: 'pay' };
+  if (kind === 'feedback') return { t: 'feedback' };
   if (kind === 'questions') {
     const id = /^q_[0-9]+$/.test(parts[1] || '') ? parts[1] : '';
     return { t: 'questions', id };
@@ -8106,6 +8107,10 @@ async function applyPendingNav() {
   }
   if (nav.t === 'pay') {
     openPaymentsModal();
+    return;
+  }
+  if (nav.t === 'feedback') {
+    openFeedback();
     return;
   }
   if (nav.t === 'questions') {
