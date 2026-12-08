@@ -6738,7 +6738,7 @@ function openSettingsModal() {
   document.getElementById('setBuffer').value = currentTenantData.buffer_minutes || 0;
   const overlapRaw = currentTenantData.overlap_minutes;
   const overlapSaved = overlapRaw === undefined || overlapRaw === null || overlapRaw === ''
-    ? 30
+    ? 0
     : Math.max(0, parseInt(overlapRaw, 10) || 0);
   const overlapOn = document.getElementById('setOverlapOn');
   const overlapInput = document.getElementById('setOverlap');

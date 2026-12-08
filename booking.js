@@ -581,7 +581,7 @@
 
         function overlapAllowance() {
             const raw = businessData && businessData.overlap_minutes;
-            if (raw === undefined || raw === null || raw === '') return 30;
+            if (raw === undefined || raw === null || raw === '') return 0;
             const minutes = parseInt(raw, 10);
             if (!Number.isFinite(minutes) || minutes <= 0) return 0;
             return Math.min(180, minutes);
