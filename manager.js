@@ -111,6 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
     control.addEventListener('input', updateAppearancePreview);
     control.addEventListener('change', updateAppearancePreview);
   });
+  bindMyQrColorLive();
+  if (typeof window.qbEnhanceColors === 'function') window.qbEnhanceColors(document);
 
   document.querySelectorAll('.modal').forEach((modal) => {
     modal.addEventListener('click', (e) => {
@@ -1053,6 +1055,16 @@ function welcomeSteps() {
       kicker: 'Βήμα 4',
       title: 'Ρυθμίσεις',
       text: 'Ωράριο, υπηρεσίες, η εμφάνιση της φόρμας και ό,τι άλλο χρειαστείς τα αλλάζεις εδώ.',
+      next: 'Επόμενο',
+      skip: 'Παράλειψη'
+    },
+    {
+      target: phone ? 'tourPublicPagePhone' : 'tourPublicPage',
+      kicker: 'Βήμα 5',
+      title: 'Σελίδα πελάτη',
+      text: phone
+        ? 'Δες εδώ τη φόρμα των πελατών σου και κοινοποίησέ την εύκολα. Μπορείς επίσης στο «Περισσότερα» να πατήσεις το έτοιμο κουμπάκι Share και να βρεις και το QR σου!'
+        : 'Δες εδώ τη φόρμα των πελατών σου και κοινοποίησέ την εύκολα. Στο μενού δίπλα έχεις και έτοιμο Share, και το QR σου για εκτύπωση ή κοινοποίηση.',
       next: 'Επόμενο',
       skip: 'Παράλειψη'
     },
@@ -4417,7 +4429,15 @@ function openAppointmentDetails(item, opts) {
     : '';
 
   const waitlistNote = item.status === 'WAITLIST'
-    ? '<p class="guide-note">Ουρά ακύρωσης — δεν κλείνει ώρα. Επικοινώνησε και όρισε εσύ πότε βολεύει.</p>'
+    ? '<p class="guide-note">Ουρά ακύρωσης — δεν κλείνει ώρα. Επικοινώνησε και όρισε εσύ πότε βολεύει. Αν ανοίξει θέση, εσύ επιλέγεις αν θα στείλεις πρόταση.</p>'
+    : '';
+  const paired = item.paired_appointment_id
+    ? allAppointments.find((a) => a.id === item.paired_appointment_id)
+    : null;
+  const pairNote = paired
+    ? (item.status === 'WAITLIST'
+      ? `<p class="guide-note">Συνδεδεμένο με κύριο ραντεβού: <strong>${escapeHtml(formatGreekDate(paired.date))}${paired.start_time ? ` · ${escapeHtml(String(paired.start_time).slice(0, 5))}` : ''}</strong> (${escapeHtml(statusLabel(paired.status))}). Αν αποδεχτεί πρόταση λίστας, το κύριο ακυρώνεται. Ισχύει έως 1 μέρα πριν το κύριο.</p>`
+      : `<p class="guide-note">Έχει και λίστα αναμονής για <strong>${escapeHtml(formatGreekDate(paired.date))}</strong> (${escapeHtml(statusLabel(paired.status))}).</p>`)
     : '';
   const holdFailed = (item.hold_status || '') === 'failed';
   const requestNote = holdFailed
@@ -4455,6 +4475,7 @@ function openAppointmentDetails(item, opts) {
       ${emailNote}
       ${holdRiskNote}
       ${waitlistNote}
+      ${pairNote}
       ${requestNote}
     </div>
   `;
@@ -5057,10 +5078,17 @@ function recolorMyQrCanvas(src, { color, transparent }) {
   return canvas;
 }
 
+let myQrRenderTimer = 0;
+
 function resetMyQrColor() {
   const color = document.getElementById('myQrColor');
   if (color) color.value = myQrThemeColor();
   renderMyQr(true);
+}
+
+function scheduleMyQrRender(force = false) {
+  window.clearTimeout(myQrRenderTimer);
+  myQrRenderTimer = window.setTimeout(() => renderMyQr(force), force ? 0 : 40);
 }
 
 function renderMyQr(force = false) {
@@ -5098,8 +5126,24 @@ function renderMyQr(force = false) {
   box.replaceChildren(painted);
 }
 
+function bindMyQrColorLive() {
+  const color = document.getElementById('myQrColor');
+  const transparent = document.getElementById('myQrTransparent');
+  if (color && color.dataset.liveBound !== '1') {
+    color.dataset.liveBound = '1';
+    color.addEventListener('input', () => scheduleMyQrRender(true));
+    color.addEventListener('change', () => renderMyQr(true));
+  }
+  if (transparent && transparent.dataset.liveBound !== '1') {
+    transparent.dataset.liveBound = '1';
+    transparent.addEventListener('change', () => renderMyQr(true));
+  }
+}
+
 function openMyQr() {
   if (!currentBusinessCode) return;
+  bindMyQrColorLive();
+  if (typeof window.qbEnhanceColors === 'function') window.qbEnhanceColors(document.getElementById('myQrModal'));
   const color = document.getElementById('myQrColor');
   if (color) color.value = myQrThemeColor();
   const transparent = document.getElementById('myQrTransparent');
@@ -5333,7 +5377,8 @@ function showWaitlistOffer(offer) {
     const pri = c.priority || (i + 1);
     const phone = c.customer_phone ? ` · ${c.customer_phone}` : '';
     const mail = c.customer_email ? '' : ' · χωρίς email';
-    return `<option value="${escapeHtml(c.id)}"${i === 0 ? ' selected' : ''}>#${pri} ${escapeHtml(c.customer_name || 'Πελάτης')}${escapeHtml(phone)}${escapeHtml(mail)}</option>`;
+    const pair = c.paired_note ? String(c.paired_note) : '';
+    return `<option value="${escapeHtml(c.id)}"${i === 0 ? ' selected' : ''}>#${pri} ${escapeHtml(c.customer_name || 'Πελάτης')}${escapeHtml(phone)}${escapeHtml(mail)}${escapeHtml(pair)}</option>`;
   }).join('');
   bar.hidden = false;
 }

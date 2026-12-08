@@ -64,8 +64,11 @@
 
   function renderAccept(data) {
     const title = data.from_waitlist ? 'Προσφορά ώρας από λίστα αναμονής' : 'Πρόταση νέας ώρας';
+    const pairNote = data.from_waitlist && data.paired_other_when
+      ? `<p>Αν αποδεχτείτε, το άλλο ραντεβού σας (<strong>${esc(data.paired_other_when)}</strong>) θα ακυρωθεί.</p>`
+      : '';
     const lead = data.from_waitlist
-      ? `<p>Άδειασε μια ώρα. Αν μπορείτε να έρθετε, πατήστε αποδοχή.</p><p>Πρόταση: <strong>${esc(data.proposed_when)}</strong></p>`
+      ? `<p>Άδειασε μια ώρα. Αν μπορείτε να έρθετε, πατήστε αποδοχή.</p><p>Πρόταση: <strong>${esc(data.proposed_when)}</strong></p>${pairNote}`
       : `<p>Τώρα: <strong>${esc(data.current_when)}</strong></p><p>Νέα πρόταση: <strong>${esc(data.proposed_when)}</strong></p>`;
     const btn = data.from_waitlist ? 'Ναι, μπορώ να έρθω' : 'Αποδοχή νέας ώρας';
     const decline = !data.from_waitlist && data.original_date
@@ -124,8 +127,11 @@
         root.innerHTML = `<h1>Αλλαγή ώρας</h1><p class="err">${esc(data.message || 'Η αποδοχή απέτυχε.')}</p>`;
         return;
       }
+      const other = data.cancelled_other_when
+        ? `<p>Το προηγούμενο ραντεβού (<strong>${esc(data.cancelled_other_when)}</strong>) ακυρώθηκε.</p>`
+        : '';
       root.innerHTML = `<h1>${data.from_waitlist ? 'Κλείστηκε' : 'Η ώρα ενημερώθηκε'}</h1>
-        <p>Το ραντεβού σας ${data.from_waitlist ? 'κλείστηκε' : 'μεταφέρθηκε'} στις <strong>${esc(data.when)}</strong>.</p>`;
+        <p>Το ραντεβού σας ${data.from_waitlist ? 'κλείστηκε' : 'μεταφέρθηκε'} στις <strong>${esc(data.when)}</strong>.</p>${other}`;
     } catch (err) {
       root.innerHTML = '<h1>Αλλαγή ώρας</h1><p class="err">Αποτυχία. Δοκιμάστε ξανά.</p>';
     }

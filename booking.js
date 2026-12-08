@@ -298,7 +298,50 @@
                 syncTimeNext();
                 if (dateInput.value) fetchAvailableSlots(dateInput.value);
             }
+            if (step === 'details') renderBookingSummary();
             if (step === 'pay') fillPayStep();
+        }
+
+        function renderBookingSummary() {
+            const box = document.getElementById('bookingSummary');
+            if (!box) return;
+            const service = String(serviceSelect.value || '').trim();
+            const dateStr = String(dateInput.value || '').trim();
+            const queuedOnly = waitlistMode && !pendingDayWaitlist;
+            const time = notifyTakenTime || (!waitlistMode ? selectedTimeValue() : '');
+            if (!service || !dateStr) {
+                box.innerHTML = '';
+                box.classList.add('hidden');
+                box.hidden = true;
+                return;
+            }
+            const rows = [];
+            rows.push(`<li><strong>Υπηρεσία:</strong> ${escapeHtml(service)}</li>`);
+            if (queuedOnly) {
+                rows.push(`<li><strong>Λίστα αναμονής:</strong> ${escapeHtml(formatDayLabel(dateStr))}${time ? ` · προτίμηση ${escapeHtml(time)}` : ' · χωρίς συγκεκριμένη ώρα'}</li>`);
+            } else {
+                rows.push(`<li><strong>Ραντεβού:</strong> ${escapeHtml(formatDayLabel(dateStr))}${time ? ` · ${escapeHtml(time)}` : ''}</li>`);
+            }
+            let note = '';
+            if (pendingDayWaitlist) {
+                rows.push(`<li><strong>Λίστα αναμονής:</strong> ${escapeHtml(formatDayLabel(pendingDayWaitlist))} · χωρίς συγκεκριμένη ώρα</li>`);
+                note = '<p class="booking-summary-note">Κύριο είναι το διαθέσιμο ραντεβού. Αν ανοίξει θέση στη λίστα, το κατάστημα μπορεί να σας την προσφέρει· μόνο αν την αποδεχτείτε ακυρώνεται το κύριο (έως 1 μέρα πριν).</p>';
+            } else if (queuedOnly) {
+                note = '<p class="booking-summary-note">Θα ενημερωθείτε αν ανοίξει θέση. Το κατάστημα επιλέγει αν θα σας την προσφέρει.</p>';
+            } else if (notifyTakenTime) {
+                note = '<p class="booking-summary-note">Θα ενημερωθείτε αν ακυρωθεί αυτή η ώρα.</p>';
+            }
+            box.innerHTML = `<p class="booking-summary-title">Η επιλογή σας</p><ul>${rows.join('')}</ul>${note}`;
+            box.classList.remove('hidden');
+            box.hidden = false;
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         function renderBookProgress() {
@@ -379,7 +422,7 @@
                 banner.hidden = true;
                 return;
             }
-            banner.textContent = `Θα μείνετε στη λίστα αναμονής για την ${formatDayLabel(pendingDayWaitlist)}. Διαλέξτε και μια διαθέσιμη μέρα και ώρα.`;
+            banner.textContent = `Λίστα αναμονής για την ${formatDayLabel(pendingDayWaitlist)}. Τώρα διάλεξε διαθέσιμο ραντεβού (κύριο). Αν ανοίξει η λίστα, το κατάστημα μπορεί να σου την προσφέρει.`;
             banner.classList.remove('hidden');
             banner.hidden = false;
         }
@@ -1223,6 +1266,9 @@
                 ? `Ειδοποίηση αν ακυρωθεί η ${notifyTakenTime}`
                 : 'Λίστα αναμονής — χωρίς συγκεκριμένη ώρα';
             const queued = waitlistMode || !!notifyTakenTime;
+            const companionDay = (!queued && pendingDayWaitlist && pendingDayWaitlist !== dateInput.value)
+                ? pendingDayWaitlist
+                : '';
             return {
                 name: document.getElementById('name').value.trim(),
                 phone: fields.phone === false ? '' : document.getElementById('phone').value.trim(),
@@ -1238,38 +1284,10 @@
                     ? (notesVal && !notesVal.includes(waitlistNote) ? `${notesVal}\n${waitlistNote}` : (notesVal || waitlistNote))
                     : notesVal,
                 waitlist: queued,
+                waitlist_day: companionDay,
                 pay_mode: payMode || '',
                 rebook: !queued && /^[a-f0-9]{32}$/.test(urlParams.get('rebook') || '') ? urlParams.get('rebook') : ''
             };
-        }
-
-        async function postDayWaitlistCompanion(payload) {
-            const day = pendingDayWaitlist;
-            if (!day || !waitlistAllowed() || payload.waitlist || !payload.date || day === payload.date) {
-                clearPendingDayWaitlist();
-                return;
-            }
-            const companion = {
-                ...payload,
-                date: day,
-                time: '',
-                waitlist: true,
-                pay_mode: '',
-                rebook: '',
-                notes: payload.notes
-                    ? `${payload.notes}\nΛίστα αναμονής — χωρίς συγκεκριμένη ώρα (${day})`
-                    : `Λίστα αναμονής — χωρίς συγκεκριμένη ώρα (${day})`
-            };
-            try {
-                await fetch(`${API_BASE_URL}/api/${business_code}/bookings`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(companion)
-                });
-            } catch (_) {
-                /* companion waitlist is best-effort */
-            }
-            clearPendingDayWaitlist();
         }
 
         async function sendBooking(payload) {
@@ -1295,10 +1313,10 @@
                         }, location.origin);
                     }
                     addDemoRequest(payload);
-                    if (pendingDayWaitlist && !payload.waitlist) {
+                    if (payload.waitlist_day) {
                         addDemoRequest({
                             ...payload,
-                            date: pendingDayWaitlist,
+                            date: payload.waitlist_day,
                             time: '',
                             waitlist: true
                         });
@@ -1323,12 +1341,12 @@
                 });
                 const data = await res.json().catch(() => ({}));
                 if (res.ok && data.checkout_url) {
-                    await postDayWaitlistCompanion(payload);
+                    clearPendingDayWaitlist();
                     window.location.href = data.checkout_url;
                     return;
                 }
                 if (res.ok) {
-                    await postDayWaitlistCompanion(payload);
+                    clearPendingDayWaitlist();
                     const successText = data.message || businessData?.success_message || 'Η κράτηση ολοκληρώθηκε επιτυχώς!';
                     let calendarUrl = '';
                     if (data.status !== 'WAITLIST' && !isRequestMode()) {
@@ -1336,7 +1354,6 @@
                     }
                     bookingForm.reset();
                     dateInput.value = '';
-                    clearPendingDayWaitlist();
                     monthBusyCache = {};
                     resetTimePickers();
                     hideWaitlistBox();

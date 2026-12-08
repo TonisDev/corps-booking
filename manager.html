@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208m">
+    <link rel="stylesheet" href="manager_style.css?v=20261208n">
 </head>
 <body data-theme="light">
 
@@ -157,7 +157,7 @@
 
     <div class="manager-body">
     <aside class="manager-side" aria-label="Μενού">
-      <button type="button" class="manager-side-btn side-public-share" onclick="openPublicPage()" title="Άνοιγμα σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
+      <button type="button" class="manager-side-btn side-public-share" id="tourPublicPage" onclick="openPublicPage()" title="Άνοιγμα σελίδας πελάτη"><i data-lucide="external-link" size="18"></i><span>Σελίδα πελάτη</span></button>
       <button type="button" class="manager-side-btn paused-lock" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
@@ -260,7 +260,7 @@
     </div><!-- /.manager-shell -->
 
     <div class="mobile-dock" id="mobileDock">
-      <button type="button" class="customer-page-phone" onclick="openPublicPage()">Σελίδα πελάτη</button>
+      <button type="button" class="customer-page-phone" id="tourPublicPagePhone" onclick="openPublicPage()">Σελίδα πελάτη</button>
       <button type="button" class="mobile-fab paused-lock" id="tourNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
         <i data-lucide="plus" size="22"></i>
         <span>Νέο</span>
@@ -1268,12 +1268,12 @@
       <p id="myQrName"></p>
       <div class="my-qr-options">
         <label class="my-qr-option">
-          <input type="checkbox" id="myQrTransparent" onchange="renderMyQr(true)">
+          <input type="checkbox" id="myQrTransparent">
           Διαφανές φόντο
         </label>
         <label class="my-qr-option my-qr-color">
           Χρώμα QR
-          <input type="color" id="myQrColor" value="#0f172a" onchange="renderMyQr(true)" aria-label="Χρώμα QR">
+          <input type="color" id="myQrColor" class="appearance-input" value="#0f172a" aria-label="Χρώμα QR">
         </label>
         <button type="button" class="my-qr-reset" onclick="resetMyQrColor()">Χρώμα θέματος</button>
       </div>
@@ -1434,8 +1434,8 @@
     </div>
   </div>
 </div>
-<script src="color-picker.js?v=20261208a"></script>
-<script src="manager.js?v=20261208m"></script>
+<script src="color-picker.js?v=20261208b"></script>
+<script src="manager.js?v=20261208n"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

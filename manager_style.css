@@ -1489,14 +1489,25 @@ body.is-paused .paused-lock {
   font-weight: 650;
   color: var(--text-color);
 }
-.theme-custom input[type="color"] {
+.theme-custom input[type="color"],
+#setColor {
   width: 100%;
   height: 2.2rem;
+  min-height: 2.2rem;
   padding: 0.15rem;
   border: 1px solid var(--field-border);
   border-radius: 0.55rem;
   background: var(--field-bg);
   cursor: pointer;
+}
+.theme-custom .qb-color,
+.form-group:has(#setColor) .qb-color {
+  width: 100%;
+  display: block;
+}
+.theme-custom .qb-color input[type="color"],
+.form-group:has(#setColor) .qb-color input[type="color"] {
+  width: 100%;
 }
 .theme-option input:checked + .theme-swatch,
 .theme-option input:focus-visible + .theme-swatch {

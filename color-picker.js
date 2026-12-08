@@ -1,10 +1,12 @@
 /**
- * Κοινό εργαλείο χρώματος για κινητά: κάτω sheet με H/S/L,
- * ώστε να φαίνεται ταυτόχρονα η προεπισκόπηση (όχι το native fullscreen).
+ * Εργαλείο χρώματος:
+ * - Desktop / λεπτό pointer → native color picker (όπως στον υπολογιστή), live μέσω input.
+ * - Κινητό / coarse → κάτω sheet H/S/L ώστε να φαίνεται ταυτόχρονα η προεπισκόπηση.
  */
 (function () {
   const STYLE_ID = 'qb-color-style';
   const MOBILE = () => window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+  const PREFER_NATIVE = () => !MOBILE();
 
   const STYLE = `
 .qb-color {
@@ -383,19 +385,6 @@
     wrap.className = 'qb-color';
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
-    input.classList.add('qb-color-native');
-    input.tabIndex = -1;
-
-    const swatch = document.createElement('button');
-    swatch.type = 'button';
-    swatch.className = 'qb-color-swatch';
-    swatch.setAttribute('aria-label', labelFor(input));
-    swatch.style.background = normalizeHex(input.value);
-    swatch.addEventListener('click', (event) => {
-      event.preventDefault();
-      openSheet(input);
-    });
-    wrap.appendChild(swatch);
 
     const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
     if (descriptor && descriptor.set && descriptor.get) {
@@ -411,12 +400,38 @@
         }
       });
     }
+
+    if (PREFER_NATIVE()) {
+      // Desktop: κράτα το native picker ορατό/χρησιμοποιήσιμο · ζωντανό input για preview/QR.
+      input.classList.remove('qb-color-native');
+      input.style.width = '100%';
+      input.style.minWidth = '2.75rem';
+      input.style.height = '2.2rem';
+      input.style.cursor = 'pointer';
+      input.addEventListener('input', () => syncSwatch(input));
+      input.addEventListener('change', () => syncSwatch(input));
+      return;
+    }
+
+    input.classList.add('qb-color-native');
+    input.tabIndex = -1;
+
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = 'qb-color-swatch';
+    swatch.setAttribute('aria-label', labelFor(input));
+    swatch.style.background = normalizeHex(input.value);
+    swatch.addEventListener('click', (event) => {
+      event.preventDefault();
+      openSheet(input);
+    });
+    wrap.appendChild(swatch);
+
     input.addEventListener('input', () => syncSwatch(input));
     input.addEventListener('change', () => syncSwatch(input));
   }
 
   function enhance(root) {
-    if (!MOBILE()) return;
     const scope = root || document;
     scope.querySelectorAll('input[type="color"]').forEach(bindInput);
   }
@@ -424,7 +439,6 @@
   function boot() {
     enhance(document);
     const observer = new MutationObserver((records) => {
-      if (!MOBILE()) return;
       for (const record of records) {
         record.addedNodes.forEach((node) => {
           if (!(node instanceof Element)) return;

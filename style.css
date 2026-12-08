@@ -2382,6 +2382,44 @@ select:disabled, .time-dropdown-btn:disabled {
 #submitBtn:disabled { opacity: 0.6; transform: none; cursor: wait; }
 #submitBtn span, .shot-submit span { color: var(--on-brand, #fff) !important; }
 
+/* [SECTION: CSS-BOOKING-SUMMARY] */
+.booking-summary {
+  margin: 0 0 1rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--brand-color) 8%, var(--field-bg));
+  border: 1px solid color-mix(in srgb, var(--brand-color) 18%, var(--border-color));
+}
+.booking-summary[hidden],
+.booking-summary.hidden { display: none !important; }
+.booking-summary-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.booking-summary ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.booking-summary li {
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--text-color);
+}
+.booking-summary li:last-child { margin-bottom: 0; }
+.booking-summary strong { font-weight: 650; }
+.booking-summary-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
 /* [SECTION: CSS-WAITLIST] */
 #waitlistBox {
   margin-top: 0.75rem;
