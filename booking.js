@@ -558,7 +558,7 @@
             slotHint.textContent = windows.length ? `Ωράριο: ${windows.join(', ')}.` : (hint || 'Επιλέξτε από τις διαθέσιμες ώρες.');
             slotHint.className = 'field-help';
             const timeLabel = document.getElementById('timeLabel');
-            if (timeLabel) timeLabel.textContent = isRequestMode() ? 'Προτιμώμενη ώρα' : 'Διαθέσιμες ώρες';
+            if (timeLabel) timeLabel.textContent = 'Διαθέσιμες ώρες';
             const submitText = document.getElementById('submitBtnText');
             if (submitText) submitText.textContent = defaultSubmitLabel();
             syncTimeNext();
@@ -1606,7 +1606,7 @@
 
                 if (isRequestMode()) {
                     const timeLabel = document.getElementById('timeLabel');
-                    if (timeLabel) timeLabel.textContent = 'Προτιμώμενη ώρα';
+                    if (timeLabel) timeLabel.textContent = 'Διαθέσιμες ώρες';
                     if (slotHint) {
                         slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
                     }
@@ -1711,7 +1711,7 @@
             slotHint.textContent = 'Παρακαλώ περιμένετε...';
             slotHint.className = 'field-help';
             const timeLabel = document.getElementById('timeLabel');
-            if (timeLabel) timeLabel.textContent = isRequestMode() ? 'Προτιμώμενη ώρα' : 'Διαθέσιμες ώρες';
+            if (timeLabel) timeLabel.textContent = 'Διαθέσιμες ώρες';
             document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
 
             const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];

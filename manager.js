@@ -156,9 +156,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('reminderDate')?.addEventListener('change', () => {
     if (document.getElementById('reminderModal')?.style.display === 'flex') renderReminderTimePicker();
   });
-  document.getElementById('reminderOutsideToggle')?.addEventListener('click', () => {
-    renderReminderTimePicker({ outside: !reminderClock.outside });
-  });
   bindToastSwipe();
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) {
@@ -2519,13 +2516,14 @@ const blockEndClock = {
 const reminderClock = {
   picker: 'reminderTimePicker',
   hint: 'reminderTimeHint',
-  toggle: 'reminderOutsideToggle',
+  toggle: '',
   hour: 'reminderHour',
   minute: 'reminderMinute',
   date: 'reminderDate',
-  outside: false,
+  outside: true,
+  anyTime: true,
   label: 'Ώρα ειδοποίησης',
-  emptyHint: 'Διάλεξε μέρα για τις ώρες του καταστήματος.'
+  emptyHint: 'Διάλεξε μέρα για την ώρα ειδοποίησης.'
 };
 
 function selectedClockMinutes(hourId, minuteId) {
@@ -2560,6 +2558,12 @@ function bookQuarterMinutes() {
 function bookOutsideSlots() {
   const out = [];
   for (let mins = 7 * 60; mins <= 23 * 60; mins += 15) out.push(mins);
+  return out;
+}
+
+function bookAnyDaySlots() {
+  const out = [];
+  for (let mins = 0; mins < 24 * 60; mins += 15) out.push(mins);
   return out;
 }
 
@@ -2679,17 +2683,27 @@ function bindBookWheels(picker, onPick) {
   });
 }
 
+function clockPoolSlots(spec, working) {
+  if (spec.anyTime) return bookAnyDaySlots();
+  if (spec.outside) return bookOutsideSlots();
+  return working;
+}
+
 function renderClockPicker(spec, opts) {
   const picker = document.getElementById(spec.picker);
   if (!picker) return;
-  if (opts && typeof opts.outside === 'boolean') spec.outside = opts.outside;
+  if (opts && typeof opts.outside === 'boolean' && !spec.anyTime) spec.outside = opts.outside;
+  if (spec.anyTime) spec.outside = true;
   const hint = spec.hint ? document.getElementById(spec.hint) : null;
   const toggle = spec.toggle ? document.getElementById(spec.toggle) : null;
   const date = document.getElementById(spec.date)?.value || '';
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(date);
   const working = dated ? slotsFromShifts(shiftsForDate(date), 15) : defaultShopQuarterSlots();
-  if (toggle) toggle.classList.toggle('is-on', !!spec.outside);
-  if (dated && !working.length && !spec.outside) {
+  if (toggle) {
+    toggle.hidden = !!spec.anyTime;
+    toggle.classList.toggle('is-on', !!spec.outside);
+  }
+  if (dated && !working.length && !spec.outside && !spec.anyTime) {
     picker.innerHTML = '<p class="muted" style="margin:0;">Κλειστή μέρα. Πάτα «Εκτός ωραρίου» για να διαλέξεις ώρα.</p>';
     if (hint) hint.textContent = 'Αυτή η μέρα είναι κλειστή στο ωράριο.';
     if (spec.hour === 'bookHour') {
@@ -2698,12 +2712,14 @@ function renderClockPicker(spec, opts) {
     }
     return;
   }
-  let allowed = (spec.outside ? bookOutsideSlots() : working).slice();
+  let allowed = clockPoolSlots(spec, working).slice();
   const selectedMins = selectedClockMinutes(spec.hour, spec.minute);
   if (selectedMins != null && !allowed.includes(selectedMins)) {
-    spec.outside = true;
-    if (toggle) toggle.classList.add('is-on');
-    allowed = bookOutsideSlots().slice();
+    if (!spec.anyTime) {
+      spec.outside = true;
+      if (toggle) toggle.classList.add('is-on');
+      allowed = bookOutsideSlots().slice();
+    }
     if (!allowed.includes(selectedMins)) {
       allowed.push(selectedMins);
       allowed.sort((a, b) => a - b);
@@ -2723,14 +2739,15 @@ function renderClockPicker(spec, opts) {
     minutes.push(chosenMinute);
     minutes.sort((a, b) => a - b);
   }
+  const markExtra = !!spec.outside && !spec.anyTime;
   const hourBtns = hours.map((hour) => {
     const on = hour === chosenHour;
-    const extra = !!spec.outside && !bookQuarterMinutes().some((minute) => working.includes(hour * 60 + minute));
+    const extra = markExtra && !bookQuarterMinutes().some((minute) => working.includes(hour * 60 + minute));
     return `<button type="button" class="book-tick${on ? ' is-on' : ''}${extra ? ' is-extra' : ''}" data-h="${hour}">${pad2(hour)}</button>`;
   }).join('');
   const minuteBtns = minutes.map((minute) => {
     const on = minute === chosenMinute;
-    const extra = !!spec.outside && chosenHour != null && !working.includes(chosenHour * 60 + minute);
+    const extra = markExtra && chosenHour != null && !working.includes(chosenHour * 60 + minute);
     return `<button type="button" class="book-tick${on ? ' is-on' : ''}${extra ? ' is-extra' : ''}" data-m="${pad2(minute)}">${pad2(minute)}</button>`;
   }).join('');
   const column = (cap, ticks) =>
@@ -2738,7 +2755,7 @@ function renderClockPicker(spec, opts) {
   const pickTick = (btn) => {
     const hourAttr = btn.getAttribute('data-h');
     const minuteAttr = btn.getAttribute('data-m');
-    const pool = spec.outside ? bookOutsideSlots() : working;
+    const pool = clockPoolSlots(spec, working);
     if (hourAttr != null) {
       const hour = parseInt(hourAttr, 10);
       const prev = selectedClockMinutes(spec.hour, spec.minute);
@@ -2766,7 +2783,7 @@ function renderClockPicker(spec, opts) {
   if (hint) {
     let text = '';
     if (!dated && spec.emptyHint) text = spec.emptyHint;
-    else if (spec.outside) text = 'Φαίνονται και ώρες εκτός ωραρίου.';
+    else if (spec.outside && !spec.anyTime) text = 'Φαίνονται και ώρες εκτός ωραρίου.';
     hint.textContent = text;
     hint.hidden = !text;
   }
@@ -4182,7 +4199,7 @@ function openReminderModal(slot, item) {
   const rawTime = item && item.start_time
     ? String(item.start_time).slice(0, 5)
     : (slot && slot.hasTime ? `${slot.hour}:${slot.minute}` : '');
-  reminderClock.outside = !!(slot && slot.outside);
+  reminderClock.outside = true;
   setReminderTimeValue(rawTime);
   if (repeatEl) repeatEl.value = item ? reminderRepeat(item) : '';
   if (title) title.textContent = item ? 'Υπενθύμιση' : 'Νέα υπενθύμιση';
@@ -4190,7 +4207,7 @@ function openReminderModal(slot, item) {
   closeModal('slotChoiceModal');
   closeModal('actionModal');
   openModal('reminderModal');
-  renderReminderTimePicker({ outside: reminderClock.outside });
+  renderReminderTimePicker({ outside: true });
   setTimeout(() => bodyEl.focus({ preventScroll: true }), 40);
 }
 
@@ -4399,9 +4416,7 @@ function openAppointmentDetails(item, opts) {
   const holdFailed = (item.hold_status || '') === 'failed';
   const requestNote = holdFailed
     ? '<p class="guide-note guide-note-warn">Εκκρεμές λόγω αδυναμίας εγγύησης. Η κάρτα δεν δέχτηκε τη δέσμευση. Ενημερώθηκαν ο πελάτης και εσύ. Η έγκριση το κρατάει χωρίς εγγύηση.</p>'
-    : (item.status === 'PENDING' && currentTenantData && currentTenantData.intake_mode === 'request'
-      ? '<p class="guide-note">Προτιμώμενη ώρα. Επικοινώνησε με τον πελάτη πριν την έγκριση.</p>'
-      : '');
+    : '';
   const noEmail = !(item.customer_email || '').trim();
   const emailNote = noEmail
     ? '<p class="guide-note guide-note-warn">Χωρίς email: δεν στέλνονται σύνδεσμος ακύρωσης, πρόταση ώρας ή υπενθύμιση. Μόνο τηλέφωνο / άμεση εφαρμογή.</p>'
@@ -6937,7 +6952,12 @@ function showHomeGuide(kind) {
 }
 
 function homeGuideDefault() {
-  return /Android/i.test(navigator.userAgent || '') ? 'android' : 'ios';
+  const ua = navigator.userAgent || '';
+  const platform = navigator.platform || '';
+  const touchMac = platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1;
+  if (/Android/i.test(ua)) return 'android';
+  if (/iPhone|iPad|iPod/i.test(ua) || touchMac) return 'ios';
+  return /Android|Linux/i.test(platform) ? 'android' : 'ios';
 }
 
 function openModal(id) {
