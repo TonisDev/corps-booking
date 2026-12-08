@@ -163,6 +163,7 @@ function paintPreview() {
   stage.style.setProperty('--brand-color', color);
   stage.style.setProperty('--on-brand', brandInk(color));
   stage.style.setProperty('--brand-mark', brandMark(color, tones.field));
+  stage.style.setProperty('--brand-link', brandMark(color, tones.card));
   document.querySelectorAll('.signup-theme').forEach((button) => {
     const on = button.dataset.theme === theme.id;
     button.classList.toggle('is-on', on);

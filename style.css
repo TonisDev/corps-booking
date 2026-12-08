@@ -3216,8 +3216,21 @@ body.shop-info-open { overflow: hidden; }
   margin: 0 auto 0.75rem;
 }
 .signup-form-stage .shot-name { margin: 0; font-size: 1.35rem; }
+.signup-form-stage .brand-actions { margin-top: 0.75rem; pointer-events: none; }
 .signup-form-stage .booking-fields { gap: 0.75rem; }
 .signup-form-stage .shot-info { cursor: default; }
+.signup-form-stage .shot-share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1.5px solid var(--brand-color);
+  border-radius: 50%;
+  color: var(--brand-link, var(--brand-color));
+  background: transparent;
+}
+.signup-form-stage .shot-share svg { width: 1rem; height: 1rem; }
 .signup-form-stage .shot-submit {
   cursor: default;
   background: var(--brand-color, #4f46e5);
@@ -3297,19 +3310,29 @@ body.shop-info-open { overflow: hidden; }
   }
   .signup-preview-col { min-width: 0; }
   .signup-preview-kicker { margin-bottom: 0.3rem; font-size: 0.66rem; }
-  .signup-form-stage { padding: 0.45rem 0.35rem; }
-  .signup-form-stage .booking-card { padding: 0.7rem 0.55rem 0.6rem; }
-  .signup-form-stage .brand-block { margin-bottom: 0.55rem; }
-  .signup-form-stage .business-logo { width: 36px; height: 36px; margin-bottom: 0.3rem; }
-  .signup-form-stage .shot-name { font-size: 0.92rem; }
-  .signup-form-stage .shot-sub { font-size: 0.7rem; margin: 0.2rem 0 0; }
-  .signup-form-stage .booking-fields { gap: 0.45rem; }
-  .signup-form-stage .field-label { font-size: 0.72rem; margin-bottom: 0.2rem; }
-  .signup-fake-field { min-height: 1.85rem; padding: 0.3rem 0.4rem; font-size: 0.72rem; }
+  .signup-form-stage { padding: 0.65rem 0.45rem; }
+  .signup-form-stage .booking-card { padding: 0.95rem 0.7rem 0.85rem; }
+  .signup-form-stage .brand-block { margin-bottom: 0.75rem; }
+  .signup-form-stage .brand-actions { margin-top: 0.55rem; gap: 0.35rem; }
+  .signup-form-stage .shot-info {
+    min-height: 2.15rem;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.68rem;
+  }
+  .signup-form-stage .shot-share {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+  .signup-form-stage .shot-share svg { width: 0.85rem; height: 0.85rem; }
+  .signup-form-stage .shot-name { font-size: 1rem; }
+  .signup-form-stage .shot-sub { font-size: 0.74rem; margin: 0.25rem 0 0; }
+  .signup-form-stage .booking-fields { gap: 0.55rem; }
+  .signup-form-stage .field-label { font-size: 0.74rem; margin-bottom: 0.25rem; }
+  .signup-fake-field { min-height: 2.05rem; padding: 0.4rem 0.5rem; font-size: 0.76rem; }
   .signup-form-stage .shot-submit {
-    min-height: 2.35rem;
-    margin-top: 0.15rem;
-    font-size: 0.82rem;
+    min-height: 2.55rem;
+    margin-top: 0.25rem;
+    font-size: 0.86rem;
   }
 }
 .wizard-shift, .wizard-service {
