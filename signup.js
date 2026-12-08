@@ -61,6 +61,15 @@ let codeEdited = false;
 let logoDataUrl = '';
 let reviewReady = false;
 let returnToReview = false;
+const LOGO_MAX_BYTES = 1_500_000;
+const LOGO_READ_MAX_BYTES = 8_000_000;
+const logoEdit = {
+  img: null,
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  drag: null
+};
 
 const form = document.getElementById('signupForm');
 const statusEl = document.getElementById('signupStatus');
@@ -700,32 +709,212 @@ document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
 });
 document.getElementById('signupLogoUrl').addEventListener('input', paintPreview);
 
+function setLogoError(text, soft = false) {
+  const el = document.getElementById('signupLogoError');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  el.hidden = !msg;
+  el.textContent = msg;
+  el.classList.toggle('is-soft', !!(msg && soft));
+  if (!msg) return;
+  if (!soft) setStatus(msg, 'err');
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function clampLogoPan() {
+  const stage = document.getElementById('signupLogoEditStage');
+  const img = logoEdit.img;
+  if (!stage || !img) return;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+  const scale = base * logoEdit.zoom;
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const maxX = Math.max(0, (dw - size) / 2);
+  const maxY = Math.max(0, (dh - size) / 2);
+  logoEdit.offsetX = Math.max(-maxX, Math.min(maxX, logoEdit.offsetX));
+  logoEdit.offsetY = Math.max(-maxY, Math.min(maxY, logoEdit.offsetY));
+}
+
+function paintLogoEditor() {
+  const stage = document.getElementById('signupLogoEditStage');
+  const view = document.getElementById('signupLogoEditImg');
+  if (!stage || !view || !logoEdit.img) return;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / logoEdit.img.naturalWidth, size / logoEdit.img.naturalHeight);
+  const scale = base * logoEdit.zoom;
+  const dw = logoEdit.img.naturalWidth * scale;
+  const dh = logoEdit.img.naturalHeight * scale;
+  clampLogoPan();
+  view.style.width = `${dw}px`;
+  view.style.height = `${dh}px`;
+  view.style.transform = `translate(calc(-50% + ${logoEdit.offsetX}px), calc(-50% + ${logoEdit.offsetY}px))`;
+}
+
+function closeLogoEditor() {
+  const editor = document.getElementById('signupLogoEditor');
+  const preview = document.getElementById('signupLogoPreviewWrap');
+  const zoom = document.getElementById('signupLogoZoom');
+  const input = document.getElementById('signupLogo');
+  if (editor) editor.hidden = true;
+  if (preview) preview.hidden = false;
+  if (zoom) zoom.value = '1';
+  if (input) input.value = '';
+  logoEdit.img = null;
+  logoEdit.zoom = 1;
+  logoEdit.offsetX = 0;
+  logoEdit.offsetY = 0;
+  logoEdit.drag = null;
+}
+
+function openLogoEditor(dataUrl) {
+  const editor = document.getElementById('signupLogoEditor');
+  const preview = document.getElementById('signupLogoPreviewWrap');
+  const view = document.getElementById('signupLogoEditImg');
+  const zoom = document.getElementById('signupLogoZoom');
+  if (!editor || !view) return;
+  const img = new Image();
+  img.onload = () => {
+    logoEdit.img = img;
+    logoEdit.zoom = 1;
+    logoEdit.offsetX = 0;
+    logoEdit.offsetY = 0;
+    view.src = dataUrl;
+    if (zoom) zoom.value = '1';
+    editor.hidden = false;
+    if (preview) preview.hidden = true;
+    paintLogoEditor();
+  };
+  img.onerror = () => {
+    setLogoError('Η εικόνα δεν διαβάστηκε.');
+    closeLogoEditor();
+  };
+  img.src = dataUrl;
+}
+
+function exportLogoCrop() {
+  const img = logoEdit.img;
+  const stage = document.getElementById('signupLogoEditStage');
+  if (!img || !stage) return '';
+  const out = 512;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+  const scale = base * logoEdit.zoom;
+  const ratio = out / size;
+  const canvas = document.createElement('canvas');
+  canvas.width = out;
+  canvas.height = out;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const dw = img.naturalWidth * scale * ratio;
+  const dh = img.naturalHeight * scale * ratio;
+  const dx = (out - dw) / 2 + logoEdit.offsetX * ratio;
+  const dy = (out - dh) / 2 + logoEdit.offsetY * ratio;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, out, out);
+  ctx.drawImage(img, dx, dy, dw, dh);
+  let quality = 0.92;
+  let dataUrl = canvas.toDataURL('image/jpeg', quality);
+  while (dataUrl.length > LOGO_MAX_BYTES * 1.37 && quality > 0.55) {
+    quality -= 0.08;
+    dataUrl = canvas.toDataURL('image/jpeg', quality);
+  }
+  return dataUrl;
+}
+
 document.getElementById('signupLogo').addEventListener('change', () => {
   const file = document.getElementById('signupLogo').files && document.getElementById('signupLogo').files[0];
-  logoDataUrl = '';
-  if (!file) {
-    paintPreview();
-    return;
-  }
-  if (file.size > 1500000) {
-    setStatus('Η εικόνα είναι μεγάλη. Μέχρι 1,5 MB.', 'err');
+  setLogoError('');
+  setStatus('');
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+    setLogoError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
     document.getElementById('signupLogo').value = '';
     return;
   }
-  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
-    setStatus('Μόνο PNG, JPG ή WEBP.', 'err');
+  if (file.size > LOGO_READ_MAX_BYTES) {
+    setLogoError('Η εικόνα είναι πολύ μεγάλη για επεξεργασία. Διάλεξε αρχείο έως 8 MB.');
     document.getElementById('signupLogo').value = '';
     return;
+  }
+  if (file.size > LOGO_MAX_BYTES) {
+    setLogoError('Μεγάλη εικόνα — ρύθμισέ την παρακάτω· θα συμπιεστεί πριν αποθηκευτεί (έως 1,5 MB).', true);
   }
   const reader = new FileReader();
   reader.onload = () => {
-    logoDataUrl = String(reader.result || '');
-    setStatus('');
-    paintPreview();
+    const dataUrl = String(reader.result || '');
+    if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(dataUrl)) {
+      setLogoError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
+      document.getElementById('signupLogo').value = '';
+      return;
+    }
+    openLogoEditor(dataUrl);
   };
-  reader.onerror = () => setStatus('Η εικόνα δεν διαβάστηκε.', 'err');
+  reader.onerror = () => {
+    setLogoError('Η εικόνα δεν διαβάστηκε.');
+    document.getElementById('signupLogo').value = '';
+  };
   reader.readAsDataURL(file);
 });
+
+document.getElementById('signupLogoZoom')?.addEventListener('input', (event) => {
+  logoEdit.zoom = Math.max(1, Math.min(3, Number(event.target.value) || 1));
+  paintLogoEditor();
+});
+
+document.getElementById('signupLogoApply')?.addEventListener('click', () => {
+  const dataUrl = exportLogoCrop();
+  if (!dataUrl || dataUrl.length > LOGO_MAX_BYTES * 1.37) {
+    setLogoError('Η εικόνα έμεινε μεγάλη μετά τη συμπίεση. Ζουμάρισε λιγότερο ή διάλεξε άλλη.');
+    return;
+  }
+  logoDataUrl = dataUrl;
+  setLogoError('');
+  setStatus('');
+  closeLogoEditor();
+  paintPreview();
+});
+
+document.getElementById('signupLogoCancel')?.addEventListener('click', () => {
+  closeLogoEditor();
+  setLogoError('');
+  setStatus('');
+  paintPreview();
+});
+
+(() => {
+  const stage = document.getElementById('signupLogoEditStage');
+  if (!stage) return;
+  const point = (event) => {
+    if (event.touches && event.touches[0]) {
+      return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }
+    return { x: event.clientX, y: event.clientY };
+  };
+  const start = (event) => {
+    if (!logoEdit.img) return;
+    const p = point(event);
+    logoEdit.drag = { x: p.x, y: p.y, ox: logoEdit.offsetX, oy: logoEdit.offsetY };
+    stage.classList.add('is-dragging');
+    event.preventDefault();
+  };
+  const move = (event) => {
+    if (!logoEdit.drag) return;
+    const p = point(event);
+    logoEdit.offsetX = logoEdit.drag.ox + (p.x - logoEdit.drag.x);
+    logoEdit.offsetY = logoEdit.drag.oy + (p.y - logoEdit.drag.y);
+    paintLogoEditor();
+    event.preventDefault();
+  };
+  const end = () => {
+    logoEdit.drag = null;
+    stage.classList.remove('is-dragging');
+  };
+  stage.addEventListener('pointerdown', start);
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+})();
 
 document.getElementById('signupDays').addEventListener('click', (event) => {
   const button = event.target.closest('.wizard-day');

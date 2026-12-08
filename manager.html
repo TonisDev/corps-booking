@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208h">
+    <link rel="stylesheet" href="manager_style.css?v=20261208j">
 </head>
 <body data-theme="light">
 
@@ -557,6 +557,7 @@
                   <div class="form-group">
                     <label for="setLogoFile">Λογότυπο</label>
                     <input class="field paused-lock" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
+                    <p id="setLogoError" class="logo-file-error" hidden role="alert"></p>
                     <button type="button" class="logo-link-toggle" id="setLogoLinkToggle" onclick="toggleLogoLinkField()" aria-expanded="false">Πρόσθεσε σύνδεσμο</button>
                     <input class="field" type="url" id="setLogoLink" placeholder="https://…" hidden autocomplete="off">
                     <input type="hidden" id="setLogo">
@@ -1350,6 +1351,29 @@
 
   <!-- [SECTION: HTML-CLIENT] πλευρικό ιστορικό πελάτη -->
 
+  <div class="modal" id="logoEditModal">
+    <div class="modal-content logo-edit-modal">
+      <div class="settings-head">
+        <h2 style="margin:0;">Ρύθμιση λογοτύπου</h2>
+        <button type="button" class="icon-close" onclick="closeLogoEditorModal()" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="settings-hint" style="margin-top:0.75rem;">Σύρε για θέση και χρησιμοποίησε τη μεγέθυνση πριν το ανέβασμα.</p>
+      <div class="logo-editor-stage" id="mgrLogoEditStage">
+        <img id="mgrLogoEditImg" alt="">
+      </div>
+      <label class="logo-editor-zoom">Μεγέθυνση
+        <input id="mgrLogoZoom" type="range" min="1" max="3" step="0.01" value="1">
+      </label>
+      <p id="mgrLogoEditError" class="logo-file-error" hidden role="alert"></p>
+      <div class="logo-editor-actions">
+        <button type="button" class="btn btn-outline" onclick="closeLogoEditorModal()">Ακύρωση</button>
+        <button type="button" class="btn" id="mgrLogoApply">Ανέβασμα</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="analyticsModal">
     <div class="modal-content analytics-modal">
       <div class="settings-head">
@@ -1390,7 +1414,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261208i"></script>
+<script src="manager.js?v=20261208j"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

@@ -1534,7 +1534,15 @@ a.home-create-link {
 }
 .home-lead-status { min-height: 1.2rem; font-size: 0.88rem !important; }
 .home-lead-status.is-ok { color: #166534 !important; }
-.home-lead-status.is-err { color: #991b1b !important; }
+.home-lead-status.is-err {
+  color: #991b1b !important;
+  margin: 0.35rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  font-weight: 600;
+}
 .home-foot {
   margin-top: 3.5rem;
   padding-top: 1.15rem;
@@ -3021,7 +3029,12 @@ body.shop-info-open { overflow: hidden; }
   font-weight: 650;
   cursor: pointer;
 }
-.wizard-days { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.wizard-days {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  width: 100%;
+}
 .wizard-day {
   border: 1px solid #e2e8f0;
   background: #fff;
@@ -3029,11 +3042,13 @@ body.shop-info-open { overflow: hidden; }
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-}
-.wizard-day {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 2.5rem;
-  padding: 0 0.75rem;
+  padding: 0 0.2rem;
   border-radius: 999px;
+  font-size: 0.88rem;
+  text-align: center;
 }
 .wizard-day.is-on {
   border-color: var(--brand-color, #4f46e5);
@@ -3181,6 +3196,79 @@ body.shop-info-open { overflow: hidden; }
   color: #64748b;
 }
 .signup-logo-file { gap: 0; }
+.signup-logo-error {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.signup-logo-error.is-soft {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+.logo-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border-radius: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.logo-editor-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+.logo-editor-stage {
+  position: relative;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.logo-editor-stage.is-dragging { cursor: grabbing; }
+.logo-editor-stage img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform-origin: center center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.logo-editor-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+}
+.logo-editor-zoom input[type="range"] { width: 100%; }
+.logo-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+}
+.logo-editor-actions .home-lead-submit {
+  width: auto;
+  min-width: 7.5rem;
+  padding: 0.65rem 1rem;
+}
 .signup-preview-kicker {
   margin: 0 0 0.45rem;
   font-size: 0.72rem;

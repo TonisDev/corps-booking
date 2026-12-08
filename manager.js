@@ -95,8 +95,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const input = event.target;
     const file = input.files && input.files[0];
     input.value = '';
-    if (file) uploadShopLogo(file);
+    if (file) beginShopLogoEdit(file);
   });
+  document.getElementById('mgrLogoZoom')?.addEventListener('input', (event) => {
+    mgrLogoEdit.zoom = Math.max(1, Math.min(3, Number(event.target.value) || 1));
+    paintMgrLogoEditor();
+  });
+  document.getElementById('mgrLogoApply')?.addEventListener('click', applyMgrLogoEdit);
+  bindMgrLogoDrag();
   document.getElementById('setLogoLink')?.addEventListener('input', () => {
     syncLogoLinkField();
     updateAppearancePreview();
@@ -6816,11 +6822,121 @@ function updateAppearancePreview(event) {
   applyLogoBackground(logo, logoBgOn && logoBgOn.checked ? logoBg.value : '');
 }
 
-async function uploadShopLogo(file) {
+const LOGO_MAX_BYTES = 1_500_000;
+const LOGO_READ_MAX_BYTES = 8_000_000;
+const mgrLogoEdit = {
+  img: null,
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+  drag: null
+};
+
+function setLogoFileError(text, soft = false) {
+  const el = document.getElementById('setLogoError');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  el.hidden = !msg;
+  el.textContent = msg;
+  el.classList.toggle('is-soft', !!(msg && soft));
+  if (msg) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function setMgrLogoEditError(text) {
+  const el = document.getElementById('mgrLogoEditError');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  el.hidden = !msg;
+  el.textContent = msg;
+}
+
+function clampMgrLogoPan() {
+  const stage = document.getElementById('mgrLogoEditStage');
+  const img = mgrLogoEdit.img;
+  if (!stage || !img) return;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+  const scale = base * mgrLogoEdit.zoom;
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const maxX = Math.max(0, (dw - size) / 2);
+  const maxY = Math.max(0, (dh - size) / 2);
+  mgrLogoEdit.offsetX = Math.max(-maxX, Math.min(maxX, mgrLogoEdit.offsetX));
+  mgrLogoEdit.offsetY = Math.max(-maxY, Math.min(maxY, mgrLogoEdit.offsetY));
+}
+
+function paintMgrLogoEditor() {
+  const stage = document.getElementById('mgrLogoEditStage');
+  const view = document.getElementById('mgrLogoEditImg');
+  if (!stage || !view || !mgrLogoEdit.img) return;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / mgrLogoEdit.img.naturalWidth, size / mgrLogoEdit.img.naturalHeight);
+  const scale = base * mgrLogoEdit.zoom;
+  const dw = mgrLogoEdit.img.naturalWidth * scale;
+  const dh = mgrLogoEdit.img.naturalHeight * scale;
+  clampMgrLogoPan();
+  view.style.width = `${dw}px`;
+  view.style.height = `${dh}px`;
+  view.style.transform = `translate(calc(-50% + ${mgrLogoEdit.offsetX}px), calc(-50% + ${mgrLogoEdit.offsetY}px))`;
+}
+
+function closeLogoEditorModal() {
+  closeModal('logoEditModal');
+  mgrLogoEdit.img = null;
+  mgrLogoEdit.zoom = 1;
+  mgrLogoEdit.offsetX = 0;
+  mgrLogoEdit.offsetY = 0;
+  mgrLogoEdit.drag = null;
+  const zoom = document.getElementById('mgrLogoZoom');
+  if (zoom) zoom.value = '1';
+  setMgrLogoEditError('');
+}
+
+function exportMgrLogoCrop() {
+  const img = mgrLogoEdit.img;
+  const stage = document.getElementById('mgrLogoEditStage');
+  if (!img || !stage) return '';
+  const out = 512;
+  const size = stage.clientWidth || 240;
+  const base = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+  const scale = base * mgrLogoEdit.zoom;
+  const ratio = out / size;
+  const canvas = document.createElement('canvas');
+  canvas.width = out;
+  canvas.height = out;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const dw = img.naturalWidth * scale * ratio;
+  const dh = img.naturalHeight * scale * ratio;
+  const dx = (out - dw) / 2 + mgrLogoEdit.offsetX * ratio;
+  const dy = (out - dh) / 2 + mgrLogoEdit.offsetY * ratio;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, out, out);
+  ctx.drawImage(img, dx, dy, dw, dh);
+  let quality = 0.92;
+  let dataUrl = canvas.toDataURL('image/jpeg', quality);
+  while (dataUrl.length > LOGO_MAX_BYTES * 1.37 && quality > 0.55) {
+    quality -= 0.08;
+    dataUrl = canvas.toDataURL('image/jpeg', quality);
+  }
+  return dataUrl;
+}
+
+async function beginShopLogoEdit(file) {
   if (!file || !currentBusinessCode) return;
-  if (file.size > 1500000) {
-    showToast('Η εικόνα είναι μεγάλη. Μέχρι 1,5 MB.', true);
+  setLogoFileError('');
+  if (!/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+    setLogoFileError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
+    showToast('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.', true);
     return;
+  }
+  if (file.size > LOGO_READ_MAX_BYTES) {
+    setLogoFileError('Η εικόνα είναι πολύ μεγάλη για επεξεργασία. Διάλεξε αρχείο έως 8 MB.');
+    showToast('Η εικόνα είναι πολύ μεγάλη για επεξεργασία. Έως 8 MB.', true);
+    return;
+  }
+  if (file.size > LOGO_MAX_BYTES) {
+    setLogoFileError('Μεγάλη εικόνα — ρύθμισέ την στο παράθυρο· θα συμπιεστεί πριν το ανέβασμα.', true);
   }
   let dataUrl = '';
   try {
@@ -6831,16 +6947,86 @@ async function uploadShopLogo(file) {
       reader.readAsDataURL(file);
     });
   } catch (err) {
+    setLogoFileError('Η εικόνα δεν διαβάστηκε.');
     showToast('Η εικόνα δεν διαβάστηκε.', true);
     return;
   }
   if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(dataUrl)) {
+    setLogoFileError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
     showToast('Μόνο PNG, JPG ή WEBP.', true);
     return;
   }
+  const view = document.getElementById('mgrLogoEditImg');
+  const zoom = document.getElementById('mgrLogoZoom');
+  const img = new Image();
+  img.onload = () => {
+    mgrLogoEdit.img = img;
+    mgrLogoEdit.zoom = 1;
+    mgrLogoEdit.offsetX = 0;
+    mgrLogoEdit.offsetY = 0;
+    if (view) view.src = dataUrl;
+    if (zoom) zoom.value = '1';
+    setMgrLogoEditError('');
+    openModal('logoEditModal');
+    requestAnimationFrame(paintMgrLogoEditor);
+  };
+  img.onerror = () => {
+    setLogoFileError('Η εικόνα δεν διαβάστηκε.');
+    showToast('Η εικόνα δεν διαβάστηκε.', true);
+  };
+  img.src = dataUrl;
+}
+
+async function applyMgrLogoEdit() {
+  const dataUrl = exportMgrLogoCrop();
+  if (!dataUrl || dataUrl.length > LOGO_MAX_BYTES * 1.37) {
+    setMgrLogoEditError('Η εικόνα έμεινε μεγάλη μετά τη συμπίεση. Ζουμάρισε λιγότερο ή διάλεξε άλλη.');
+    return;
+  }
+  setMgrLogoEditError('');
+  closeLogoEditorModal();
+  await uploadShopLogoDataUrl(dataUrl);
+}
+
+function bindMgrLogoDrag() {
+  const stage = document.getElementById('mgrLogoEditStage');
+  if (!stage || stage.dataset.dragBound) return;
+  stage.dataset.dragBound = '1';
+  const point = (event) => {
+    if (event.touches && event.touches[0]) {
+      return { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    }
+    return { x: event.clientX, y: event.clientY };
+  };
+  stage.addEventListener('pointerdown', (event) => {
+    if (!mgrLogoEdit.img) return;
+    const p = point(event);
+    mgrLogoEdit.drag = { x: p.x, y: p.y, ox: mgrLogoEdit.offsetX, oy: mgrLogoEdit.offsetY };
+    stage.classList.add('is-dragging');
+    event.preventDefault();
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!mgrLogoEdit.drag) return;
+    const p = point(event);
+    mgrLogoEdit.offsetX = mgrLogoEdit.drag.ox + (p.x - mgrLogoEdit.drag.x);
+    mgrLogoEdit.offsetY = mgrLogoEdit.drag.oy + (p.y - mgrLogoEdit.drag.y);
+    paintMgrLogoEditor();
+    event.preventDefault();
+  });
+  const end = () => {
+    mgrLogoEdit.drag = null;
+    stage.classList.remove('is-dragging');
+  };
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+}
+
+async function uploadShopLogoDataUrl(dataUrl) {
+  if (!dataUrl || !currentBusinessCode) return;
   logoLocalPreview = dataUrl;
   updateAppearancePreview();
   const wasClean = settingsFormState() === settingsSnapshot;
+  setLogoFileError('');
   showToast('Ανεβαίνει το λογότυπο…');
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/logo`, {
@@ -6871,7 +7057,10 @@ async function uploadShopLogo(file) {
   } catch (err) {
     logoLocalPreview = '';
     updateAppearancePreview();
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Το λογότυπο δεν ανέβηκε.', true);
+    if (err.message !== 'Unauthorized') {
+      setLogoFileError(err.message || 'Το λογότυπο δεν ανέβηκε.');
+      showToast(err.message || 'Το λογότυπο δεν ανέβηκε.', true);
+    }
   }
 }
 

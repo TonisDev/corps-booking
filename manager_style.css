@@ -1082,6 +1082,62 @@ body.is-paused .paused-lock {
 }
 #setLogoLink { margin-top: 0.7rem; }
 #setLogoLink[hidden] { display: none !important; }
+.logo-file-error {
+  margin: 0.55rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.logo-file-error.is-soft {
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #9a3412;
+}
+.logo-edit-modal { max-width: 28rem; }
+.logo-edit-modal .logo-editor-stage {
+  position: relative;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  margin: 0.85rem auto 0;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: #e2e8f0;
+  border: 1px solid var(--border-color);
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.logo-edit-modal .logo-editor-stage.is-dragging { cursor: grabbing; }
+.logo-edit-modal .logo-editor-stage img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  transform-origin: center center;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.logo-edit-modal .logo-editor-zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.logo-edit-modal .logo-editor-zoom input[type="range"] { width: 100%; }
+.logo-edit-modal .logo-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+}
 .logo-bg-row {
   display: flex;
   align-items: center;
