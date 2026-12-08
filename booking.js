@@ -553,7 +553,7 @@
                 syncTimeNext();
                 return;
             }
-            fillHourOptions(availableSlots);
+            fillHourOptions();
             const windows = getShiftsForDate(dateStr).map((shift) => `${minutesToTime(shift.start)}–${minutesToTime(shift.end)}`);
             slotHint.textContent = windows.length ? `Ωράριο: ${windows.join(', ')}.` : (hint || 'Επιλέξτε από τις διαθέσιμες ώρες.');
             slotHint.className = 'field-help';
@@ -564,14 +564,24 @@
             syncTimeNext();
         }
 
-        function fillHourOptions(slots) {
-            const hours = [...new Set(slots.map((slot) => slot.slice(0, 2)))];
+        function fillHourOptions() {
+            const source = programSlots.length ? programSlots : availableSlots;
+            const hours = [...new Set(source.map((slot) => slot.slice(0, 2)))];
             timeHourSelect.innerHTML = '<option value="">Ώρα</option>';
             hours.forEach((hour) => timeHourSelect.appendChild(new Option(hour, hour)));
             timeHourSelect.disabled = !hours.length;
-            const firstHour = hours[0] || '';
-            if (firstHour && !hours.includes(timeHourSelect.value)) timeHourSelect.value = firstHour;
+            const selected = selectedTimeValue();
+            const prefer = (selected && availableSlots.includes(selected))
+                ? selected.slice(0, 2)
+                : (availableSlots[0] || source[0] || '').slice(0, 2);
+            if (prefer && hours.includes(prefer)) timeHourSelect.value = prefer;
+            else if (hours[0]) timeHourSelect.value = hours[0];
             refreshMinuteOptions();
+            const freeForHour = availableSlots.filter((slot) => slot.startsWith(`${timeHourSelect.value}:`));
+            if (freeForHour.length) {
+                const keep = freeForHour.find((slot) => slot.slice(3) === timeMinuteSelect.value);
+                timeMinuteSelect.value = keep ? keep.slice(3) : freeForHour[0].slice(3);
+            }
             renderClientTimePicker();
         }
 
@@ -666,63 +676,70 @@
             });
         }
 
+        function syncHiddenTimeSelects(time) {
+            const source = programSlots.length ? programSlots : availableSlots;
+            const hours = [...new Set(source.map((slot) => slot.slice(0, 2)))];
+            timeHourSelect.innerHTML = '<option value="">Ώρα</option>';
+            hours.forEach((hour) => timeHourSelect.appendChild(new Option(hour, hour)));
+            timeHourSelect.disabled = !hours.length;
+            const [hour = '', minute = ''] = String(time || '').split(':');
+            if (hour && hours.includes(hour)) timeHourSelect.value = hour;
+            else timeHourSelect.value = hours[0] || '';
+            const mins = timeHourSelect.value
+                ? source.filter((slot) => slot.startsWith(`${timeHourSelect.value}:`)).map((slot) => slot.slice(3))
+                : [];
+            timeMinuteSelect.innerHTML = '<option value="">--</option>';
+            mins.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
+            if (minute && mins.includes(minute)) timeMinuteSelect.value = minute;
+            else timeMinuteSelect.value = mins[0] || '';
+            timeMinuteSelect.disabled = !timeMinuteSelect.value;
+        }
+
         function renderClientTimePicker() {
             if (!clientTimePicker) return;
-            const slots = availableSlots.slice();
-            if (!slots.length) {
+            const program = programSlots.length ? programSlots.slice() : availableSlots.slice();
+            if (!program.length) {
                 clientTimePicker.innerHTML = '<p class="field-help">Δεν υπάρχουν διαθέσιμες ώρες για αυτή την ημέρα.</p>';
                 syncTimeNext();
                 return;
             }
-            const hours = [...new Set(slots.map((slot) => slot.slice(0, 2)))];
-            let hour = timeHourSelect.value;
-            if (!hours.includes(hour)) hour = hours[0];
-            const minutes = slots.filter((slot) => slot.startsWith(`${hour}:`)).map((slot) => slot.slice(3));
-            let minute = timeMinuteSelect.value;
-            if (!minutes.includes(minute)) minute = minutes[0] || '';
-            timeHourSelect.value = hour || '';
-            timeMinuteSelect.innerHTML = '<option value="">--</option>';
-            minutes.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
-            timeMinuteSelect.value = minute || '';
-            timeMinuteSelect.disabled = !minute;
-            const hourBtns = hours.map((h) =>
-                `<button type="button" class="client-tick${h === hour ? ' is-on' : ''}" data-h="${h}">${h}</button>`
-            ).join('');
-            const minuteBtns = minutes.map((m) =>
-                `<button type="button" class="client-tick${m === minute ? ' is-on' : ''}" data-m="${m}">${m}</button>`
-            ).join('');
-            const column = (cap, ticks) =>
-                `<div class="client-wheel-wrap"><div class="client-clock-cap">${cap}</div><div class="client-wheel"><div class="client-wheel-band" aria-hidden="true"></div><div class="client-clock-col">${ticks}</div></div></div>`;
-            const pickTick = (btn) => {
-                const hourAttr = btn.getAttribute('data-h');
-                const minuteAttr = btn.getAttribute('data-m');
-                if (hourAttr != null) {
-                    timeHourSelect.value = hourAttr;
-                    const mins = slots.filter((slot) => slot.startsWith(`${hourAttr}:`)).map((slot) => slot.slice(3));
-                    const keep = mins.includes(timeMinuteSelect.value) ? timeMinuteSelect.value : (mins[0] || '');
-                    timeMinuteSelect.innerHTML = '<option value="">--</option>';
-                    mins.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
-                    timeMinuteSelect.value = keep;
-                    timeMinuteSelect.disabled = !keep;
-                } else if (minuteAttr != null) {
-                    timeMinuteSelect.value = minuteAttr;
-                    timeMinuteSelect.disabled = false;
-                }
-                notifyTakenTime = '';
-                waitlistMode = false;
-                renderClientTimePicker();
-                syncTimeNext();
-            };
+            const freeSet = new Set(availableSlots);
+            let selected = selectedTimeValue();
+            if (!selected || !freeSet.has(selected)) {
+                selected = availableSlots[0] || '';
+            }
+            if (selected) syncHiddenTimeSelects(selected);
+            else syncHiddenTimeSelects(program[0]);
+
+            const chips = program.map((slot) => {
+                const free = freeSet.has(slot);
+                const on = free && slot === selectedTimeValue();
+                const classes = ['time-chip', free ? 'is-free' : 'is-taken'];
+                if (on) classes.push('is-on');
+                return `<button type="button" class="${classes.join(' ')}" data-time="${slot}" aria-pressed="${on ? 'true' : 'false'}">${slot}</button>`;
+            }).join('');
+            const hasTaken = program.some((slot) => !freeSet.has(slot));
             clientTimePicker.innerHTML = `
-                <div class="client-clock" role="group" aria-label="Διαθέσιμες ώρες">
-                    ${column('Ώρα', hourBtns)}
-                    ${column('Λεπτά', minuteBtns)}
-                </div>`;
-            clientTimePicker.querySelectorAll('.client-tick').forEach((btn) => {
-                btn.addEventListener('click', () => pickTick(btn));
+                <div class="client-time-grid" role="group" aria-label="Ώρες ημέρας">${chips}</div>
+                <p class="mini-cal-legend time-chip-legend">
+                    <span><i class="is-free"></i>Διαθέσιμη</span>
+                    ${hasTaken ? '<span><i class="is-off"></i>Μη διαθέσιμη</span>' : ''}
+                </p>`;
+            clientTimePicker.querySelectorAll('.time-chip').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const time = btn.getAttribute('data-time') || '';
+                    if (!time) return;
+                    if (!freeSet.has(time)) {
+                        openTakenDialog(time);
+                        return;
+                    }
+                    notifyTakenTime = '';
+                    waitlistMode = false;
+                    syncHiddenTimeSelects(time);
+                    renderClientTimePicker();
+                    syncTimeNext();
+                });
             });
-            bindClientWheels(clientTimePicker, pickTick);
-            clientTimePicker.querySelectorAll('.client-clock-col').forEach(centerClientColumn);
             syncTimeNext();
         }
 
@@ -1759,7 +1776,7 @@
                     bufferMinutes,
                     isRequestMode()
                         ? 'Διάλεξε προτιμώμενη ώρα μέσα στο ωράριο.'
-                        : 'Φαίνονται μόνο οι διαθέσιμες ώρες.'
+                        : 'Οι διαθέσιμες ώρες είναι χρωματισμένες · οι δεσμευμένες γκρι.'
                 );
 
             } catch (err) {

@@ -1649,6 +1649,18 @@ body:has(#toast.show) .new-toast { bottom: 5.6rem; }
   background: transparent;
   cursor: pointer;
 }
+.my-qr-color .qb-color-swatch {
+  width: 2rem;
+  height: 1.7rem;
+  border-radius: 0.4rem;
+}
+.theme-custom .qb-color {
+  width: 100%;
+}
+.theme-custom .qb-color-swatch {
+  width: 100%;
+  height: 2.2rem;
+}
 .my-qr-reset {
   border: 0;
   background: transparent;
