@@ -153,6 +153,12 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('blockOutsideToggle')?.addEventListener('click', () => {
     renderBlockClocks({ outside: !blockStartClock.outside });
   });
+  document.getElementById('reminderDate')?.addEventListener('change', () => {
+    if (document.getElementById('reminderModal')?.style.display === 'flex') renderReminderTimePicker();
+  });
+  document.getElementById('reminderOutsideToggle')?.addEventListener('click', () => {
+    renderReminderTimePicker({ outside: !reminderClock.outside });
+  });
   bindToastSwipe();
   const settingsForm = document.getElementById('settingsForm');
   if (settingsForm) {
@@ -2510,6 +2516,17 @@ const blockEndClock = {
   outside: false,
   label: 'Έως'
 };
+const reminderClock = {
+  picker: 'reminderTimePicker',
+  hint: 'reminderTimeHint',
+  toggle: 'reminderOutsideToggle',
+  hour: 'reminderHour',
+  minute: 'reminderMinute',
+  date: 'reminderDate',
+  outside: false,
+  label: 'Ώρα ειδοποίησης',
+  emptyHint: 'Διάλεξε μέρα για τις ώρες του καταστήματος.'
+};
 
 function selectedClockMinutes(hourId, minuteId) {
   const hour = document.getElementById(hourId)?.value;
@@ -2775,6 +2792,26 @@ function renderBlockClocks(opts) {
   const outside = opts && typeof opts.outside === 'boolean' ? { outside: opts.outside } : undefined;
   renderClockPicker(blockStartClock, outside);
   renderClockPicker(blockEndClock, outside);
+}
+
+function renderReminderTimePicker(opts) {
+  renderClockPicker(reminderClock, opts);
+}
+
+function selectedReminderTime() {
+  const hour = document.getElementById('reminderHour')?.value;
+  const minute = document.getElementById('reminderMinute')?.value;
+  if (hour === '' || hour == null || minute === '' || minute == null) return '';
+  return `${pad2(Number(hour))}:${pad2(Number(minute))}`;
+}
+
+function setReminderTimeValue(raw) {
+  const match = String(raw || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!match) {
+    applyClockMinutes('reminderHour', 'reminderMinute', NaN);
+    return;
+  }
+  applyClockMinutes('reminderHour', 'reminderMinute', Number(match[1]) * 60 + Number(match[2]));
 }
 
 function shopHourWindow() {
@@ -4134,22 +4171,26 @@ function openReminderModal(slot, item) {
   const idEl = document.getElementById('reminderId');
   const bodyEl = document.getElementById('reminderBody');
   const dateEl = document.getElementById('reminderDate');
-  const timeEl = document.getElementById('reminderTime');
+  const hourEl = document.getElementById('reminderHour');
+  const minuteEl = document.getElementById('reminderMinute');
   const repeatEl = document.getElementById('reminderRepeat');
   const title = document.getElementById('reminderModalTitle');
-  if (!idEl || !bodyEl || !dateEl || !timeEl) return;
+  if (!idEl || !bodyEl || !dateEl || !hourEl || !minuteEl) return;
   idEl.value = item ? item.id : '';
   bodyEl.value = item ? (item.notes || '') : '';
   dateEl.value = (item && item.date) || (slot && slot.date) || todayISO();
-  timeEl.value = item && item.start_time
+  const rawTime = item && item.start_time
     ? String(item.start_time).slice(0, 5)
     : (slot && slot.hasTime ? `${slot.hour}:${slot.minute}` : '');
+  reminderClock.outside = !!(slot && slot.outside);
+  setReminderTimeValue(rawTime);
   if (repeatEl) repeatEl.value = item ? reminderRepeat(item) : '';
   if (title) title.textContent = item ? 'Υπενθύμιση' : 'Νέα υπενθύμιση';
   syncReminderRepeatNote();
   closeModal('slotChoiceModal');
   closeModal('actionModal');
   openModal('reminderModal');
+  renderReminderTimePicker({ outside: reminderClock.outside });
   setTimeout(() => bodyEl.focus({ preventScroll: true }), 40);
 }
 
@@ -4216,7 +4257,7 @@ async function saveDayReminder(event) {
   event.preventDefault();
   const body = document.getElementById('reminderBody')?.value.trim() || '';
   const date = document.getElementById('reminderDate')?.value || '';
-  const time = document.getElementById('reminderTime')?.value || '';
+  const time = selectedReminderTime();
   const id = document.getElementById('reminderId')?.value || '';
   const repeat = document.getElementById('reminderRepeat')?.value || '';
   if (!body) {
@@ -6198,6 +6239,14 @@ function syncPaymentHints() {
 
 let settingsSnapshot = '';
 
+function syncOverlapField() {
+  const on = document.getElementById('setOverlapOn')?.checked;
+  const wrap = document.getElementById('overlapMinutesWrap');
+  const input = document.getElementById('setOverlap');
+  if (wrap) wrap.hidden = !on;
+  if (input) input.disabled = !on;
+}
+
 function settingsFormState() {
   const form = document.getElementById('settingsForm');
   if (!form) return '';
@@ -6532,6 +6581,15 @@ function openSettingsModal() {
     r.checked = r.value === savedTheme;
   });
   document.getElementById('setBuffer').value = currentTenantData.buffer_minutes || 0;
+  const overlapRaw = currentTenantData.overlap_minutes;
+  const overlapSaved = overlapRaw === undefined || overlapRaw === null || overlapRaw === ''
+    ? 30
+    : Math.max(0, parseInt(overlapRaw, 10) || 0);
+  const overlapOn = document.getElementById('setOverlapOn');
+  const overlapInput = document.getElementById('setOverlap');
+  if (overlapOn) overlapOn.checked = overlapSaved > 0;
+  if (overlapInput) overlapInput.value = String(overlapSaved > 0 ? Math.min(180, overlapSaved) : 30);
+  syncOverlapField();
   renderBillingBox();
   const fields = formFieldsFromTenant(currentTenantData);
   document.getElementById('formFieldPhone').checked = fields.phone;
@@ -7219,6 +7277,12 @@ async function saveSettings(e) {
   const welcome_text = document.getElementById('setWelcomeText').value.trim();
   const success_message = document.getElementById('setSuccessMessage').value.trim();
   const buffer_minutes = parseInt(document.getElementById('setBuffer').value) || 0;
+  const overlapOn = document.getElementById('setOverlapOn')?.checked;
+  let overlap_minutes = 0;
+  if (overlapOn) {
+    const picked = parseInt(document.getElementById('setOverlap')?.value, 10);
+    overlap_minutes = Number.isFinite(picked) && picked > 0 ? Math.min(180, picked) : 30;
+  }
   const telegram_chat_id = document.getElementById('setTelegramChatId').value.trim();
   const extras = [];
   for (let i = 1; i <= 3; i++) {
@@ -7320,7 +7384,7 @@ async function saveSettings(e) {
         logo_bg: document.getElementById('setLogoBgOn')?.checked ? (document.getElementById('setLogoBg')?.value || '') : '',
         client_theme, theme_colors, booking_subtitle, welcome_text, success_message,
         work_days, working_hours, services,
-        buffer_minutes, telegram_chat_id, form_fields,
+        buffer_minutes, overlap_minutes, telegram_chat_id, form_fields,
         email_notify: document.getElementById('setEmailNotify').checked,
         email_notify_customer: document.getElementById('setEmailNotifyCustomer') ? document.getElementById('setEmailNotifyCustomer').checked : true,
         email_remind_3d: document.getElementById('setEmailRemind3d') ? document.getElementById('setEmailRemind3d').checked : true,

@@ -221,6 +221,13 @@
         const slotHint = document.getElementById('slotHint');
         const initialLoader = document.getElementById('initialLoader');
         const businessHeader = document.getElementById('businessHeader');
+        const serviceCards = document.getElementById('serviceCards');
+        const miniCal = document.getElementById('miniCal');
+        const clientTimePicker = document.getElementById('clientTimePicker');
+        const bookBack = document.getElementById('bookBack');
+        const bookKicker = document.getElementById('bookKicker');
+        const bookProgress = document.getElementById('bookProgress');
+        const timeNext = document.getElementById('timeNext');
 
         let businessData = null;
         let availableSlots = [];
@@ -228,9 +235,105 @@
         let takenSlots = [];
         let waitlistMode = false;
         let notifyTakenTime = '';
+        let bookStep = 'service';
+        let calCursor = null;
+        let monthBusyCache = {};
+        let monthRequestId = 0;
+        let clientWheelLock = 0;
+        const BOOK_STEPS = ['service', 'date', 'time', 'details', 'pay'];
+        const BOOK_KICKERS = {
+            service: 'Διάλεξε υπηρεσία',
+            date: 'Διάλεξε ημέρα',
+            time: 'Διαθέσιμες ώρες',
+            details: 'Τα στοιχεία σου',
+            pay: 'Πληρωμή / κράτηση'
+        };
 
         function isRequestMode() {
             return businessData && businessData.intake_mode === 'request';
+        }
+
+        function defaultSubmitLabel() {
+            if (waitlistMode || notifyTakenTime) return 'Ναι, ενημερώστε με';
+            return isRequestMode() ? 'Αίτημα ραντεβού' : 'Κράτηση';
+        }
+
+        function paymentStepNeeded() {
+            if (!needsPaymentChoice()) return false;
+            const onlineOn = businessData.pay_online_enabled !== false;
+            const shopOn = businessData.pay_shop_enabled !== false;
+            return onlineOn && shopOn;
+        }
+
+        function visibleSteps() {
+            return paymentStepNeeded()
+                ? BOOK_STEPS.slice()
+                : BOOK_STEPS.filter((step) => step !== 'pay');
+        }
+
+        function goToStep(step) {
+            const steps = visibleSteps();
+            if (!steps.includes(step)) step = steps[0];
+            bookStep = step;
+            BOOK_STEPS.forEach((name) => {
+                const pane = document.getElementById(`step${name[0].toUpperCase()}${name.slice(1)}`);
+                if (!pane) return;
+                const on = name === step;
+                pane.classList.toggle('hidden', !on);
+                pane.hidden = !on;
+            });
+            if (bookKicker) bookKicker.textContent = BOOK_KICKERS[step] || '';
+            if (bookBack) bookBack.hidden = step === 'service';
+            renderBookProgress();
+            if (step === 'date') {
+                if (!calCursor) calCursor = monthStart(new Date());
+                renderMiniCal();
+                loadMonthBusy(calCursor);
+            }
+            if (step === 'time') {
+                syncTimeNext();
+                if (dateInput.value) fetchAvailableSlots(dateInput.value);
+            }
+            if (step === 'pay') fillPayStep();
+        }
+
+        function renderBookProgress() {
+            if (!bookProgress) return;
+            const steps = visibleSteps();
+            const labels = { service: 'Υπηρεσία', date: 'Ημέρα', time: 'Ώρα', details: 'Στοιχεία', pay: 'Πληρωμή' };
+            const current = steps.indexOf(bookStep);
+            bookProgress.innerHTML = '';
+            steps.forEach((name, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = labels[name] || name;
+                btn.classList.toggle('is-on', name === bookStep);
+                btn.classList.toggle('is-done', index < current);
+                if (index < current) {
+                    btn.addEventListener('click', () => goToStep(name));
+                } else {
+                    btn.disabled = name !== bookStep;
+                }
+                bookProgress.appendChild(btn);
+            });
+        }
+
+        function monthKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function monthStart(date) {
+            return new Date(date.getFullYear(), date.getMonth(), 1);
+        }
+
+        function shiftMonth(base, delta) {
+            return new Date(base.getFullYear(), base.getMonth() + delta, 1);
+        }
+
+        function monthWithinWindow(cursor) {
+            const today = monthStart(new Date());
+            const max = shiftMonth(today, 6);
+            return cursor >= today && cursor <= max;
         }
 
         // [SECTION: JS-WAITLIST]
@@ -242,29 +345,40 @@
             waitlistMode = false;
             notifyTakenTime = '';
             const box = document.getElementById('waitlistBox');
-            const wrap = document.getElementById('timePickerWrap');
+            const picker = document.getElementById('clientTimePicker');
+            const label = document.getElementById('timeLabel');
+            const next = document.getElementById('timeNext');
             if (box) box.classList.add('hidden');
-            if (wrap) wrap.style.display = '';
-            document.getElementById('timeLabel').style.display = '';
-            document.getElementById('whenSplit')?.classList.remove('is-waitlist');
+            if (picker) picker.style.display = '';
+            if (label) label.style.display = '';
+            if (next) next.hidden = false;
         }
 
         function showWaitlistCta(dateStr) {
             waitlistMode = true;
             resetTimePickers('—');
-            const wrap = document.getElementById('timePickerWrap');
-            if (wrap) wrap.style.display = 'none';
-            document.getElementById('timeLabel').style.display = 'none';
-            document.getElementById('whenSplit')?.classList.add('is-waitlist');
+            const picker = document.getElementById('clientTimePicker');
+            const label = document.getElementById('timeLabel');
+            const next = document.getElementById('timeNext');
+            if (picker) picker.style.display = 'none';
+            if (label) label.style.display = 'none';
+            if (next) next.hidden = true;
             const box = document.getElementById('waitlistBox');
             document.getElementById('waitlistCopy').textContent =
                 'Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.';
             document.getElementById('waitlistAsk').textContent =
                 'Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;';
-            box.classList.remove('hidden');
-            slotHint.textContent = 'Δεν χρειάζεται να επιλέξετε ώρα. Πατήστε το κουμπί από κάτω.';
+            const waitBtn = document.getElementById('waitlistBtn');
+            if (waitBtn) {
+                waitBtn.classList.remove('hidden');
+                waitBtn.hidden = false;
+                waitBtn.textContent = 'Συνέχεια';
+            }
+            if (box) box.classList.remove('hidden');
+            slotHint.textContent = 'Δεν χρειάζεται να επιλέξετε ώρα. Πατήστε συνέχεια για τα στοιχεία σας.';
             slotHint.className = 'field-help field-help-wait';
-            document.getElementById('submitBtnText').textContent = 'Ναι, ενημερώστε με';
+            const submitText = document.getElementById('submitBtnText');
+            if (submitText) submitText.textContent = 'Ναι, ενημερώστε με';
         }
 
         function publicExtraLabels(raw) {
@@ -375,6 +489,14 @@
             if (e.key === 'Escape') closeShopInfo();
         });
 
+        function overlapAllowance() {
+            const raw = businessData && businessData.overlap_minutes;
+            if (raw === undefined || raw === null || raw === '') return 30;
+            const minutes = parseInt(raw, 10);
+            if (!Number.isFinite(minutes) || minutes <= 0) return 0;
+            return Math.min(180, minutes);
+        }
+
         function slotBlockedByRanges(start, end, ranges, allowMinutes) {
             return (ranges || []).some((range) => {
                 const overlap = Math.min(end, range.end) - Math.max(start, range.start);
@@ -399,7 +521,7 @@
                 const alignedStart = Math.ceil(shift.start / step) * step;
                 for (let mins = alignedStart; mins + duration <= shift.end; mins += step) {
                     const label = minutesToTime(mins);
-                    const blocked = slotBlockedByRanges(mins, mins + duration + (bufferMinutes || 0), ranges, 0);
+                    const blocked = slotBlockedByRanges(mins, mins + duration + (bufferMinutes || 0), ranges, overlapAllowance());
                     program.push(label);
                     (blocked ? taken : free).push(label);
                 }
@@ -417,7 +539,7 @@
             programSlots = schedule.program;
             takenSlots = schedule.taken;
             availableSlots = schedule.free;
-            if (!programSlots.length) {
+            if (!availableSlots.length) {
                 const closed = getShiftsForDate(dateStr).length === 0;
                 resetTimePickers(closed ? 'Κλειστό' : '—');
                 if (!closed && waitlistAllowed()) {
@@ -428,30 +550,39 @@
                     ? 'Η επιχείρηση είναι κλειστή αυτή την ημέρα.'
                     : 'Οι ώρες είναι κλειστές ή δεν χωράει η υπηρεσία.';
                 slotHint.className = 'field-help field-help-wait';
+                syncTimeNext();
                 return;
             }
-            fillHourOptions(programSlots);
+            fillHourOptions(availableSlots);
             const windows = getShiftsForDate(dateStr).map((shift) => `${minutesToTime(shift.start)}–${minutesToTime(shift.end)}`);
-            slotHint.textContent = windows.length ? `Ωράριο: ${windows.join(', ')}. ${hint}` : hint;
+            slotHint.textContent = windows.length ? `Ωράριο: ${windows.join(', ')}.` : (hint || 'Επιλέξτε από τις διαθέσιμες ώρες.');
             slotHint.className = 'field-help';
-            if (isRequestMode()) {
-                document.getElementById('timeLabel').textContent = 'Προτιμώμενη ώρα *';
-                document.getElementById('submitBtnText').textContent = 'Αίτημα ραντεβού';
-            }
+            const timeLabel = document.getElementById('timeLabel');
+            if (timeLabel) timeLabel.textContent = isRequestMode() ? 'Προτιμώμενη ώρα' : 'Διαθέσιμες ώρες';
+            const submitText = document.getElementById('submitBtnText');
+            if (submitText) submitText.textContent = defaultSubmitLabel();
+            syncTimeNext();
         }
 
         function fillHourOptions(slots) {
             const hours = [...new Set(slots.map((slot) => slot.slice(0, 2)))];
             timeHourSelect.innerHTML = '<option value="">Ώρα</option>';
             hours.forEach((hour) => timeHourSelect.appendChild(new Option(hour, hour)));
-            timeHourSelect.disabled = false;
-            timeHourSelect.classList.remove('bg-gray-50');
+            timeHourSelect.disabled = !hours.length;
+            const firstHour = hours[0] || '';
+            if (firstHour && !hours.includes(timeHourSelect.value)) timeHourSelect.value = firstHour;
             refreshMinuteOptions();
+            renderClientTimePicker();
         }
 
         function selectedTimeValue() {
             if (!timeHourSelect.value || !timeMinuteSelect.value) return '';
             return `${timeHourSelect.value}:${timeMinuteSelect.value}`;
+        }
+
+        function syncTimeNext() {
+            if (!timeNext) return;
+            timeNext.disabled = !(waitlistMode || (selectedTimeValue() && availableSlots.includes(selectedTimeValue())));
         }
 
         function resetTimePickers(hourLabel = 'Ώρα') {
@@ -464,64 +595,149 @@
             hourPlaceholder.textContent = String(hourLabel || 'Ώρα').replace(/[<>"']/g, '').slice(0, 40);
             timeHourSelect.appendChild(hourPlaceholder);
             timeHourSelect.disabled = true;
-            timeHourSelect.classList.add('bg-gray-50');
-            timeMinuteSelect.innerHTML = '<option value="">--</option><option value="00">00</option><option value="30">30</option>';
+            timeMinuteSelect.innerHTML = '<option value="">--</option>';
             timeMinuteSelect.value = '';
             timeMinuteSelect.disabled = true;
-            timeMinuteSelect.classList.add('bg-gray-50');
             availableSlots = [];
-            closeTimeRollers();
-            paintTime();
-        }
-
-        // [SECTION: JS-TIME] — ένα ορατό πεδίο· τα #timeHour/#timeMinute μένουν κρυφά για την τιμή
-        const timeBtn = document.getElementById('timeDropdownBtn');
-        const timePanel = document.getElementById('timeRollers');
-
-        function closeTimeRollers() {
-            timePanel.classList.add('hidden');
-            timeBtn.classList.remove('is-open');
-        }
-
-        function hourIsTaken(hour) {
-            const mins = programSlots.filter((slot) => slot.startsWith(`${hour}:`));
-            return mins.length > 0 && mins.every((slot) => takenSlots.includes(slot));
-        }
-
-        function paintTime() {
-            const hours = [...timeHourSelect.options].filter((o) => o.value).map((o) => o.value);
-            const mins = [...timeMinuteSelect.options].filter((o) => o.value).map((o) => o.value);
-            const hour = timeHourSelect.value;
-            const item = (on, key, val, taken) => {
-                if (!/^\d{2}$/.test(String(val || ''))) return '';
-                return `<button type="button" class="time-item${on && !taken ? ' is-on' : ''}${taken ? ' is-taken' : ''}" data-${key}="${val}">${val}</button>`;
-            };
-            document.getElementById('timeHourCol').innerHTML = hours.map((h) => item(timeHourSelect.value === h, 'h', h, hourIsTaken(h))).join('') || '—';
-            document.getElementById('timeMinuteCol').innerHTML = mins.map((m) => item(timeMinuteSelect.value === m, 'm', m, takenSlots.includes(`${hour}:${m}`))).join('') || '—';
-            timeBtn.disabled = timeHourSelect.disabled;
-            const first = timeHourSelect.options[0];
-            const browsingTakenHour = timeHourSelect.value && hourIsTaken(timeHourSelect.value);
-            timeBtn.textContent = notifyTakenTime
-                || selectedTimeValue()
-                || (timeHourSelect.disabled && first && first.textContent !== 'Ώρα' && first.textContent)
-                || (!browsingTakenHour && timeHourSelect.value ? `${timeHourSelect.value}:—` : 'Επιλέξτε ώρα');
-            if (!timePanel.classList.contains('hidden')) {
-                timePanel.querySelector('.is-on')?.scrollIntoView({ block: 'nearest' });
+            if (clientTimePicker) {
+                clientTimePicker.innerHTML = `<p class="field-help">${hourPlaceholder.textContent === 'Ώρα' ? 'Επιλέξτε ημέρα για να δείτε ώρες.' : hourPlaceholder.textContent}</p>`;
             }
+            syncTimeNext();
+        }
+
+        // [SECTION: JS-TIME] — wheel επιλογείς όπως στο admin · μόνο διαθέσιμες ώρες
+        function pad2(value) {
+            return String(value).padStart(2, '0');
+        }
+
+        function paintClientDrum(col) {
+            if (!col) return;
+            const mid = col.scrollTop + col.clientHeight / 2;
+            col.querySelectorAll('.client-tick').forEach((btn) => {
+                const center = btn.offsetTop + btn.offsetHeight / 2;
+                const dist = (center - mid) / (btn.offsetHeight || 48);
+                const abs = Math.min(Math.abs(dist), 2.2);
+                btn.style.transform = `rotateX(${dist * -34}deg)`;
+                btn.style.opacity = String(Math.max(0.22, 1 - abs * 0.4));
+            });
+        }
+
+        function centerClientColumn(col) {
+            const on = col.querySelector('.is-on');
+            clientWheelLock += 1;
+            if (on) col.scrollTop = Math.max(0, on.offsetTop - (col.clientHeight - on.offsetHeight) / 2);
+            requestAnimationFrame(() => {
+                paintClientDrum(col);
+                requestAnimationFrame(() => { clientWheelLock = Math.max(0, clientWheelLock - 1); });
+            });
+        }
+
+        function clientTickFromWheel(col) {
+            const mid = col.scrollTop + col.clientHeight / 2;
+            let best = null;
+            let bestDist = Infinity;
+            col.querySelectorAll('.client-tick').forEach((btn) => {
+                const dist = Math.abs(btn.offsetTop + btn.offsetHeight / 2 - mid);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = btn;
+                }
+            });
+            return best;
+        }
+
+        function bindClientWheels(picker, onPick) {
+            picker.querySelectorAll('.client-clock-col').forEach((col) => {
+                let timer = 0;
+                col.addEventListener('scroll', () => {
+                    if (clientWheelLock) {
+                        paintClientDrum(col);
+                        return;
+                    }
+                    paintClientDrum(col);
+                    clearTimeout(timer);
+                    timer = setTimeout(() => {
+                        const btn = clientTickFromWheel(col);
+                        if (!btn || btn.classList.contains('is-on')) return;
+                        onPick(btn);
+                    }, 140);
+                }, { passive: true });
+                paintClientDrum(col);
+            });
+        }
+
+        function renderClientTimePicker() {
+            if (!clientTimePicker) return;
+            const slots = availableSlots.slice();
+            if (!slots.length) {
+                clientTimePicker.innerHTML = '<p class="field-help">Δεν υπάρχουν διαθέσιμες ώρες για αυτή την ημέρα.</p>';
+                syncTimeNext();
+                return;
+            }
+            const hours = [...new Set(slots.map((slot) => slot.slice(0, 2)))];
+            let hour = timeHourSelect.value;
+            if (!hours.includes(hour)) hour = hours[0];
+            const minutes = slots.filter((slot) => slot.startsWith(`${hour}:`)).map((slot) => slot.slice(3));
+            let minute = timeMinuteSelect.value;
+            if (!minutes.includes(minute)) minute = minutes[0] || '';
+            timeHourSelect.value = hour || '';
+            timeMinuteSelect.innerHTML = '<option value="">--</option>';
+            minutes.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
+            timeMinuteSelect.value = minute || '';
+            timeMinuteSelect.disabled = !minute;
+            const hourBtns = hours.map((h) =>
+                `<button type="button" class="client-tick${h === hour ? ' is-on' : ''}" data-h="${h}">${h}</button>`
+            ).join('');
+            const minuteBtns = minutes.map((m) =>
+                `<button type="button" class="client-tick${m === minute ? ' is-on' : ''}" data-m="${m}">${m}</button>`
+            ).join('');
+            const column = (cap, ticks) =>
+                `<div class="client-wheel-wrap"><div class="client-clock-cap">${cap}</div><div class="client-wheel"><div class="client-wheel-band" aria-hidden="true"></div><div class="client-clock-col">${ticks}</div></div></div>`;
+            const pickTick = (btn) => {
+                const hourAttr = btn.getAttribute('data-h');
+                const minuteAttr = btn.getAttribute('data-m');
+                if (hourAttr != null) {
+                    timeHourSelect.value = hourAttr;
+                    const mins = slots.filter((slot) => slot.startsWith(`${hourAttr}:`)).map((slot) => slot.slice(3));
+                    const keep = mins.includes(timeMinuteSelect.value) ? timeMinuteSelect.value : (mins[0] || '');
+                    timeMinuteSelect.innerHTML = '<option value="">--</option>';
+                    mins.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
+                    timeMinuteSelect.value = keep;
+                    timeMinuteSelect.disabled = !keep;
+                } else if (minuteAttr != null) {
+                    timeMinuteSelect.value = minuteAttr;
+                    timeMinuteSelect.disabled = false;
+                }
+                notifyTakenTime = '';
+                waitlistMode = false;
+                renderClientTimePicker();
+                syncTimeNext();
+            };
+            clientTimePicker.innerHTML = `
+                <div class="client-clock" role="group" aria-label="Διαθέσιμες ώρες">
+                    ${column('Ώρα', hourBtns)}
+                    ${column('Λεπτά', minuteBtns)}
+                </div>`;
+            clientTimePicker.querySelectorAll('.client-tick').forEach((btn) => {
+                btn.addEventListener('click', () => pickTick(btn));
+            });
+            bindClientWheels(clientTimePicker, pickTick);
+            clientTimePicker.querySelectorAll('.client-clock-col').forEach(centerClientColumn);
+            syncTimeNext();
         }
 
         function refreshMinuteOptions() {
             const hour = timeHourSelect.value;
-            const source = programSlots.length ? programSlots : availableSlots;
+            const source = availableSlots.length ? availableSlots : programSlots;
             const minutes = hour
                 ? source.filter((s) => s.startsWith(`${hour}:`)).map((s) => s.slice(3))
                 : [...new Set(source.map((s) => s.slice(3)))];
             timeMinuteSelect.innerHTML = '<option value="">--</option>';
-            ['00', '30'].forEach((min) => {
-                if (minutes.includes(min)) timeMinuteSelect.appendChild(new Option(min, min));
-            });
-            timeMinuteSelect.disabled = !hour || timeMinuteSelect.options.length < 2;
-            paintTime();
+            minutes.forEach((min) => timeMinuteSelect.appendChild(new Option(min, min)));
+            if (minutes.length && !minutes.includes(timeMinuteSelect.value)) {
+                timeMinuteSelect.value = minutes[0];
+            }
+            timeMinuteSelect.disabled = !hour || !minutes.length;
         }
         let availabilityRequestId = 0; // αγνοεί αργοπορημένη /availability αν άλλαξε μέρα/υπηρεσία
 
@@ -629,7 +845,7 @@
             document.getElementById('payModal')?.classList.add('hidden');
         }
 
-        function openPayModal() {
+        function payCopy() {
             const onlineOn = businessData.pay_online_enabled !== false;
             const shopOn = businessData.pay_shop_enabled !== false;
             const price = selectedServicePrice();
@@ -645,20 +861,9 @@
             }
             const hold = holdNum !== null ? holdNum.toFixed(2) : '';
             const euros = price !== null ? Number(price).toFixed(2) : '';
-            document.getElementById('paySubtitle').textContent = euros
-                ? `Υπηρεσία ${euros}€`
-                : '';
-            const onlineBtn = document.getElementById('payOptOnline');
-            const shopBtn = document.getElementById('payOptShop');
-            onlineBtn.hidden = !onlineOn;
-            shopBtn.hidden = !shopOn;
             const hours = cancelHoursOfShop();
             const until = cancelUntilPhrase(hours);
             const late = lateCancelPhrase(hours);
-            document.getElementById('payOptOnlineTitle').textContent = `Πληρωμή online · ${euros}€`;
-            document.getElementById('payOptOnlineDesc').textContent =
-                `Χρεώνεται τώρα ολόκληρο το ποσό. Ακύρωση online ${until}: επιστροφή. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται.`;
-            document.getElementById('payOptShopTitle').textContent = `Πληρωμή στο κατάστημα · εγγύηση ${hold}€`;
             const how = mode === 'fixed'
                 ? `σταθερό ποσό ${hold}€`
                 : `${hold}€ (${pct}% της τιμής)`;
@@ -672,15 +877,207 @@
             const holdTiming = days === 0
                 ? `Η δέσμευση γίνεται ${holdWhen}.`
                 : `Η δέσμευση γίνεται ${holdWhen}, ώστε τα χρήματα να μην μείνουν δεμένα στην κάρτα σας νωρίτερα. Μέχρι τότε αποθηκεύεται μόνο η κάρτα.`;
-            document.getElementById('payOptShopDesc').textContent =
-                `Δεν χρεώνεστε σήμερα (${how}). ${holdTiming} Αν προσέλθετε κανονικά, η εγγύηση αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Η εγγύηση δεν επιστρέφεται αν ακυρώσετε ${late} ή αν δεν εμφανιστείτε χωρίς ενημέρωση.`;
-            const policy = document.getElementById('payPolicy');
-            if (policy) {
-                policy.textContent = shopOn
+            return {
+                onlineOn,
+                shopOn,
+                euros,
+                onlineTitle: `Πληρωμή online · ${euros}€`,
+                onlineDesc: `Χρεώνεται τώρα ολόκληρο το ποσό. Ακύρωση online ${until}: επιστροφή. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται.`,
+                shopTitle: `Πληρωμή στο κατάστημα · εγγύηση ${hold}€`,
+                shopDesc: `Δεν χρεώνεστε σήμερα (${how}). ${holdTiming} Αν προσέλθετε κανονικά, η εγγύηση αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Η εγγύηση δεν επιστρέφεται αν ακυρώσετε ${late} ή αν δεν εμφανιστείτε χωρίς ενημέρωση.`,
+                policy: shopOn
                     ? `Πριν βάλετε την κάρτα: η εγγύηση είναι για ασφάλεια και φερεγγυότητα. Αν προσέλθετε κανονικά, αποδεσμεύεται και πληρώνετε ολόκληρο το ποσό στο κατάστημα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο. Το όριο ακύρωσης (${until}) το ορίζει το κατάστημα. Ισχύουν οι όροι χρήσης.`
-                    : `Πριν βάλετε την κάρτα: ακύρωση online ${until}. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται. Ισχύουν οι όροι χρήσης.`;
+                    : `Πριν βάλετε την κάρτα: ακύρωση online ${until}. Αν ακυρώσετε ${late}, το ποσό δεν επιστρέφεται. Ισχύουν οι όροι χρήσης.`,
+                lead: euros ? `Υπηρεσία ${euros}€` : 'Επιλέξτε τρόπο πληρωμής'
+            };
+        }
+
+        function fillPayStep() {
+            const copy = payCopy();
+            const lead = document.getElementById('payStepLead');
+            const box = document.getElementById('payStepOptions');
+            const policy = document.getElementById('payStepPolicy');
+            if (lead) lead.textContent = copy.lead;
+            if (policy) policy.textContent = copy.policy;
+            if (!box) return;
+            box.innerHTML = '';
+            const add = (mode, title, desc) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'pay-option';
+                btn.innerHTML = `<strong>${title}</strong><span>${desc}</span>`;
+                btn.addEventListener('click', async () => {
+                    await sendBooking(buildBookingPayload(mode));
+                });
+                box.appendChild(btn);
+            };
+            if (copy.onlineOn) add('online', copy.onlineTitle, copy.onlineDesc);
+            if (copy.shopOn) add('shop', copy.shopTitle, copy.shopDesc);
+        }
+
+        function openPayModal() {
+            const copy = payCopy();
+            document.getElementById('paySubtitle').textContent = copy.euros ? `Υπηρεσία ${copy.euros}€` : '';
+            const onlineBtn = document.getElementById('payOptOnline');
+            const shopBtn = document.getElementById('payOptShop');
+            if (onlineBtn) onlineBtn.hidden = !copy.onlineOn;
+            if (shopBtn) shopBtn.hidden = !copy.shopOn;
+            document.getElementById('payOptOnlineTitle').textContent = copy.onlineTitle;
+            document.getElementById('payOptOnlineDesc').textContent = copy.onlineDesc;
+            document.getElementById('payOptShopTitle').textContent = copy.shopTitle;
+            document.getElementById('payOptShopDesc').textContent = copy.shopDesc;
+            const policy = document.getElementById('payPolicy');
+            if (policy) policy.textContent = copy.policy;
+            document.getElementById('payModal')?.classList.remove('hidden');
+        }
+
+        function renderServiceCards() {
+            if (!serviceCards || !serviceSelect) return;
+            serviceCards.innerHTML = '';
+            const services = businessData && Array.isArray(businessData.services) ? businessData.services : [];
+            if (!services.length) {
+                serviceCards.innerHTML = '<p class="service-empty">Δεν υπάρχουν διαθέσιμες υπηρεσίες αυτή τη στιγμή.</p>';
+                return;
             }
-            document.getElementById('payModal').classList.remove('hidden');
+            services.forEach((service) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'service-card' + (serviceSelect.value === service.name ? ' is-on' : '');
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', serviceSelect.value === service.name ? 'true' : 'false');
+                const meta = [];
+                meta.push(`${service.duration || 60} λεπτά`);
+                const price = parseOptionalPrice(service.price);
+                if (price !== null) meta.push(`${price}€`);
+                btn.innerHTML = `<strong></strong><span></span>`;
+                btn.querySelector('strong').textContent = service.name;
+                btn.querySelector('span').textContent = meta.join(' · ');
+                btn.addEventListener('click', () => {
+                    serviceSelect.value = service.name;
+                    serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    goToStep('date');
+                });
+                serviceCards.appendChild(btn);
+            });
+        }
+
+        function dayAvailability(dateStr) {
+            if (isShopClosedOn(dateStr)) return 'off';
+            if (!serviceSelect.value) return 'off';
+            const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+            const duration = parseInt(selectedOption && selectedOption.getAttribute('data-duration'), 10) || 60;
+            const bufferMinutes = (businessData && businessData.buffer_minutes) || 0;
+            const key = monthKey(new Date(dateStr + 'T12:00:00'));
+            const monthData = monthBusyCache[key];
+            if (!monthData) return 'pending';
+            if (monthData.daily_cap > 0 && (monthData.booked_counts[dateStr] || 0) >= monthData.daily_cap) {
+                return waitlistAllowed() ? 'wait' : 'off';
+            }
+            const occupied = monthData.occupied[dateStr] || [];
+            const schedule = collectSchedule(dateStr, occupied, duration, bufferMinutes);
+            if (schedule.free.length) return 'free';
+            if (waitlistAllowed() && schedule.program.length) return 'wait';
+            if (waitlistAllowed() && getShiftsForDate(dateStr).length) return 'wait';
+            return 'off';
+        }
+
+        function renderMiniCal() {
+            if (!miniCal || !calCursor) return;
+            const today = new Date();
+            const todayStr = isoDate(today);
+            const y = calCursor.getFullYear();
+            const m = calCursor.getMonth();
+            const first = new Date(y, m, 1);
+            const startPad = first.getDay();
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+            const title = first.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' });
+            const canPrev = monthWithinWindow(shiftMonth(calCursor, -1));
+            const canNext = monthWithinWindow(shiftMonth(calCursor, 1));
+            const week = ['Κυ', 'Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σα']
+                .map((label) => `<span>${label}</span>`).join('');
+            let cells = '';
+            for (let i = 0; i < startPad; i++) cells += '<span></span>';
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${y}-${pad2(m + 1)}-${pad2(day)}`;
+                const past = dateStr < todayStr;
+                let state = past ? 'off' : dayAvailability(dateStr);
+                if (state === 'pending') state = 'off';
+                const selected = dateInput.value === dateStr;
+                const classes = ['mini-day', `is-${state}`];
+                if (dateStr === todayStr) classes.push('is-today');
+                if (selected) classes.push('is-on');
+                const disabled = state === 'off' || past;
+                cells += `<button type="button" class="${classes.join(' ')}" data-day="${dateStr}" ${disabled ? 'disabled' : ''}>${day}</button>`;
+            }
+            miniCal.innerHTML = `
+                <div class="mini-cal-nav">
+                    <button type="button" id="calPrev" aria-label="Προηγούμενος μήνας" ${canPrev ? '' : 'disabled'}>‹</button>
+                    <strong>${title}</strong>
+                    <button type="button" id="calNext" aria-label="Επόμενος μήνας" ${canNext ? '' : 'disabled'}>›</button>
+                </div>
+                <div class="mini-cal-week">${week}</div>
+                <div class="mini-cal-grid">${cells}</div>
+                <p class="mini-cal-legend"><span><i class="is-free"></i>Διαθέσιμη</span><span><i class="is-off"></i>Μη διαθέσιμη</span></p>`;
+            document.getElementById('calPrev')?.addEventListener('click', () => {
+                const next = shiftMonth(calCursor, -1);
+                if (!monthWithinWindow(next)) return;
+                calCursor = next;
+                renderMiniCal();
+                loadMonthBusy(calCursor);
+            });
+            document.getElementById('calNext')?.addEventListener('click', () => {
+                const next = shiftMonth(calCursor, 1);
+                if (!monthWithinWindow(next)) return;
+                calCursor = next;
+                renderMiniCal();
+                loadMonthBusy(calCursor);
+            });
+            miniCal.querySelectorAll('.mini-day[data-day]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const dateStr = btn.getAttribute('data-day');
+                    if (!dateStr || btn.disabled) return;
+                    dateInput.value = dateStr;
+                    resetTimePickers('Υπολογισμός...');
+                    goToStep('time');
+                });
+            });
+        }
+
+        async function loadMonthBusy(cursor) {
+            if (!cursor || !serviceSelect.value) return;
+            const key = monthKey(cursor);
+            const requestId = ++monthRequestId;
+            if (monthBusyCache[key] && !demoMode) {
+                renderMiniCal();
+                return;
+            }
+            try {
+                let data;
+                if (demoMode) {
+                    data = {
+                        occupied: { [isoDate(new Date())]: demoOccupied() },
+                        booked_counts: {},
+                        daily_cap: 0,
+                        waitlist_enabled: 0
+                    };
+                } else {
+                    const response = await fetch(`${API_BASE_URL}/api/${business_code}/availability?month=${key}`, { cache: 'no-store' });
+                    if (!response.ok) throw new Error('month');
+                    data = await response.json();
+                }
+                if (requestId !== monthRequestId) return;
+                monthBusyCache[key] = {
+                    occupied: data.occupied || {},
+                    booked_counts: data.booked_counts || {},
+                    daily_cap: Number(data.daily_cap) || 0,
+                    waitlist_enabled: data.waitlist_enabled
+                };
+                renderMiniCal();
+            } catch (err) {
+                if (requestId !== monthRequestId) return;
+                monthBusyCache[key] = { occupied: {}, booked_counts: {}, daily_cap: 0 };
+                renderMiniCal();
+            }
         }
 
         function extraBookingValue(inputId, index) {
@@ -743,11 +1140,14 @@
                     }
                     addDemoRequest(payload);
                     bookingForm.reset();
+                    dateInput.value = '';
+                    monthBusyCache = {};
                     resetTimePickers();
                     hideWaitlistBox();
                     slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
                     slotHint.className = 'field-help';
-                    fp.clear();
+                    renderServiceCards();
+                    goToStep('service');
                     showSuccessDialog('Το αίτημα φάνηκε στον πίνακα δίπλα. Σε πραγματικό κατάστημα θα ερχόταν για έγκριση.', '');
                     return;
                 }
@@ -768,14 +1168,17 @@
                         calendarUrl = generateGoogleCalendarUrl(payload.service_name, payload.date, payload.time, payload.duration);
                     }
                     bookingForm.reset();
+                    dateInput.value = '';
+                    monthBusyCache = {};
                     resetTimePickers();
                     hideWaitlistBox();
                     slotHint.textContent = isRequestMode()
                         ? 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.'
-                        : 'Επιλέξτε ώρα και μετά 00 ή 30, μόνο από τις διαθέσιμες.';
+                        : 'Επιλέξτε από τις διαθέσιμες ώρες.';
                     slotHint.className = 'field-help';
-                    document.getElementById('submitBtnText').textContent = isRequestMode() ? 'Αίτημα ραντεβού' : 'Υποβολή Αιτήματος Κράτησης';
-                    fp.clear();
+                    document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
+                    renderServiceCards();
+                    goToStep('service');
                     responseContainer.classList.add('hidden');
                     gcalBtn.classList.add('hidden');
                     showSuccessDialog(successText, calendarUrl);
@@ -791,9 +1194,7 @@
             } finally {
                 submitBtn.disabled = false;
                 submitSpinner.classList.add('hidden');
-                submitBtnText.textContent = waitlistMode
-                    ? 'Ναι, ενημερώστε με'
-                    : (isRequestMode() ? 'Αίτημα ραντεβού' : 'Υποβολή Αιτήματος Κράτησης');
+                submitBtnText.textContent = defaultSubmitLabel();
             }
         }
 
@@ -1181,14 +1582,13 @@
                     document.getElementById('shopInfoPhoneRow').classList.remove('hidden');
                 }
 
-                fp.set('disableMobile', true);
-                fp.set('disable', [(date) => isShopClosedOn(date)]);
                 const fields = { ...(businessData.form_fields || {}) };
                 if (paymentsAvailable()) fields.email = true;
                 applyPublicFormFields(fields);
 
                 businessHeader.classList.remove('hidden');
 
+                serviceSelect.innerHTML = '<option value="">Επιλέξτε υπηρεσία</option>';
                 (businessData.services || []).forEach(s => {
                     const opt = document.createElement('option');
                     opt.value = s.name;
@@ -1196,7 +1596,7 @@
                     opt.textContent = formatServiceLabel(s);
                     serviceSelect.appendChild(opt);
                 });
-                syncServicePicker();
+                renderServiceCards();
                 const askBtn = document.getElementById('askShopBtn');
                 if (askBtn && businessData.questions_enabled) askBtn.classList.remove('hidden');
 
@@ -1205,16 +1605,23 @@
                 if (demoMode) initDemoDesk();
 
                 if (isRequestMode()) {
-                    document.getElementById('timeLabel').textContent = 'Προτιμώμενη ώρα *';
-                    slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
+                    const timeLabel = document.getElementById('timeLabel');
+                    if (timeLabel) timeLabel.textContent = 'Προτιμώμενη ώρα';
+                    if (slotHint) {
+                        slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
+                    }
                     document.getElementById('submitBtnText').textContent = 'Αίτημα ραντεβού';
                     if (!businessData.booking_subtitle) {
                         document.getElementById('businessSubtitle').textContent = 'Στείλτε αίτημα ραντεβού για μέρα και ώρα';
                     }
+                } else {
+                    document.getElementById('submitBtnText').textContent = 'Κράτηση';
                 }
+                calCursor = monthStart(new Date());
                 const presetDate = urlParams.get('date');
+                goToStep('service');
                 if (presetDate && /^\d{4}-\d{2}-\d{2}$/.test(presetDate) && !isShopClosedOn(presetDate)) {
-                    fp.setDate(presetDate, true);
+                    dateInput.value = presetDate;
                 }
 
             } catch (err) {
@@ -1225,145 +1632,41 @@
             }
         }
 
-        const fp = flatpickr(dateInput, {
-            locale: 'gr',
-            dateFormat: 'Y-m-d',
-            minDate: 'today',
-            disableMobile: true,
-            disable: [(date) => businessData ? isShopClosedOn(date) : false],
-            onChange: function (selectedDates, dateStr) {
-                if (!dateStr) return;
-                if (isShopClosedOn(dateStr)) {
-                    dateInput.value = '';
-                    fp.clear();
-                    resetTimePickers('Κλειστό');
-                    slotHint.textContent = 'Η επιχείρηση είναι κλειστή αυτή την ημέρα.';
-                    slotHint.className = 'field-help field-help-wait';
-                    return;
-                }
-                if (serviceSelect.value) {
-                    fetchAvailableSlots(dateStr);
-                }
-            }
-        });
-
         serviceSelect.addEventListener('change', () => {
-            syncServicePicker();
-            if (dateInput.value) {
-                fetchAvailableSlots(dateInput.value);
+            monthBusyCache = {};
+            dateInput.value = '';
+            resetTimePickers();
+            hideWaitlistBox();
+            renderServiceCards();
+            if (bookStep === 'date' || bookStep === 'time') {
+                calCursor = monthStart(new Date());
+                renderMiniCal();
+                loadMonthBusy(calCursor);
             }
         });
         bookingForm.addEventListener('reset', () => {
-            window.setTimeout(syncServicePicker, 0);
-        });
-        serviceSelect.addEventListener('invalid', (event) => {
-            if (!window.matchMedia('(max-width: 640px)').matches) return;
-            event.preventDefault();
-            setServiceMenu(true);
+            window.setTimeout(renderServiceCards, 0);
         });
 
-        const servicePickerBtn = document.getElementById('servicePickerBtn');
-        const servicePickerList = document.getElementById('servicePickerList');
-
-        function serviceMenuOpen() {
-            return servicePickerList && !servicePickerList.classList.contains('hidden');
-        }
-
-        function setServiceMenu(open) {
-            if (!servicePickerList || !servicePickerBtn) return;
-            servicePickerList.classList.toggle('hidden', !open);
-            servicePickerBtn.classList.toggle('is-open', open);
-            servicePickerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-            document.documentElement.classList.toggle('service-menu-open', open);
-            if (open) {
-                const roomBelow = window.innerHeight - servicePickerBtn.getBoundingClientRect().bottom;
-                servicePickerList.classList.toggle('is-up', roomBelow < 220);
-                servicePickerList.classList.toggle('can-scroll', servicePickerList.scrollHeight > servicePickerList.clientHeight + 2);
-            }
-        }
-
-        function syncServicePicker() {
-            if (!servicePickerBtn || !servicePickerList) return;
-            const chosen = serviceSelect.selectedOptions[0];
-            servicePickerBtn.textContent = chosen && chosen.value ? chosen.textContent : 'Επιλέξτε υπηρεσία';
-            servicePickerList.innerHTML = '';
-            [...serviceSelect.options].forEach((option) => {
-                if (!option.value) return;
-                const item = document.createElement('button');
-                item.type = 'button';
-                item.className = 'service-picker-item' + (option.selected ? ' is-on' : '');
-                item.setAttribute('role', 'option');
-                item.setAttribute('aria-selected', option.selected ? 'true' : 'false');
-                item.textContent = option.textContent;
-                item.addEventListener('click', () => {
-                    serviceSelect.value = option.value;
-                    serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
-                    setServiceMenu(false);
-                });
-                servicePickerList.appendChild(item);
-            });
-        }
-
-        servicePickerBtn?.addEventListener('click', (event) => {
-            event.stopPropagation();
-            if (!window.matchMedia('(max-width: 640px)').matches) return;
-            setServiceMenu(!serviceMenuOpen());
+        bookBack?.addEventListener('click', () => {
+            const steps = visibleSteps();
+            const index = steps.indexOf(bookStep);
+            if (index <= 0) return;
+            goToStep(steps[index - 1]);
         });
-        servicePickerList?.addEventListener('click', (event) => event.stopPropagation());
-        servicePickerList?.addEventListener('touchmove', (event) => {
-            if (!servicePickerList.classList.contains('can-scroll')) event.preventDefault();
-        }, { passive: false });
-        document.addEventListener('click', () => {
-            if (serviceMenuOpen()) setServiceMenu(false);
-        });
-
-        timeHourSelect.addEventListener('change', refreshMinuteOptions);
-        document.getElementById('timePickerWrap').addEventListener('click', (event) => {
-            event.stopPropagation();
-            if (timeBtn.contains(event.target)) {
-                if (timeHourSelect.disabled) return;
-                timePanel.classList.toggle('hidden');
-                timeBtn.classList.toggle('is-open', !timePanel.classList.contains('hidden'));
-                paintTime();
-                const hourCol = document.getElementById('timeHourCol');
-                if (hourCol) hourCol.scrollTop = 0;
-                return;
-            }
-            const hour = event.target.getAttribute('data-h');
-            const min = event.target.getAttribute('data-m');
-            if (hour) {
-                if (notifyTakenTime && !notifyTakenTime.startsWith(`${hour}:`)) {
-                    notifyTakenTime = '';
-                    waitlistMode = false;
-                }
-                timeHourSelect.value = hour;
-                refreshMinuteOptions();
-            }
-            if (min) {
-                const full = `${timeHourSelect.value}:${min}`;
-                if (takenSlots.includes(full)) {
-                    openTakenDialog(full);
-                    return;
-                }
-                notifyTakenTime = '';
-                waitlistMode = false;
-                timeMinuteSelect.value = min;
-                timeMinuteSelect.disabled = false;
-                if (timeHourSelect.value) closeTimeRollers();
-                paintTime();
-                document.getElementById('submitBtnText').textContent = isRequestMode()
-                    ? 'Αίτημα ραντεβού'
-                    : 'Υποβολή Αιτήματος Κράτησης';
+        timeNext?.addEventListener('click', () => {
+            if (waitlistMode || (selectedTimeValue() && availableSlots.includes(selectedTimeValue()))) {
+                goToStep('details');
             }
         });
-        document.addEventListener('click', closeTimeRollers);
+        document.getElementById('waitlistBtn')?.addEventListener('click', () => {
+            waitlistMode = true;
+            goToStep('details');
+        });
+
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') {
-                closeTimeRollers();
-                closeTakenDialog();
-            }
+            if (event.key === 'Escape') closeTakenDialog();
         });
-        paintTime();
 
         function openTakenDialog(time) {
             const modal = document.getElementById('takenModal');
@@ -1378,7 +1681,6 @@
             }
             if (yes) yes.hidden = !waitlistAllowed();
             modal.classList.remove('hidden');
-            closeTimeRollers();
         }
 
         function closeTakenDialog() {
@@ -1394,15 +1696,13 @@
             notifyTakenTime = time;
             waitlistMode = true;
             closeTakenDialog();
-            closeTimeRollers();
-            paintTime();
             document.getElementById('submitBtnText').textContent = 'Ναι, ενημερώστε με';
             slotHint.textContent = `Θα ενημερωθείτε αν ακυρωθεί η ${time}. Συμπληρώστε τα στοιχεία και πατήστε αποστολή.`;
             slotHint.className = 'field-help field-help-wait';
-            if (bookingForm.reportValidity()) bookingForm.requestSubmit();
+            goToStep('details');
         }
 
-        // [SECTION: JS-SLOTS] — GET /availability, κλασικά slots (όχι request mode)
+        // [SECTION: JS-SLOTS] — GET /availability, μόνο διαθέσιμες ώρες στο wheel
         async function fetchAvailableSlots(dateStr) {
             const requestId = ++availabilityRequestId;
             waitlistMode = false;
@@ -1410,13 +1710,12 @@
             resetTimePickers('Υπολογισμός...');
             slotHint.textContent = 'Παρακαλώ περιμένετε...';
             slotHint.className = 'field-help';
-            if (!isRequestMode()) {
-                document.getElementById('timeLabel').textContent = 'Διαθέσιμη Ώρα *';
-                document.getElementById('submitBtnText').textContent = 'Υποβολή Αιτήματος Κράτησης';
-            }
+            const timeLabel = document.getElementById('timeLabel');
+            if (timeLabel) timeLabel.textContent = isRequestMode() ? 'Προτιμώμενη ώρα' : 'Διαθέσιμες ώρες';
+            document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
 
             const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
-            const duration = parseInt(selectedOption.getAttribute('data-duration')) || 60;
+            const duration = parseInt(selectedOption && selectedOption.getAttribute('data-duration'), 10) || 60;
             const bufferMinutes = (businessData && businessData.buffer_minutes) || 0;
 
             const shifts = getShiftsForDate(dateStr);
@@ -1449,6 +1748,7 @@
                         slotHint.textContent = 'Η ημέρα έχει ήδη τα ραντεβού που δέχεται (όριο ημέρας).';
                         slotHint.className = 'field-help field-help-wait';
                     }
+                    syncTimeNext();
                     return;
                 }
 
@@ -1458,8 +1758,8 @@
                     duration,
                     bufferMinutes,
                     isRequestMode()
-                        ? 'Προτιμώμενη ώρα μέσα στο ωράριο. Οι γκρι ώρες είναι δεσμευμένες.'
-                        : 'Οι γκρι ώρες είναι δεσμευμένες.'
+                        ? 'Διάλεξε προτιμώμενη ώρα μέσα στο ωράριο.'
+                        : 'Φαίνονται μόνο οι διαθέσιμες ώρες.'
                 );
 
             } catch (err) {
@@ -1542,11 +1842,24 @@
         bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (document.getElementById('website').value !== '') return;
+            if (!serviceSelect.value) {
+                goToStep('service');
+                return;
+            }
+            if (!dateInput.value) {
+                goToStep('date');
+                return;
+            }
             if (!notifyTakenTime && !waitlistMode && (!selectedTimeValue() || !availableSlots.includes(selectedTimeValue()))) {
+                goToStep('time');
                 gcalBtn.classList.add('hidden');
                 responseMessage.className = 'text-red-600';
-                responseMessage.textContent = 'Παρακαλώ επιλέξτε διαθέσιμη ώρα (π.χ. 18:00 ή 18:30).';
+                responseMessage.textContent = 'Παρακαλώ επιλέξτε διαθέσιμη ώρα.';
                 revealBookingResponse();
+                return;
+            }
+            if (bookStep !== 'details' && bookStep !== 'pay') {
+                goToStep('details');
                 return;
             }
             if (!needsPaymentChoice()) {
@@ -1563,7 +1876,7 @@
                 await sendBooking(buildBookingPayload('shop'));
                 return;
             }
-            openPayModal();
+            goToStep('pay');
         });
 
         document.getElementById('payCancel')?.addEventListener('click', closePayModal);

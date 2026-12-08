@@ -716,6 +716,7 @@ h3.with-tip, label.with-tip { display: inline-flex; align-items: center; gap: 0.
   gap: 0.6rem;
   margin: 0 0 1.15rem;
 }
+.settings-main .form-group[hidden] { display: none; }
 .settings-main .form-group label { margin: 0; }
 .settings-main .form-group .settings-hint { margin: 0.05rem 0 0; }
 .hours-exception > label {

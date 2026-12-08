@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208d">
+    <link rel="stylesheet" href="manager_style.css?v=20261208h">
 </head>
 <body data-theme="light">
 
@@ -498,6 +498,15 @@
               </label>
               <input class="field" type="number" id="setBuffer" min="0" step="5">
             </div>
+            <label class="remember-me" style="margin-top:0.85rem;">
+              <input type="checkbox" id="setOverlapOn" checked onchange="syncOverlapField()">
+              Επικάλυψη ραντεβού
+            </label>
+            <p class="settings-hint">Δύο ραντεβού μπορούν να πατούν το ένα πάνω στο άλλο, μέχρι τα λεπτά που βάζεις. Παράδειγμα με 30: το 10:00–11:00 αφήνει ελεύθερο και το 10:30. Ξετσεκάρισμα τα κόβει όλα. Οι κλειδωμένες ώρες δεν επικαλύπτονται.</p>
+            <div class="form-group" id="overlapMinutesWrap" style="max-width: 280px;">
+              <label for="setOverlap">Μέχρι πόσα λεπτά</label>
+              <input class="field" type="number" id="setOverlap" min="5" max="180" step="5" value="30">
+            </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-services">
@@ -648,11 +657,11 @@
                   <p id="previewSubtitle" class="preview-copy">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
                   <span class="preview-info">Πληροφορίες καταστήματος</span>
                   <p id="previewWelcome" class="preview-welcome">Καλώς ήρθατε!</p>
-                  <div class="preview-block"><span class="preview-label">Ονοματεπώνυμο</span><div class="preview-input">Το όνομά σας</div></div>
-                  <div class="preview-block"><span class="preview-label">Υπηρεσία</span><div class="preview-input is-select">Επιλέξτε υπηρεσία</div></div>
-                  <div class="preview-block"><span class="preview-label">Ημερομηνία</span><div class="preview-input">Επιλέξτε ημερομηνία</div></div>
-                  <div class="preview-block"><span class="preview-label">Ώρα</span><div class="preview-input is-select">Επιλέξτε ώρα</div></div>
-                  <div class="preview-button">Υποβολή Αιτήματος Κράτησης</div>
+                  <div class="preview-block"><span class="preview-label">Υπηρεσία</span><div class="preview-input is-select">Διαθέσιμες υπηρεσίες</div></div>
+                  <div class="preview-block"><span class="preview-label">Ημερομηνία</span><div class="preview-input">Ημερολόγιο</div></div>
+                  <div class="preview-block"><span class="preview-label">Διαθέσιμες ώρες</span><div class="preview-input is-select">Ώρα και λεπτά</div></div>
+                  <div class="preview-block"><span class="preview-label">Στοιχεία</span><div class="preview-input">Το όνομά σας</div></div>
+                  <div class="preview-button">Κράτηση</div>
                   <p id="previewSuccess" class="preview-success">Η κράτησή σας καταχωρήθηκε!</p>
                 </div>
               </aside>
@@ -946,8 +955,16 @@
             <input class="field" type="date" id="reminderDate" required>
           </div>
           <div class="form-group">
-            <label for="reminderTime">Ώρα ειδοποίησης</label>
-            <input class="field" type="time" id="reminderTime" required>
+            <label>Ώρα ειδοποίησης</label>
+            <div id="reminderTimePicker" class="book-time-picker"></div>
+            <input type="hidden" id="reminderHour" value="">
+            <input type="hidden" id="reminderMinute" value="">
+            <span class="with-tip book-outside-wrap">
+              <button type="button" class="book-outside-toggle" id="reminderOutsideToggle">Εκτός ωραρίου</button>
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Πάτησε εδώ για να ανοίξεις ώρες που κανονικά είναι εκτός του ωραρίου σου.</span>
+            </span>
+            <p class="muted" id="reminderTimeHint" style="margin:0.35rem 0 0;" hidden></p>
           </div>
         </div>
         <div class="form-group">
@@ -1379,7 +1396,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261208g"></script>
+<script src="manager.js?v=20261208i"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

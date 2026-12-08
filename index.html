@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261207i">
+    <link rel="stylesheet" href="style.css?v=20261208a">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -263,7 +263,7 @@
         h1, h2, h3 {
             font-family: var(--heading-font);
         }
-        #submitBtn {
+        #submitBtn, #timeNext, .step-next {
             background-color: var(--brand-color) !important;
         }
         input:focus, select:focus, textarea:focus {
@@ -440,6 +440,41 @@
             <div style="display:none !important;">
                 <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
             </div>
+            <div class="book-progress" id="bookProgress"></div>
+            <button type="button" class="book-back" id="bookBack" hidden>Πίσω</button>
+            <p class="book-kicker" id="bookKicker">Διάλεξε υπηρεσία</p>
+
+            <div class="book-step" id="stepService" data-step="service">
+                <div class="service-cards" id="serviceCards" role="listbox" aria-label="Διαθέσιμες υπηρεσίες"></div>
+                <select id="service" class="time-native" tabindex="-1" aria-hidden="true">
+                    <option value="">Επιλέξτε υπηρεσία</option>
+                </select>
+            </div>
+
+            <div class="book-step hidden" id="stepDate" data-step="date" hidden>
+                <div id="miniCal" class="mini-cal" aria-live="polite"></div>
+                <input type="hidden" id="date" value="">
+            </div>
+
+            <div class="book-step hidden" id="stepTime" data-step="time" hidden>
+                <p class="field-label" id="timeLabel">Διαθέσιμες ώρες</p>
+                <div id="clientTimePicker" class="client-time-picker"></div>
+                <select id="timeHour" class="time-native" tabindex="-1" aria-hidden="true" disabled>
+                    <option value="">Ώρα</option>
+                </select>
+                <select id="timeMinute" class="time-native" tabindex="-1" aria-hidden="true" disabled>
+                    <option value="">--</option>
+                </select>
+                <p id="slotHint" class="field-help">Επιλέξτε ώρα από τις διαθέσιμες.</p>
+                <div id="waitlistBox" class="hidden">
+                    <p id="waitlistCopy">Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.</p>
+                    <p id="waitlistAsk" class="waitlist-ask">Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;</p>
+                    <button type="button" id="waitlistBtn" class="hidden">Συνέχεια</button>
+                </div>
+                <button type="button" id="timeNext" class="step-next" disabled>Συνέχεια</button>
+            </div>
+
+            <div class="book-step hidden" id="stepDetails" data-step="details" hidden>
             <div class="field-block">
                 <label class="field-label" for="name">Ονοματεπώνυμο</label>
                 <input type="text" id="name" required maxlength="80" autocomplete="name" autocapitalize="words" placeholder="Το όνομά σας">
@@ -465,54 +500,12 @@
                 <label class="field-label" for="extra3"><span id="extraFieldLabel3">Επιπλέον</span> <span>προαιρετικό</span></label>
                 <input type="text" id="extra3" maxlength="80" autocomplete="off" autocapitalize="none" placeholder="προαιρετικό">
             </div>
-            <div class="field-block">
-                <label class="field-label" for="service">Υπηρεσία</label>
-                <div class="service-picker" id="servicePicker">
-                    <select id="service" required>
-                        <option value="">Επιλέξτε υπηρεσία</option>
-                    </select>
-                    <button type="button" id="servicePickerBtn" class="time-dropdown-btn service-picker-btn" aria-haspopup="listbox" aria-expanded="false">Επιλέξτε υπηρεσία</button>
-                    <div id="servicePickerList" class="service-picker-list hidden" role="listbox"></div>
-                </div>
-            </div>
-            <div class="when-split" id="whenSplit">
-            <div class="when-row">
-            <div class="field-block">
-                <label class="field-label" for="date">Ημερομηνία</label>
-                <input type="text" id="date" required placeholder="Επιλέξτε ημερομηνία" readonly>
-            </div>
-            <div class="field-block when-time">
-                <!-- Ώρα: ένα dropdown · δύο ρολάκια (ώρα | λεπτά 00/30) -->
-                <label class="field-label" id="timeLabel" for="timeDropdownBtn">Ώρα</label>
-                <div id="timePickerWrap" class="time-picker-wrap">
-                    <button type="button" id="timeDropdownBtn" class="time-dropdown-btn" disabled>Επιλέξτε ώρα</button>
-                    <div id="timeRollers" class="time-rollers hidden">
-                        <div class="time-col" id="timeHourCol"></div>
-                        <span>:</span>
-                        <div class="time-col" id="timeMinuteCol"></div>
-                    </div>
-                    <select id="timeHour" class="time-native" tabindex="-1" aria-hidden="true" disabled>
-                        <option value="">Ώρα</option>
-                    </select>
-                    <select id="timeMinute" class="time-native" tabindex="-1" aria-hidden="true" disabled>
-                        <option value="">--</option>
-                    </select>
-                </div>
-            </div>
-            </div>
-                <p id="slotHint" class="field-help">Επιλέξτε ώρα από τις διαθέσιμες.</p>
-                <div id="waitlistBox" class="hidden">
-                    <p id="waitlistCopy">Ουπς, φαίνεται ότι όλες οι ώρες είναι κατειλημμένες.</p>
-                    <p id="waitlistAsk" class="waitlist-ask">Θέλετε να είστε ο πρώτος που θα ενημερωθεί εάν υπάρξει ακύρωση;</p>
-                    <button type="button" id="waitlistBtn" class="hidden">Ναι, ενημερώστε με</button>
-                </div>
-            </div>
             <div class="field-block" id="wrapNotes">
                 <label class="field-label" for="notes">Σημειώσεις <span>προαιρετικό</span></label>
                 <textarea id="notes" rows="2" placeholder="Οτιδήποτε θέλετε να γνωρίζουμε"></textarea>
             </div>
             <button type="submit" id="submitBtn">
-                <span id="submitBtnText">Υποβολή Αιτήματος Κράτησης</span>
+                <span id="submitBtnText">Κράτηση</span>
                 <svg id="submitSpinner" class="submit-spin hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -520,6 +513,14 @@
             </button>
             <p id="bookingPolicyNote" class="booking-policy-note" hidden></p>
             <p class="legal-note">Με την αποστολή αποδέχεστε τους <a href="oroi.html" target="_blank" rel="noopener">όρους χρήσης</a>.</p>
+            </div>
+
+            <div class="book-step hidden" id="stepPay" data-step="pay" hidden>
+                <p id="payStepLead" class="field-help"></p>
+                <div class="pay-options" id="payStepOptions"></div>
+                <p id="payStepPolicy" class="pay-policy"></p>
+                <p class="legal-note">Με την αποστολή αποδέχεστε τους <a href="oroi.html" target="_blank" rel="noopener">όρους χρήσης</a>.</p>
+            </div>
         </form>
         <!-- Μηνύματα Επιτυχίας / Google Calendar Action -->
         <div id="responseContainer" class="response-box hidden" aria-live="polite">
@@ -623,6 +624,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261207e"></script>
+    <script src="booking.js?v=20261208i"></script>
 </body>
 </html>
