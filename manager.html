@@ -361,15 +361,23 @@
             <p class="settings-hint" style="margin-top:0.85rem;">Πώς κλείνουν οι πελάτες</p>
             <div class="choice-stack">
               <label class="choice-card">
-                <input type="radio" name="intakeMode" id="intakeModeRequest" value="request" checked>
+                <input type="radio" name="intakeMode" id="intakeModeRequest" value="request" checked onchange="syncIntakeModeFields()">
                 <span>Τα αιτήματα πρέπει να εγκριθούν από εσένα.</span>
                 <small>Ο πελάτης στέλνει μέρα και ώρα. Η θέση κλειδώνει μόνο αφού την εγκρίνεις.</small>
               </label>
               <label class="choice-card">
-                <input type="radio" name="intakeMode" id="intakeModeSlots" value="slots">
+                <input type="radio" name="intakeMode" id="intakeModeSlots" value="slots" onchange="syncIntakeModeFields()">
                 <span>Οι πελάτες μπορούν να κλείσουν κατευθείαν τις ώρες τους, χωρίς έγκριση από εσένα.</span>
                 <small>Η ώρα κλειδώνει αμέσως, σύμφωνα με το ωράριο και τις διαθέσιμες ώρες.</small>
               </label>
+            </div>
+            <div class="form-group" id="dailyCapGroup" style="max-width: 280px; margin-top: 0.85rem;">
+              <label class="with-tip" for="setDailyCap">Μέγιστα εγκεκριμένα ραντεβού ανά ημέρα
+                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                <span class="info-tip-pop" hidden>0 = χωρίς συγκεκριμένο ταβάνι. Μετράνε μόνο όσα έχουν εγκριθεί. Τα αιτήματα σε αναμονή δεν γεμίζουν τη μέρα.</span>
+              </label>
+              <input class="field" type="number" id="setDailyCap" min="0" max="20" step="1" value="0">
+              <p class="settings-hint">Άφησε 0 αν δεν θέλεις ημερήσιο όριο.</p>
             </div>
           </div>
 
@@ -1414,7 +1422,7 @@
     </div>
   </div>
 </div>
-<script src="manager.js?v=20261208j"></script>
+<script src="manager.js?v=20261208k"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

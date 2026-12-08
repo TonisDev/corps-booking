@@ -6232,6 +6232,12 @@ function syncDepositModeUi() {
   syncPaymentHints();
 }
 
+function syncIntakeModeFields() {
+  const requestOn = document.getElementById('intakeModeRequest')?.checked === true;
+  const capGroup = document.getElementById('dailyCapGroup');
+  if (capGroup) capGroup.hidden = !requestOn;
+}
+
 function syncPaymentHints() {
   const shopOn = document.getElementById('setPayShop')?.checked !== false;
   const rulesOn = document.getElementById('holdRulesOn');
@@ -6567,6 +6573,12 @@ function openSettingsModal() {
   const intakeSlots = document.getElementById('intakeModeSlots');
   if (intakeRequest) intakeRequest.checked = requestMode;
   if (intakeSlots) intakeSlots.checked = !requestMode;
+  const dailyCap = document.getElementById('setDailyCap');
+  if (dailyCap) {
+    const cap = Number(currentTenantData.daily_cap);
+    dailyCap.value = String(Number.isFinite(cap) && cap > 0 ? Math.min(20, Math.floor(cap)) : 0);
+  }
+  syncIntakeModeFields();
   syncPaymentHints();
   document.getElementById('setLogo').value = currentTenantData.logo_url || '';
   hostedLogoUrl = isHostedShopLogo(currentTenantData.logo_url) ? String(currentTenantData.logo_url) : '';
@@ -7608,7 +7620,11 @@ async function saveSettings(e) {
         hold_days_before: document.getElementById('setHoldDays') ? Number(document.getElementById('setHoldDays').value) : 2,
         intake_mode: document.getElementById('intakeModeRequest')?.checked ? 'request' : 'slots',
         waitlist_enabled: !!(currentTenantData && currentTenantData.waitlist_enabled),
-        daily_cap: currentTenantData && currentTenantData.daily_cap ? Number(currentTenantData.daily_cap) : 0,
+        daily_cap: (() => {
+          const raw = parseInt(document.getElementById('setDailyCap')?.value, 10);
+          if (!Number.isFinite(raw) || raw < 0) return 0;
+          return Math.min(20, Math.floor(raw));
+        })(),
         features: {
           bucket: document.getElementById('featBucket') ? document.getElementById('featBucket').checked : true,
           waitlist: document.getElementById('featWaitlist') ? document.getElementById('featWaitlist').checked : true,
