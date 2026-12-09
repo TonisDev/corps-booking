@@ -16,6 +16,238 @@
 // [SECTION: JS-SETUP]
 const WORKER_URL = "https://corporate-bookings.tonisdevv.workers.dev";
 
+let appOffline = false;
+let offlineToastShown = false;
+let outboxFlushing = false;
+let pendingOutboxCount = 0;
+
+function isNetworkError(err) {
+  if (!err) return false;
+  if (err.name === 'TypeError') return true;
+  const msg = String(err.message || err);
+  return /failed to fetch|networkerror|load failed|offline|internet/i.test(msg);
+}
+
+function isAppOffline() {
+  return appOffline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+}
+
+function openOfflineDb() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      reject(new Error('no_idb'));
+      return;
+    }
+    const req = indexedDB.open('qb_offline', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots');
+      if (!db.objectStoreNames.contains('outbox')) {
+        const store = db.createObjectStore('outbox', { keyPath: 'id', autoIncrement: true });
+        store.createIndex('business_code', 'business_code', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('idb_open'));
+  });
+}
+
+async function idbPut(storeName, key, value) {
+  const db = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('idb_put'));
+  });
+}
+
+async function idbAdd(storeName, value) {
+  const db = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const req = tx.objectStore(storeName).add(value);
+    req.onsuccess = () => resolve(req.result);
+    tx.onerror = () => reject(tx.error || new Error('idb_add'));
+  });
+}
+
+async function idbGet(storeName, key) {
+  const db = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error || new Error('idb_get'));
+  });
+}
+
+async function idbDelete(storeName, key) {
+  const db = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('idb_del'));
+  });
+}
+
+async function idbGetAll(storeName) {
+  const db = await openOfflineDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error || new Error('idb_all'));
+  });
+}
+
+async function saveOfflineSnapshot(patch = {}) {
+  if (!currentBusinessCode) return;
+  try {
+    const prev = (await idbGet('snapshots', currentBusinessCode)) || {};
+    const next = {
+      settings: patch.settings !== undefined ? patch.settings : (prev.settings || currentTenantData || null),
+      appointments: patch.appointments !== undefined ? patch.appointments : (prev.appointments || allAppointments || []),
+      saved_at: new Date().toISOString()
+    };
+    await idbPut('snapshots', currentBusinessCode, next);
+  } catch (err) {
+    console.log('offline snapshot save', err && err.message);
+  }
+}
+
+async function loadOfflineSnapshot(code) {
+  try {
+    return await idbGet('snapshots', code || currentBusinessCode);
+  } catch (err) {
+    return null;
+  }
+}
+
+async function refreshOutboxCount() {
+  if (!currentBusinessCode) {
+    pendingOutboxCount = 0;
+    return 0;
+  }
+  try {
+    const rows = await idbGetAll('outbox');
+    pendingOutboxCount = rows.filter((row) => row && row.business_code === currentBusinessCode).length;
+  } catch (err) {
+    pendingOutboxCount = 0;
+  }
+  return pendingOutboxCount;
+}
+
+async function paintOfflineBanner() {
+  const banner = document.getElementById('offlineBanner');
+  const text = document.getElementById('offlineBannerText');
+  if (!banner) return;
+  await refreshOutboxCount();
+  if (!appOffline) {
+    banner.hidden = true;
+    return;
+  }
+  banner.hidden = false;
+  if (text) {
+    const base = 'Βλέπεις το τελευταίο αποθηκευμένο πρόγραμμα.';
+    text.textContent = pendingOutboxCount > 0
+      ? `${base} · ${pendingOutboxCount} σε αναμονή συγχρονισμού.`
+      : base;
+  }
+}
+
+function setAppOffline(offline, opts = {}) {
+  const next = !!offline;
+  const changed = appOffline !== next;
+  appOffline = next;
+  paintOfflineBanner();
+  if (next && opts.toast && !offlineToastShown) {
+    offlineToastShown = true;
+    showToast(opts.message || 'Πρόγραμμα χωρίς σύνδεση.', true);
+  }
+  if (!next) offlineToastShown = false;
+  return changed;
+}
+
+function markOnlineConfirmed() {
+  setAppOffline(false);
+}
+
+async function enqueueOutbox(entry) {
+  await idbAdd('outbox', {
+    business_code: currentBusinessCode,
+    path: entry.path,
+    method: entry.method || 'POST',
+    body: entry.body || null,
+    label: entry.label || 'Ενέργεια',
+    created_at: new Date().toISOString()
+  });
+  await refreshOutboxCount();
+  paintOfflineBanner();
+}
+
+async function flushOutbox() {
+  if (outboxFlushing || !currentBusinessCode || !currentSessionToken) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  outboxFlushing = true;
+  let hadWork = false;
+  let hadError = false;
+  try {
+    const rows = (await idbGetAll('outbox'))
+      .filter((row) => row && row.business_code === currentBusinessCode)
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    for (const row of rows) {
+      hadWork = true;
+      try {
+        const res = await adminFetch(row.path, {
+          method: row.method || 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(row.body || {})
+        });
+        const data = await res.json().catch(() => ({}));
+        await idbDelete('outbox', row.id);
+        if (!res.ok) {
+          hadError = true;
+          showToast(data.error || `${row.label || 'Ενέργεια'} δεν ολοκληρώθηκε.`, true);
+        }
+      } catch (err) {
+        if (isNetworkError(err)) {
+          setAppOffline(true);
+          break;
+        }
+        await idbDelete('outbox', row.id);
+        hadError = true;
+        if (err.message !== 'Unauthorized') {
+          showToast(err.message || `${row.label || 'Ενέργεια'} δεν ολοκληρώθηκε.`, true);
+        }
+      }
+    }
+  } catch (err) {
+    console.log('outbox flush', err && err.message);
+  } finally {
+    outboxFlushing = false;
+    await refreshOutboxCount();
+    paintOfflineBanner();
+  }
+  if (hadWork) {
+    try { await fetchAppointments(); } catch (err) {}
+    if (!hadError && !appOffline) showToast('Οι εκκρεμείς ενέργειες στάλθηκαν.');
+  }
+}
+
+window.addEventListener('online', () => {
+  flushOutbox().then(() => {
+    if (currentBusinessCode && currentSessionToken) fetchAppointments();
+  });
+});
+window.addEventListener('offline', () => {
+  setAppOffline(true, { toast: true, message: 'Χωρίς σύνδεση — βλέπεις το αποθηκευμένο πρόγραμμα.' });
+});
+if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  appOffline = true;
+}
+
 function parseOptionalPrice(raw) {
   if (raw === null || raw === undefined || String(raw).trim() === '') return null;
   const n = Number(String(raw).trim().replace(',', '.'));
@@ -243,7 +475,17 @@ async function adminFetch(pathAndQuery, options = {}) {
   const headers = Object.assign({}, options.headers || {}, {
     'Authorization': `Bearer ${currentSessionToken}`
   });
-  const res = await fetch(`${WORKER_URL}${pathAndQuery}`, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(`${WORKER_URL}${pathAndQuery}`, { ...options, headers });
+  } catch (err) {
+    setAppOffline(true, { toast: true, message: 'Χωρίς σύνδεση — βλέπεις το αποθηκευμένο πρόγραμμα.' });
+    const netErr = new Error(err && err.message ? err.message : 'Failed to fetch');
+    netErr.name = 'TypeError';
+    netErr.offline = true;
+    throw netErr;
+  }
+  markOnlineConfirmed();
 
   if (res.status === 401) {
     handleLogout('Η συνεδρία έληξε ή δεν είναι έγκυρη. Παρακαλώ συνδεθείτε ξανά.');
@@ -949,6 +1191,26 @@ function handleLogout(message) {
   location.reload();
 }
 
+function applyTenantSettingsUi(tenant, opts = {}) {
+  if (!tenant) return;
+  currentTenantData = tenant;
+  document.getElementById('storeTitle').innerText = tenant.name || '';
+  applyStoreLogo(tenant);
+  populateServicesDropdown();
+  renderPlatformBanners();
+  renderBillingBox();
+  renderConnectStatus();
+  updateSupportUnreadBadge(tenant.support_unread);
+  applyFeatureUi();
+  if (!opts.offline) {
+    const businessEmail = String(tenant.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(businessEmail) && !sessionStorage.getItem('email_nudge_' + (tenant.business_code || currentBusinessCode))) {
+      sessionStorage.setItem('email_nudge_' + (tenant.business_code || currentBusinessCode), '1');
+      showToast('Βάλε email επιχείρησης στις ρυθμίσεις. Χωρίς αυτό δεν γίνεται ανάκτηση κωδικού.', true);
+    }
+  }
+}
+
 async function loadDashboard(code) {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('dashboardScreen').style.display = 'block';
@@ -956,14 +1218,9 @@ async function loadDashboard(code) {
 
   try {
     const res = await adminFetch(`/api/${code}/admin/settings`);
-    currentTenantData = await res.json();
-    document.getElementById('storeTitle').innerText = currentTenantData.name;
-    applyStoreLogo(currentTenantData);
-    const businessEmail = String(currentTenantData.email || '').trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(businessEmail) && !sessionStorage.getItem('email_nudge_' + code)) {
-      sessionStorage.setItem('email_nudge_' + code, '1');
-      showToast('Βάλε email επιχείρησης στις ρυθμίσεις. Χωρίς αυτό δεν γίνεται ανάκτηση κωδικού.', true);
-    }
+    const tenant = await res.json();
+    applyTenantSettingsUi(tenant);
+    await saveOfflineSnapshot({ settings: tenant });
     const returnParams = new URLSearchParams(location.search);
     const billingFlag = returnParams.getAll('billing').length > 1 ? '' : returnParams.get('billing');
     const connectFlag = returnParams.getAll('connect').length > 1 ? '' : returnParams.get('connect');
@@ -978,15 +1235,20 @@ async function loadDashboard(code) {
     }
     if (connectFlag === 'refresh') startStripeConnect();
     if (connectFlag === 'return') refreshStripeConnect();
-
-    populateServicesDropdown();
-    renderPlatformBanners();
-    renderBillingBox();
-    renderConnectStatus();
-    updateSupportUnreadBadge(currentTenantData.support_unread);
-    applyFeatureUi();
   } catch (e) {
     console.error(e);
+    if (isNetworkError(e) || isAppOffline()) {
+      const snap = await loadOfflineSnapshot(code);
+      if (snap && snap.settings) {
+        applyTenantSettingsUi(snap.settings, { offline: true });
+        setAppOffline(true, { toast: true, message: 'Πρόγραμμα χωρίς σύνδεση.' });
+      } else {
+        setAppOffline(true, {
+          toast: true,
+          message: 'Χωρίς σύνδεση. Άνοιξε μία φορά online για να αποθηκευτεί το πρόγραμμα στη συσκευή.'
+        });
+      }
+    }
   }
 
   if (!calendar) initCalendar();
@@ -996,6 +1258,7 @@ async function loadDashboard(code) {
   renderAdminQr();
   lucide.createIcons();
   scheduleWelcomeTour();
+  flushOutbox();
 }
 
 let welcomeTourOn = false;
@@ -1078,15 +1341,41 @@ function welcomeSteps() {
       next: 'Άνοιξε την εγκατάσταση',
       skip: 'Μετά',
       install: true
+    },
+    {
+      kicker: 'Ειδοποιήσεις',
+      title: 'Ενεργοποίησε τις ειδοποιήσεις',
+      text: 'Ενεργοποίησε τις ειδοποιήσεις για να μην χάνεις κανένα αίτημα. Γίνεται εδώ, χωρίς να ανοίξεις τις ρυθμίσεις.',
+      next: 'Ενεργοποίηση',
+      skip: 'Αργότερα',
+      push: true
     }
-  ].filter((step) => !step.bucket || featureOn('bucket'));
+  ].filter((step) => {
+    if (step.bucket && !featureOn('bucket')) return false;
+    if (step.push && !welcomePushStepDue()) return false;
+    return true;
+  });
   let count = 0;
   steps.forEach((step) => {
-    if (!step.target || step.install) return;
+    if (!step.target || step.install || step.push) return;
     count += 1;
     step.kicker = `Βήμα ${count}`;
   });
   return steps;
+}
+
+function welcomePushStepDue() {
+  if (!currentTenantData || !currentTenantData.push_public_key) return false;
+  if (currentTenantData.features && currentTenantData.features.push === false) return false;
+  if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return false;
+  if (devicePushLooksOn()) return false;
+  return true;
+}
+
+function devicePushLooksOn() {
+  return typeof Notification !== 'undefined'
+    && Notification.permission === 'granted'
+    && pushDeviceOn;
 }
 
 function scheduleWelcomeTour() {
@@ -1250,12 +1539,22 @@ function paintWelcomeStep(options) {
   lockWelcomeScroll();
 }
 
-function advanceWelcomeTour() {
+async function advanceWelcomeTour() {
   const steps = welcomeSteps();
   const step = steps[welcomeTourIndex];
-  if (step && step.install) {
-    finishWelcomeTour(true);
+  if (step && step.push) {
+    const nextBtn = document.getElementById('welcomeTourNext');
+    if (nextBtn) nextBtn.disabled = true;
+    try {
+      await enableAdminPush();
+    } finally {
+      if (nextBtn) nextBtn.disabled = false;
+    }
+    finishWelcomeTour(false);
     return;
+  }
+  if (step && step.install) {
+    openModal('homeGuideModal');
   }
   if (welcomeTourIndex >= steps.length - 1) {
     finishWelcomeTour(false);
@@ -1263,6 +1562,17 @@ function advanceWelcomeTour() {
   }
   welcomeTourIndex += 1;
   paintWelcomeStep();
+}
+
+function skipWelcomeTourStep() {
+  const steps = welcomeSteps();
+  const step = steps[welcomeTourIndex];
+  if (step && step.install && welcomeTourIndex < steps.length - 1) {
+    welcomeTourIndex += 1;
+    paintWelcomeStep();
+    return;
+  }
+  finishWelcomeTour(false);
 }
 
 async function finishWelcomeTour(openInstall) {
@@ -1283,10 +1593,11 @@ async function finishWelcomeTour(openInstall) {
     } catch (err) {}
   }
   if (openInstall) openModal('homeGuideModal');
+  scheduleMorningPrompts();
 }
 
-document.getElementById('welcomeTourNext')?.addEventListener('click', advanceWelcomeTour);
-document.getElementById('welcomeTourSkip')?.addEventListener('click', () => finishWelcomeTour(false));
+document.getElementById('welcomeTourNext')?.addEventListener('click', () => { advanceWelcomeTour(); });
+document.getElementById('welcomeTourSkip')?.addEventListener('click', skipWelcomeTourStep);
 document.getElementById('welcomeTour')?.addEventListener('keydown', (event) => {
   if (event.key !== 'Tab' || !welcomeTourOn) return;
   const items = [document.getElementById('welcomeTourSkip'), document.getElementById('welcomeTourNext')].filter(Boolean);
@@ -3417,103 +3728,124 @@ function initCalendar() {
   if (weekBoard) bindCalendarSwipe(weekBoard);
 }
 
+async function applyAppointmentsData(list, opts = {}) {
+  allAppointments = Array.isArray(list) ? list : [];
+
+  let pending = 0, waitlist = 0, booked = 0, history = 0, unscheduled = 0;
+  if (calendar) calendar.removeAllEvents();
+
+  allAppointments.forEach(item => {
+    if (isActiveBucketItem(item)) unscheduled++;
+    if (item.status === 'PENDING' && !isUnscheduled(item)) pending++;
+    if (item.status === 'WAITLIST') waitlist++;
+    if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item)) {
+      if (!isPastAppointment(item)) booked++;
+    }
+    if (isHistoryItem(item)) history++;
+
+    if (!calendar || isUnscheduled(item)) return;
+
+    let color = '#059669';
+    if (item.status === 'PENDING') color = '#d97706';
+    if (item.status === 'WAITLIST') color = '#7c3aed';
+    if (item.status === 'BLOCKED') color = '#64748b';
+    if (item.status === 'REMINDER') color = '#94a3b8';
+    if (item.status === 'REJECTED') color = '#ef4444';
+    if (item.status === 'CANCELLED') color = '#facc15';
+    if (item.status === 'NO_SHOW') color = '#ea580c';
+
+    if (item.status === 'REMINDER') {
+      reminderDates(item).forEach((dateStr) => {
+        const shown = Object.assign({}, item, { occurrence_date: dateStr });
+        calendar.addEvent({
+          id: `${item.id}__${dateStr}`,
+          title: calendarEventTitle(shown, calendar.view && calendar.view.type),
+          start: `${dateStr}T${item.start_time}`,
+          end: reminderDisplayEnd(Object.assign({}, item, { date: dateStr })),
+          backgroundColor: color,
+          borderColor: color,
+          textColor: '#1e293b',
+          extendedProps: shown
+        });
+      });
+      return;
+    }
+
+    const floating = waitlistNeedsTime(item);
+    calendar.addEvent({
+      id: item.id,
+      title: calendarEventTitle(item, calendar.view && calendar.view.type),
+      allDay: floating,
+      start: floating ? item.date : `${item.date}T${item.start_time}`,
+      end: floating ? undefined : (item.status === 'REMINDER' ? reminderDisplayEnd(item) : `${item.date}T${item.end_time}`),
+      backgroundColor: color,
+      borderColor: color,
+      textColor: (item.status === 'CANCELLED' || item.status === 'NO_SHOW') ? '#713f12' : '#ffffff',
+      extendedProps: item
+    });
+  });
+
+  document.getElementById('statTotal').innerText = allAppointments.filter(isTodayOpenAppointment).length;
+  const pendingEl = document.getElementById('statPending');
+  const waitEl = document.getElementById('statWaitlist');
+  pendingEl.innerText = pending;
+  // «Νέο αίτημα» μόνο για αιτήματα πελάτη (εκκρεμή/ουρά) — όχι για bucket που βάζει ο admin
+  pendingEl.dataset.open = String(pending + waitlist);
+  if (waitEl) {
+    waitEl.textContent = `ουρά ${waitlist}`;
+    waitEl.hidden = waitlist < 1;
+  }
+  document.getElementById('statBooked').innerText = booked;
+  document.getElementById('statHistory').innerText = history;
+  const unsEl = document.getElementById('statUnscheduled');
+  if (unsEl) unsEl.innerText = unscheduled;
+  if (!opts.offline) loadCustomers();
+  renderTodayList();
+  if (calendar) {
+    const bounds = calendarSlotBounds();
+    calendar.setOption('slotMinTime', bounds.slotMinTime);
+    calendar.setOption('slotMaxTime', bounds.slotMaxTime);
+    calendar.setOption('scrollTime', calendarScrollTime());
+  }
+  paintMonthDayCounts();
+  paintOutsideDayMarks();
+  applyCalendarEventTitles();
+  syncPhoneWeekBoard();
+  renderHoldRiskBanner();
+  appointmentsLoaded = true;
+  noteOpenRequests();
+  await applyPendingNav();
+  if (document.getElementById('dayBriefModal')?.style.display === 'flex') renderDayBrief();
+  if (document.getElementById('listModal').style.display === 'flex') {
+    renderAppointmentList();
+  }
+  refreshQuestionBadge();
+  if (!opts.offline) scheduleMorningPrompts();
+  await paintOfflineBanner();
+}
+
 async function fetchAppointments() {
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/appointments`);
     const data = await res.json();
-    allAppointments = Array.isArray(data) ? data : [];
-
-    let pending = 0, waitlist = 0, booked = 0, history = 0, unscheduled = 0;
-    calendar.removeAllEvents();
-
-    allAppointments.forEach(item => {
-      if (isActiveBucketItem(item)) unscheduled++;
-      if (item.status === 'PENDING' && !isUnscheduled(item)) pending++;
-      if (item.status === 'WAITLIST') waitlist++;
-      if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item)) {
-        if (!isPastAppointment(item)) booked++;
-      }
-      if (isHistoryItem(item)) history++;
-
-      if (isUnscheduled(item)) return;
-
-      let color = '#059669';
-      if (item.status === 'PENDING') color = '#d97706';
-      if (item.status === 'WAITLIST') color = '#7c3aed';
-      if (item.status === 'BLOCKED') color = '#64748b';
-      if (item.status === 'REMINDER') color = '#94a3b8';
-      if (item.status === 'REJECTED') color = '#ef4444';
-      if (item.status === 'CANCELLED') color = '#facc15';
-      if (item.status === 'NO_SHOW') color = '#ea580c';
-
-      if (item.status === 'REMINDER') {
-        reminderDates(item).forEach((dateStr) => {
-          const shown = Object.assign({}, item, { occurrence_date: dateStr });
-          calendar.addEvent({
-            id: `${item.id}__${dateStr}`,
-            title: calendarEventTitle(shown, calendar.view && calendar.view.type),
-            start: `${dateStr}T${item.start_time}`,
-            end: reminderDisplayEnd(Object.assign({}, item, { date: dateStr })),
-            backgroundColor: color,
-            borderColor: color,
-            textColor: '#1e293b',
-            extendedProps: shown
-          });
-        });
-        return;
-      }
-
-      const floating = waitlistNeedsTime(item);
-      calendar.addEvent({
-        id: item.id,
-        title: calendarEventTitle(item, calendar.view && calendar.view.type),
-        allDay: floating,
-        start: floating ? item.date : `${item.date}T${item.start_time}`,
-        end: floating ? undefined : (item.status === 'REMINDER' ? reminderDisplayEnd(item) : `${item.date}T${item.end_time}`),
-        backgroundColor: color,
-        borderColor: color,
-        textColor: (item.status === 'CANCELLED' || item.status === 'NO_SHOW') ? '#713f12' : '#ffffff',
-        extendedProps: item
-      });
-    });
-
-    document.getElementById('statTotal').innerText = allAppointments.filter(isTodayOpenAppointment).length;
-    const pendingEl = document.getElementById('statPending');
-    const waitEl = document.getElementById('statWaitlist');
-    pendingEl.innerText = pending;
-    // «Νέο αίτημα» μόνο για αιτήματα πελάτη (εκκρεμή/ουρά) — όχι για bucket που βάζει ο admin
-    pendingEl.dataset.open = String(pending + waitlist);
-    if (waitEl) {
-      waitEl.textContent = `ουρά ${waitlist}`;
-      waitEl.hidden = waitlist < 1;
-    }
-    document.getElementById('statBooked').innerText = booked;
-    document.getElementById('statHistory').innerText = history;
-    const unsEl = document.getElementById('statUnscheduled');
-    if (unsEl) unsEl.innerText = unscheduled;
-    loadCustomers();
-    renderTodayList();
-    if (calendar) {
-      const bounds = calendarSlotBounds();
-      calendar.setOption('slotMinTime', bounds.slotMinTime);
-      calendar.setOption('slotMaxTime', bounds.slotMaxTime);
-      calendar.setOption('scrollTime', calendarScrollTime());
-    }
-    paintMonthDayCounts();
-    paintOutsideDayMarks();
-    applyCalendarEventTitles();
-    syncPhoneWeekBoard();
-    renderHoldRiskBanner();
-    appointmentsLoaded = true;
-    noteOpenRequests();
-    await applyPendingNav();
-    if (document.getElementById('dayBriefModal')?.style.display === 'flex') renderDayBrief();
-    if (document.getElementById('listModal').style.display === 'flex') {
-      renderAppointmentList();
-    }
-    refreshQuestionBadge();
+    const list = Array.isArray(data) ? data : [];
+    await applyAppointmentsData(list);
+    await saveOfflineSnapshot({ appointments: list, settings: currentTenantData });
   } catch (e) {
     console.error(e);
+    if (isNetworkError(e) || isAppOffline()) {
+      const snap = await loadOfflineSnapshot(currentBusinessCode);
+      if (snap && Array.isArray(snap.appointments)) {
+        setAppOffline(true, { toast: true, message: 'Πρόγραμμα χωρίς σύνδεση.' });
+        await applyAppointmentsData(snap.appointments, { offline: true });
+      } else {
+        setAppOffline(true, {
+          toast: true,
+          message: 'Χωρίς σύνδεση. Άνοιξε μία φορά online για να αποθηκευτεί το πρόγραμμα στη συσκευή.'
+        });
+        await paintOfflineBanner();
+      }
+    }
   }
 }
 
@@ -3740,24 +4072,95 @@ function renderDayBrief() {
 }
 
 let dayBriefOffered = false;
+let morningPromptsScheduled = false;
 
 function openDayBrief(force) {
   const rows = dayProgramRows();
   const reminders = dayReminderRows();
-  if (!force && !rows.length && !reminders.length) return;
+  if (!force && !rows.length && !reminders.length) return false;
   let seen = false;
   try { seen = localStorage.getItem(dayBriefKey()) === '1'; } catch (err) { seen = false; }
-  if (!force && seen) return;
-  if (!force && overlayStack.length) return;
+  if (!force && seen) return false;
+  if (!force && overlayStack.length) return false;
   renderDayBrief();
   openModal('dayBriefModal');
   try { localStorage.setItem(dayBriefKey(), '1'); } catch (err) {}
+  return true;
 }
 
 function maybeOpenDayBrief() {
-  if (dayBriefOffered) return;
+  if (dayBriefOffered) return false;
   dayBriefOffered = true;
-  openDayBrief(false);
+  return openDayBrief(false);
+}
+
+function scheduleMorningPrompts() {
+  if (morningPromptsScheduled) return;
+  if (welcomeTourOn || welcomeIsDue()) return;
+  if (!currentBusinessCode || !appointmentsLoaded) return;
+  morningPromptsScheduled = true;
+  const openedBrief = maybeOpenDayBrief();
+  if (!openedBrief) {
+    window.setTimeout(() => maybeShowPushNudge(), 500);
+  }
+}
+
+function pushNudgeNeverKey() {
+  return `qb_push_nudge_never_${currentBusinessCode || ''}`;
+}
+
+function pushNudgeDayKey() {
+  return `qb_push_nudge_day_${currentBusinessCode || ''}_${todayISO()}`;
+}
+
+function pushNudgeEligible() {
+  if (!currentBusinessCode || !currentTenantData) return false;
+  if (!currentTenantData.push_public_key) return false;
+  if (currentTenantData.features && currentTenantData.features.push === false) return false;
+  if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return false;
+  if (devicePushLooksOn()) return false;
+  return true;
+}
+
+function maybeShowPushNudge() {
+  const banner = document.getElementById('pushNudgeBanner');
+  if (!banner) return;
+  if (welcomeTourOn || welcomeIsDue()) return;
+  if (isOverlayVisible('modal', 'dayBriefModal') || isOverlayVisible('modal', 'homeGuideModal')) return;
+  try {
+    if (localStorage.getItem(pushNudgeNeverKey()) === '1') return;
+    if (localStorage.getItem(pushNudgeDayKey()) === '1') return;
+  } catch (err) {}
+  if (!pushNudgeEligible()) {
+    banner.hidden = true;
+    return;
+  }
+  const never = document.getElementById('pushNudgeNever');
+  if (never) never.checked = false;
+  banner.hidden = false;
+  try { localStorage.setItem(pushNudgeDayKey(), '1'); } catch (err) {}
+}
+
+function hidePushNudge(opts = {}) {
+  const banner = document.getElementById('pushNudgeBanner');
+  if (banner) banner.hidden = true;
+  if (opts.never) {
+    try { localStorage.setItem(pushNudgeNeverKey(), '1'); } catch (err) {}
+  }
+}
+
+async function enablePushFromNudge() {
+  const never = document.getElementById('pushNudgeNever')?.checked === true;
+  try {
+    await enableAdminPush();
+  } finally {
+    hidePushNudge({ never: never || devicePushLooksOn() });
+  }
+}
+
+function dismissPushNudge() {
+  const never = document.getElementById('pushNudgeNever')?.checked === true;
+  hidePushNudge({ never });
 }
 
 function statusBadge(item) {
@@ -4443,7 +4846,7 @@ function openAppointmentDetails(item, opts) {
   const requestNote = holdFailed
     ? '<p class="guide-note guide-note-warn">Εκκρεμές λόγω αδυναμίας εγγύησης. Η κάρτα δεν δέχτηκε τη δέσμευση. Ενημερώθηκαν ο πελάτης και εσύ. Η έγκριση το κρατάει χωρίς εγγύηση.</p>'
     : '';
-  const noEmail = !(item.customer_email || '').trim();
+  const noEmail = item.status !== 'BLOCKED' && !(item.customer_email || '').trim();
   const emailNote = noEmail
     ? '<p class="guide-note guide-note-warn">Χωρίς email: δεν στέλνονται σύνδεσμος ακύρωσης, πρόταση ώρας ή υπενθύμιση. Μόνο τηλέφωνο / άμεση εφαρμογή.</p>'
     : '';
@@ -4580,6 +4983,41 @@ async function withLock(fn) {
   }
 }
 
+function statusQueueLabel(status) {
+  if (status === 'BOOKED') return 'Έγκριση';
+  if (status === 'REJECTED') return 'Απόρριψη';
+  if (status === 'CANCELLED') return 'Ακύρωση';
+  return 'Ενημέρωση';
+}
+
+async function applyOptimisticStatus(id, status, reason) {
+  const idx = allAppointments.findIndex((a) => a.id === id);
+  if (idx < 0) return null;
+  const prev = allAppointments[idx];
+  const next = Object.assign({}, prev, {
+    status,
+    status_reason: reason || prev.status_reason || ''
+  });
+  allAppointments[idx] = next;
+  await applyAppointmentsData(allAppointments, { offline: true });
+  await saveOfflineSnapshot({ appointments: allAppointments, settings: currentTenantData });
+  return prev;
+}
+
+async function queueStatusUpdate(id, status, reason, extra, previous) {
+  await enqueueOutbox({
+    path: `/api/${currentBusinessCode}/admin/update-status`,
+    method: 'POST',
+    body: { id, status, reason, ...(extra || {}) },
+    label: statusQueueLabel(status)
+  });
+  setAppOffline(true);
+  pendingCalendarRevert = null;
+  closeModal('actionModal');
+  lastUndo = previous ? { type: 'status', id: previous.id, status: previous.status } : null;
+  showToast('Αποθηκεύτηκε χωρίς σύνδεση. Θα σταλεί όταν επανέλθει το δίκτυο.');
+}
+
 async function updateStatus(status, extra) {
   await withLock(async () => {
     const reason = (document.getElementById('actReason').value || '').trim();
@@ -4589,6 +5027,7 @@ async function updateStatus(status, extra) {
       setRescheduleEditorUi(true);
       return;
     }
+    const queueable = status === 'BOOKED' || status === 'REJECTED' || status === 'CANCELLED';
     try {
       // Αν είναι ανοιχτό το παράθυρο αλλαγής ώρας με νέα τιμή, εφάρμοσέ την πριν την έγκριση
       if (status === 'BOOKED' && current) {
@@ -4599,10 +5038,19 @@ async function updateStatus(status, extra) {
           const curDate = String(current.date || '');
           const curTime = String(current.start_time || '').slice(0, 5);
           if (date && time && (date !== curDate || time !== curTime)) {
+            if (isAppOffline()) {
+              showToast('Η αλλαγή ώρας θέλει σύνδεση. Έγκρινε χωρίς αλλαγή ώρας ή δοκίμασε όταν επανέλθει.', true);
+              return;
+            }
             const moved = await rescheduleAppointment(time, { immediate: true, keepOpen: true, silent: true, skipLock: true });
             if (!moved) return;
           }
         }
+      }
+      if (queueable && isAppOffline()) {
+        const previous = await applyOptimisticStatus(selectedEventId, status, reason);
+        await queueStatusUpdate(selectedEventId, status, reason, extra, previous);
+        return;
       }
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/update-status`, {
         method: 'POST',
@@ -4626,6 +5074,11 @@ async function updateStatus(status, extra) {
       if (status === 'CANCELLED' && data.waitlist_offer) showWaitlistOffer(data.waitlist_offer);
       fetchAppointments();
     } catch (e) {
+      if (queueable && isNetworkError(e)) {
+        const previous = await applyOptimisticStatus(selectedEventId, status, reason);
+        await queueStatusUpdate(selectedEventId, status, reason, extra, previous || current);
+        return;
+      }
       if (e.message !== 'Unauthorized') showToast(e.message || 'Σφάλμα ενημέρωσης.', true);
     }
   });
@@ -6529,6 +6982,7 @@ async function refreshPushUi() {
   else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
     status.textContent = 'Ο browser τις έχει μπλοκάρει. Πάτα το κουμπί για τα βήματα.';
   } else status.textContent = on ? 'Ενεργές σε αυτή τη συσκευή.' : 'Κλειστές σε αυτή τη συσκευή.';
+  if (on) hidePushNudge();
 }
 
 async function toggleAdminPush() {
@@ -6650,6 +7104,7 @@ async function subscribeAdminPush(options = {}) {
     showToast('Οι ειδοποιήσεις είναι ενεργές σε αυτή τη συσκευή.');
   }
   refreshPushUi();
+  if (devicePushLooksOn()) hidePushNudge();
   return true;
 }
 
@@ -7364,6 +7819,9 @@ function closeModal(id) {
     history.back();
   }
   closeOverlay('modal', id);
+  if (id === 'dayBriefModal' || id === 'homeGuideModal') {
+    window.setTimeout(() => maybeShowPushNudge(), 350);
+  }
 }
 
 const DAY_LABELS = { 0: 'Κυριακή', 1: 'Δευτέρα', 2: 'Τρίτη', 3: 'Τετάρτη', 4: 'Πέμπτη', 5: 'Παρασκευή', 6: 'Σάββατο' };

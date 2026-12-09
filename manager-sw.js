@@ -1,9 +1,85 @@
+const QB_CACHE = 'qb-manager-v1';
+const QB_SHELL = [
+  './manager.html',
+  './manager.js',
+  './manager_style.css',
+  './manager-sw.js',
+  './manifest.webmanifest',
+  './color-picker.js',
+  './frame-guard.js',
+  './logos/quickbook_cropped.png',
+  './logos/quickbook_logo.png'
+];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil((async () => {
+    const cache = await caches.open(QB_CACHE);
+    await Promise.all(
+      QB_SHELL.map((url) => cache.add(url).catch(() => null))
+    );
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys
+        .filter((key) => key.startsWith('qb-manager-') && key !== QB_CACHE)
+        .map((key) => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
+});
+
+function isWorkerApi(url) {
+  return /corporate-bookings\.tonisdevv\.workers\.dev$/i.test(url.hostname)
+    || /\/api\//.test(url.pathname);
+}
+
+function isStaticAsset(url) {
+  if (url.origin !== self.location.origin) return false;
+  if (isWorkerApi(url)) return false;
+  const path = url.pathname || '';
+  return /\.(?:html|js|css|webmanifest|png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(path)
+    || /manager\.html$/i.test(path)
+    || path.endsWith('/');
+}
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (err) {
+    return;
+  }
+  if (isWorkerApi(url)) return;
+  if (!isStaticAsset(url)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(QB_CACHE);
+    const cached = await cache.match(req, { ignoreSearch: true });
+    const network = fetch(req).then((res) => {
+      if (res && res.ok) {
+        cache.put(req, res.clone()).catch(() => {});
+      }
+      return res;
+    }).catch(() => null);
+    if (cached) {
+      network.catch(() => {});
+      return cached;
+    }
+    const fresh = await network;
+    if (fresh) return fresh;
+    if (req.mode === 'navigate') {
+      const shell = await cache.match('./manager.html', { ignoreSearch: true });
+      if (shell) return shell;
+    }
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  })());
 });
 
 function managerHref(open) {

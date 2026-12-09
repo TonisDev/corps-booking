@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261208n">
+    <link rel="stylesheet" href="manager_style.css?v=20261209b">
 </head>
 <body data-theme="light">
 
@@ -108,6 +108,24 @@
       <span class="support-unread-banner-dot" aria-hidden="true"></span>
       <span id="supportUnreadBannerText">Νέο μήνυμα στην Υποστήριξη — πάτα για άνοιγμα</span>
     </button>
+    <div id="offlineBanner" class="offline-banner" hidden>
+      <strong>Χωρίς σύνδεση</strong>
+      <p id="offlineBannerText">Βλέπεις το τελευταίο αποθηκευμένο πρόγραμμα.</p>
+    </div>
+    <div id="pushNudgeBanner" class="push-nudge-banner" hidden>
+      <div class="push-nudge-copy">
+        <strong>Ενεργοποίησε τις ειδοποιήσεις</strong>
+        <p>Για να μην χάνεις κανένα αίτημα σε αυτή τη συσκευή.</p>
+        <label class="remember-me push-nudge-never">
+          <input type="checkbox" id="pushNudgeNever">
+          Μην ξαναδείξεις αυτό το μήνυμα
+        </label>
+      </div>
+      <div class="push-nudge-actions">
+        <button type="button" class="btn" id="pushNudgeEnable" onclick="enablePushFromNudge()">Ενεργοποίηση</button>
+        <button type="button" class="btn btn-outline" id="pushNudgeDismiss" onclick="dismissPushNudge()">Άκυρο</button>
+      </div>
+    </div>
     <div id="waitlistOfferBar" class="waitlist-offer-bar" hidden>
       <div style="flex:1;min-width:12rem;">
         <p id="waitlistOfferText" style="margin:0 0 0.4rem;"></p>
@@ -1440,7 +1458,7 @@
   </div>
 </div>
 <script src="color-picker.js?v=20261208b"></script>
-<script src="manager.js?v=20261208n"></script>
+<script src="manager.js?v=20261209b"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
