@@ -2536,7 +2536,7 @@ function renderFeedbackList() {
   const list = document.getElementById('feedbackList');
   if (!list) return;
   if (!shopFeedback.length) {
-    list.innerHTML = '<p class="today-empty">Οι κριτικές εμφανίζονται εδώ αφού ο πελάτης απαντήσει στο email που φεύγει μετά τη συνεδρία.</p>';
+    list.innerHTML = '<p class="today-empty">Δεν υπάρχουν κριτικές ακόμα.</p>';
     return;
   }
   list.innerHTML = shopFeedback.map((row, index) => {
