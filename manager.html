@@ -374,7 +374,7 @@
             <div class="form-group" id="dailyCapGroup" style="max-width: 280px; margin-top: 0.85rem;">
               <label class="with-tip" for="setDailyCap">Μέγιστα εγκεκριμένα ραντεβού ανά ημέρα
                 <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>0 = χωρίς συγκεκριμένο ταβάνι. Μετράνε μόνο όσα έχουν εγκριθεί. Τα αιτήματα σε αναμονή δεν γεμίζουν τη μέρα.</span>
+                <span class="info-tip-pop" hidden>0 = χωρίς συγκεκριμένο ταβάνι. Μετράνε μόνο όσα έχουν εγκριθεί. Τα αιτήματα σε αναμονή δεν γεμίζουν τη μέρα. Χειροκίνητα μπορείς να βάλεις παραπάνω — θα δεις προειδοποίηση.</span>
               </label>
               <input class="field" type="number" id="setDailyCap" min="0" max="20" step="1" value="0">
               <p class="settings-hint">Άφησε 0 αν δεν θέλεις ημερήσιο όριο.</p>
@@ -383,7 +383,7 @@
 
           <div class="settings-panel" id="settingsPanel-email">
             <h3 class="settings-panel-title">Email</h3>
-            <p class="settings-hint">Υπενθυμίσεις προς τον πελάτη. Το email γράφει τον χρόνο που απομένει.</p>
+            <p class="settings-hint">Υπενθυμίσεις προς τον πελάτη: σε 3 μέρες, σε 1 μέρα, και «σε λίγο» για την 1 ώρα.</p>
             <label class="remember-me">
               <input type="checkbox" id="setEmailRemind3d" checked>
               3 μέρες πριν

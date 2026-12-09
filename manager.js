@@ -5810,25 +5810,29 @@ async function rescheduleAppointment(forcedTime, opts = {}) {
       pendingCalendarRevert = null;
       ok = true;
       if (!opts.silent) {
+        let msg = 'Η ώρα ενημερώθηκε.';
         if (data.mode === 'proposed') {
-          showToast(data.email_sent
+          msg = data.email_sent
             ? 'Στάλθηκε πρόταση στον πελάτη για αποδοχή.'
-            : 'Η πρόταση αποθηκεύτηκε (το email δεν στάλθηκε).');
+            : 'Η πρόταση αποθηκεύτηκε (το email δεν στάλθηκε).';
         } else if (data.revived || revive) {
-          showToast(data.email_sent
+          msg = data.email_sent
             ? 'Επανενεργοποιήθηκε (εγκεκριμένο) · ενημερώθηκε ο πελάτης.'
-            : 'Επανενεργοποιήθηκε — φαίνεται πράσινο στο πρόγραμμα.');
+            : 'Επανενεργοποιήθηκε — φαίνεται πράσινο στο πρόγραμμα.';
         } else if (wasBucket || data.from_bucket) {
-          if (data.email_sent) {
-            showToast('Μπήκε στο πρόγραμμα · στάλθηκε επιβεβαίωση.');
-          } else {
-            showToast('Μπήκε στο πρόγραμμα.');
-          }
+          msg = data.email_sent
+            ? 'Μπήκε στο πρόγραμμα · στάλθηκε επιβεβαίωση.'
+            : 'Μπήκε στο πρόγραμμα.';
         } else if (immediate) {
-          showToast('Εφαρμόστηκε άμεσα. Το ραντεβού είναι εγκεκριμένο.');
-        } else {
-          showToast('Η ώρα ενημερώθηκε.');
+          msg = 'Εφαρμόστηκε άμεσα. Το ραντεβού είναι εγκεκριμένο.';
         }
+        if (data.day_cap_warning) {
+          showToast(`${msg} ⚠ ${data.day_cap_warning}`, 'warn');
+        } else {
+          showToast(msg);
+        }
+      } else if (data.day_cap_warning) {
+        showDayCapWarning(data.day_cap_warning);
       }
       if (!opts.keepOpen) {
         closeModal('actionModal');
@@ -5888,6 +5892,7 @@ async function restoreAppointments(snapshots, message) {
   if (!rows.length) return;
   await withLock(async () => {
     try {
+      let dayCapWarning = null;
       for (const snapshot of rows) {
         const res = await adminFetch(`/api/${currentBusinessCode}/admin/restore`, {
           method: 'POST',
@@ -5896,9 +5901,11 @@ async function restoreAppointments(snapshots, message) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Σφάλμα αναίρεσης');
+        if (data.day_cap_warning) dayCapWarning = data.day_cap_warning;
       }
       selectedEventId = rows[0].id;
       showToast(message || 'Η διαγραφή αναιρέθηκε.');
+      if (dayCapWarning) showDayCapWarning(dayCapWarning);
       await fetchAppointments();
     } catch (e) {
       if (e.message !== 'Unauthorized') showToast(e.message || 'Σφάλμα αναίρεσης.', true);
@@ -6017,9 +6024,14 @@ async function handleManualBooking(e) {
     const mailNote = ok.email_sent
       ? ' Στάλθηκε email στον πελάτη.'
       : (emailed ? ' Το email δεν στάλθηκε.' : '');
-    showToast((!timeWithinWorkingHours(date, time)
+    const baseMsg = (!timeWithinWorkingHours(date, time)
       ? 'Προστέθηκε εκτός ωραρίου — φαίνεται κάτω ως εξαίρεση.'
-      : 'Το νέο ραντεβού προστέθηκε.') + mailNote);
+      : 'Το νέο ραντεβού προστέθηκε.') + mailNote;
+    if (ok.day_cap_warning) {
+      showToast(`${baseMsg} ⚠ ${ok.day_cap_warning}`, 'warn');
+    } else {
+      showToast(baseMsg);
+    }
     fetchAppointments();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
@@ -8212,6 +8224,11 @@ function bindToastSwipe() {
   });
 }
 
+function showDayCapWarning(warning) {
+  if (!warning) return;
+  showToast(`⚠ ${warning}`, 'warn');
+}
+
 function showToast(text, isError = false, undoable = false) {
   const toast = document.getElementById('toast');
   const toastText = document.getElementById('toastText');
@@ -8228,7 +8245,8 @@ function showToast(text, isError = false, undoable = false) {
   toast.style.transform = 'none';
   toast.style.opacity = '1';
   toast.style.zIndex = '99999';
-  toast.style.background = isError ? '#ef4444' : '#0f172a';
+  const isWarn = isError === 'warn';
+  toast.style.background = isWarn ? '#b45309' : (isError ? '#ef4444' : '#0f172a');
   toast.style.color = '#fff';
   toast.classList.add('show');
   const canUndo = Boolean(undoable && lastUndo && (
