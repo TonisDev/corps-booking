@@ -2064,7 +2064,7 @@ function renderDayClickList(dateStr) {
       <div>
         <div style="font-weight:600;">${escapeHtml(appointmentTimeLabel(item))} · ${escapeHtml(item.status === 'BLOCKED' ? blockedLabel(item) : (item.status === 'REMINDER' ? reminderTitle(item) : (item.customer_name || 'Χωρίς όνομα')))}</div>
         <div class="apt-row-meta">
-          ${item.status === 'REMINDER' ? 'Υπενθύμιση' : escapeHtml(item.service_name || '-')}
+          ${item.status === 'REMINDER' ? 'Συμβάν' : escapeHtml(item.service_name || '-')}
           ${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}
         </div>
       </div>
@@ -2842,17 +2842,31 @@ const blockEndClock = {
   outside: false,
   label: 'Έως'
 };
-const reminderClock = {
-  picker: 'reminderTimePicker',
-  hint: 'reminderTimeHint',
+const reminderEventClock = {
+  picker: 'reminderEventTimePicker',
+  hint: 'reminderEventTimeHint',
   toggle: '',
-  hour: 'reminderHour',
-  minute: 'reminderMinute',
+  hour: 'reminderEventHour',
+  minute: 'reminderEventMinute',
   date: 'reminderDate',
   outside: true,
   anyTime: true,
+  label: 'Ώρα συμβάντος',
+  emptyHint: 'Διάλεξε μέρα για την ώρα του συμβάντος.'
+};
+
+const reminderAlertClock = {
+  picker: 'reminderAlertTimePicker',
+  hint: 'reminderAlertTimeHint',
+  toggle: '',
+  hour: 'reminderAlertHour',
+  minute: 'reminderAlertMinute',
+  date: 'reminderDate',
+  outside: true,
+  anyTime: true,
+  optional: true,
   label: 'Ώρα ειδοποίησης',
-  emptyHint: 'Διάλεξε μέρα για την ώρα ειδοποίησης.'
+  emptyHint: 'Προαιρετικό · κενό = ειδοποίηση στην ώρα του συμβάντος.'
 };
 
 function selectedClockMinutes(hourId, minuteId) {
@@ -3141,23 +3155,54 @@ function renderBlockClocks(opts) {
 }
 
 function renderReminderTimePicker(opts) {
-  renderClockPicker(reminderClock, opts);
+  renderClockPicker(reminderEventClock, opts);
+  renderClockPicker(reminderAlertClock, opts);
 }
 
-function selectedReminderTime() {
-  const hour = document.getElementById('reminderHour')?.value;
-  const minute = document.getElementById('reminderMinute')?.value;
+function selectedReminderClockTime(hourId, minuteId) {
+  const hour = document.getElementById(hourId)?.value;
+  const minute = document.getElementById(minuteId)?.value;
   if (hour === '' || hour == null || minute === '' || minute == null) return '';
   return `${pad2(Number(hour))}:${pad2(Number(minute))}`;
 }
 
-function setReminderTimeValue(raw) {
+function selectedReminderEventTime() {
+  return selectedReminderClockTime('reminderEventHour', 'reminderEventMinute');
+}
+
+function selectedReminderAlertTime() {
+  return selectedReminderClockTime('reminderAlertHour', 'reminderAlertMinute');
+}
+
+function setReminderClockValue(hourId, minuteId, raw) {
   const match = String(raw || '').match(/^(\d{1,2}):(\d{2})/);
   if (!match) {
-    applyClockMinutes('reminderHour', 'reminderMinute', NaN);
+    applyClockMinutes(hourId, minuteId, NaN);
     return;
   }
-  applyClockMinutes('reminderHour', 'reminderMinute', Number(match[1]) * 60 + Number(match[2]));
+  applyClockMinutes(hourId, minuteId, Number(match[1]) * 60 + Number(match[2]));
+}
+
+function setReminderEventTimeValue(raw) {
+  setReminderClockValue('reminderEventHour', 'reminderEventMinute', raw);
+}
+
+function setReminderAlertTimeValue(raw) {
+  setReminderClockValue('reminderAlertHour', 'reminderAlertMinute', raw);
+}
+
+function defaultAlertBefore(eventTime) {
+  const match = String(eventTime || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return '';
+  const total = Number(match[1]) * 60 + Number(match[2]) - 60;
+  if (total < 0) return '00:00';
+  return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+}
+
+function reminderAlertTimeOf(item) {
+  const alert = String(item && item.reminder_alert_time || '').slice(0, 5);
+  if (/^\d{2}:\d{2}$/.test(alert)) return alert;
+  return String(item && item.start_time || '').slice(0, 5);
 }
 
 function shopHourWindow() {
@@ -4028,7 +4073,7 @@ function dayBriefLine(item) {
   const bucket = isUnscheduled(item);
   const time = bucket ? appointmentTimeLabel(item) : String(item.start_time || '').slice(0, 5);
   const title = reminder ? reminderTitle(item) : (item.customer_name || 'Χωρίς όνομα');
-  const meta = reminder ? (reminderRepeatLabel(item) || 'Υπενθύμιση') : (item.service_name || '—');
+  const meta = reminder ? (reminderRepeatLabel(item) || 'Συμβάν') : (item.service_name || '—');
   return `
     <button type="button" class="apt-row" data-id="${escapeHtml(item.id)}">
       <div class="apt-time${bucket ? ' is-bucket' : ''}">${escapeHtml(time)}</div>
@@ -4057,7 +4102,7 @@ function renderDayBrief() {
     ? rows.map(dayBriefLine).join('')
     : '<p class="today-empty">Δεν υπάρχουν ραντεβού για σήμερα.</p>';
   const reminderHtml = reminders.length
-    ? `<h3 class="apt-day">Υπενθυμίσεις · ${reminders.length}</h3>${reminders.map(dayBriefLine).join('')}`
+    ? `<h3 class="apt-day">Συμβάντα · ${reminders.length}</h3>${reminders.map(dayBriefLine).join('')}`
     : '';
   const bucketHtml = bucket.length
     ? `<h3 class="apt-day">Bucket List · ${bucket.length}</h3>${bucket.map(dayBriefLine).join('')}`
@@ -4427,7 +4472,7 @@ function renderAppointmentList() {
                   ? `<span>${escapeHtml(reminderTitle(item))}</span>`
                   : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`)}
             </div>
-            ${blocked || item.status === 'REMINDER' ? (item.status === 'REMINDER' ? '<div class="apt-row-meta">Υπενθύμιση</div>' : '') : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
+            ${blocked || item.status === 'REMINDER' ? (item.status === 'REMINDER' ? '<div class="apt-row-meta">Συμβάν</div>' : '') : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
           </button>
           ${bucketList ? `<button type="button" class="btn btn-quiet-danger apt-bucket-del paused-lock" data-del-id="${escapeHtml(item.id)}" title="Διαγραφή από τη Bucket List" aria-label="Διαγραφή"><i data-lucide="trash-2" size="16"></i></button>` : ''}
           ${showBadge ? `<div class="apt-badges">${statusBadge(item)}</div>` : ''}
@@ -4461,7 +4506,7 @@ function renderAppointmentList() {
 }
 
 function statusLabel(status) {
-  const labels = { BOOKED: 'Εγκεκριμένο', PENDING: 'Εκκρεμές', WAITLIST: 'Ουρά', BLOCKED: 'Κλειδωμένο', REMINDER: 'Υπενθύμιση', REJECTED: 'Απορρίφθηκε', CONFIRMED: 'Εγκεκριμένο', CANCELLED: 'Ακυρώθηκε', NO_SHOW: 'Δεν προσήλθε' };
+  const labels = { BOOKED: 'Εγκεκριμένο', PENDING: 'Εκκρεμές', WAITLIST: 'Ουρά', BLOCKED: 'Κλειδωμένο', REMINDER: 'Συμβάν', REJECTED: 'Απορρίφθηκε', CONFIRMED: 'Εγκεκριμένο', CANCELLED: 'Ακυρώθηκε', NO_SHOW: 'Δεν προσήλθε' };
   return labels[status] || status;
 }
 
@@ -4567,15 +4612,17 @@ function greekWeekday(iso) {
 }
 
 function reminderWhenLabel(item) {
-  const time = String(item && item.start_time || '').slice(0, 5);
-  if (reminderRepeat(item) === 'daily') return `Κάθε μέρα · ${time}`;
-  if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα · ${greekWeekday(item.date)} · ${time}`;
-  return `${formatGreekDate(item.occurrence_date || item.date)} · ${time}`;
+  const eventTime = String(item && item.start_time || '').slice(0, 5);
+  const alertTime = reminderAlertTimeOf(item);
+  const alertBit = alertTime && alertTime !== eventTime ? ` · ειδοποίηση ${alertTime}` : '';
+  if (reminderRepeat(item) === 'daily') return `Κάθε μέρα · ${eventTime}${alertBit}`;
+  if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα · ${greekWeekday(item.date)} · ${eventTime}${alertBit}`;
+  return `${formatGreekDate(item.occurrence_date || item.date)} · ${eventTime}${alertBit}`;
 }
 
 function reminderTitle(item) {
   const line = String((item && item.notes) || '').trim().split('\n')[0].trim();
-  return line || 'Υπενθύμιση';
+  return line || 'Συμβάν';
 }
 
 function reminderDisplayEnd(item) {
@@ -4593,9 +4640,9 @@ function syncReminderRepeatNote() {
   if (label) label.textContent = repeat ? 'Από' : 'Ημέρα';
   if (!note) return;
   if (repeat === 'daily') {
-    note.textContent = 'Κάθε μέρα σε αυτή την ώρα. Το «Ολοκληρώθηκε» την βγάζει από τη Σήμερα μέχρι αύριο.';
+    note.textContent = 'Κάθε μέρα στην ίδια ώρα συμβάντος / ειδοποίησης. Το «Ολοκληρώθηκε» το βγάζει από τη Σήμερα μέχρι αύριο.';
   } else if (repeat === 'weekly') {
-    note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Το «Ολοκληρώθηκε» την βγάζει μέχρι την επόμενη.';
+    note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Το «Ολοκληρώθηκε» το βγάζει μέχρι την επόμενη.';
   } else {
     note.textContent = '';
     note.hidden = true;
@@ -4609,21 +4656,30 @@ function openReminderModal(slot, item) {
   const idEl = document.getElementById('reminderId');
   const bodyEl = document.getElementById('reminderBody');
   const dateEl = document.getElementById('reminderDate');
-  const hourEl = document.getElementById('reminderHour');
-  const minuteEl = document.getElementById('reminderMinute');
+  const eventHourEl = document.getElementById('reminderEventHour');
+  const eventMinuteEl = document.getElementById('reminderEventMinute');
   const repeatEl = document.getElementById('reminderRepeat');
   const title = document.getElementById('reminderModalTitle');
-  if (!idEl || !bodyEl || !dateEl || !hourEl || !minuteEl) return;
+  if (!idEl || !bodyEl || !dateEl || !eventHourEl || !eventMinuteEl) return;
   idEl.value = item ? item.id : '';
   bodyEl.value = item ? (item.notes || '') : '';
   dateEl.value = (item && item.date) || (slot && slot.date) || todayISO();
-  const rawTime = item && item.start_time
+  const eventTime = item && item.start_time
     ? String(item.start_time).slice(0, 5)
-    : (slot && slot.hasTime ? `${slot.hour}:${slot.minute}` : '');
-  reminderClock.outside = true;
-  setReminderTimeValue(rawTime);
+    : (slot && slot.hasTime ? `${pad2(Number(slot.hour))}:${pad2(Number(slot.minute))}` : '');
+  let alertTime = '';
+  if (item) {
+    const stored = String(item.reminder_alert_time || '').slice(0, 5);
+    alertTime = /^\d{2}:\d{2}$/.test(stored) ? stored : eventTime;
+  } else if (eventTime) {
+    alertTime = defaultAlertBefore(eventTime);
+  }
+  reminderEventClock.outside = true;
+  reminderAlertClock.outside = true;
+  setReminderEventTimeValue(eventTime);
+  setReminderAlertTimeValue(alertTime);
   if (repeatEl) repeatEl.value = item ? reminderRepeat(item) : '';
-  if (title) title.textContent = item ? 'Υπενθύμιση' : 'Νέα υπενθύμιση';
+  if (title) title.textContent = item ? 'Συμβάν / υπενθύμιση' : 'Νέο συμβάν / υπενθύμιση';
   syncReminderRepeatNote();
   closeModal('slotChoiceModal');
   closeModal('actionModal');
@@ -4695,40 +4751,52 @@ async function saveDayReminder(event) {
   event.preventDefault();
   const body = document.getElementById('reminderBody')?.value.trim() || '';
   const date = document.getElementById('reminderDate')?.value || '';
-  const time = selectedReminderTime();
+  const time = selectedReminderEventTime();
+  const alertTime = selectedReminderAlertTime();
   const id = document.getElementById('reminderId')?.value || '';
   const repeat = document.getElementById('reminderRepeat')?.value || '';
   if (!body) {
-    showToast('Γράψε την υπενθύμιση.', true);
+    showToast('Γράψε τίτλο για το συμβάν.', true);
     return;
   }
   if (!date || !time) {
-    showToast('Βάλε ημέρα και ώρα ειδοποίησης.', true);
+    showToast('Βάλε ημέρα και ώρα συμβάντος.', true);
     return;
   }
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, date, time, body, repeat })
+      body: JSON.stringify({
+        id,
+        date,
+        time,
+        alert_time: alertTime || time,
+        body,
+        repeat
+      })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Η υπενθύμιση δεν αποθηκεύτηκε.');
+    if (!res.ok) throw new Error(data.error || 'Το συμβάν δεν αποθηκεύτηκε.');
     closeModal('reminderModal');
     const repeatLabel = repeat === 'daily' || repeat === 'weekly';
-    showToast(id ? 'Η υπενθύμιση ενημερώθηκε.' : (repeatLabel ? 'Η υπενθύμιση μπήκε στο πρόγραμμα.' : 'Η υπενθύμιση μπήκε στη μέρα.'));
+    showToast(id ? 'Το συμβάν ενημερώθηκε.' : (repeatLabel ? 'Το συμβάν μπήκε στο πρόγραμμα.' : 'Το συμβάν μπήκε στη μέρα.'));
     await fetchAppointments();
   } catch (err) {
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Η υπενθύμιση δεν αποθηκεύτηκε.', true);
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Το συμβάν δεν αποθηκεύτηκε.', true);
   }
 }
 
 function openReminderDetails(item) {
   const occurrence = item.occurrence_date || (reminderRepeat(item) ? todayISO() : item.date);
-  document.getElementById('actTitle').textContent = 'Υπενθύμιση';
+  const eventTime = String(item.start_time || '').slice(0, 5);
+  const alertTime = reminderAlertTimeOf(item);
+  document.getElementById('actTitle').textContent = 'Συμβάν / υπενθύμιση';
   document.getElementById('actDetails').innerHTML = `
     <div>
       <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(reminderWhenLabel(item))}</strong></div>
+      <div class="detail-row"><span class="detail-k">Συμβάν</span> <strong class="detail-v">${escapeHtml(eventTime || '—')}</strong></div>
+      <div class="detail-row"><span class="detail-k">Ειδοποίηση</span> <strong class="detail-v">${escapeHtml(alertTime || eventTime || '—')}</strong></div>
       <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';

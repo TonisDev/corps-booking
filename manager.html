@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261209c">
+    <link rel="stylesheet" href="manager_style.css?v=20261209d">
 </head>
 <body data-theme="light">
 
@@ -854,7 +854,7 @@
       <div id="dayAppointmentsList"></div>
       <div class="slot-choice-actions">
         <button type="button" class="btn paused-lock" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
-        <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Υπενθύμιση</button>
+        <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Συμβάν / υπενθύμιση</button>
         <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
       </div>
     </div>
@@ -970,7 +970,7 @@
   <div class="modal" id="reminderModal">
     <div class="modal-content">
       <div class="modal-head">
-        <h3 id="reminderModalTitle">Νέα υπενθύμιση</h3>
+        <h3 id="reminderModalTitle">Νέο συμβάν / υπενθύμιση</h3>
         <button type="button" class="icon-close" onclick="closeModal('reminderModal')" aria-label="Κλείσιμο">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
@@ -978,8 +978,8 @@
       <form onsubmit="saveDayReminder(event)">
         <input type="hidden" id="reminderId" value="">
         <div class="form-group">
-          <label for="reminderBody">Υπενθύμιση</label>
-          <textarea class="field" id="reminderBody" rows="4" maxlength="400" required placeholder="Τι να σου θυμίσει η ειδοποίηση"></textarea>
+          <label for="reminderBody">Τίτλος</label>
+          <textarea class="field" id="reminderBody" rows="2" maxlength="400" required placeholder="π.χ. Καφές με Νίκο"></textarea>
         </div>
         <div class="form-grid">
           <div class="form-group">
@@ -987,12 +987,19 @@
             <input class="field" type="date" id="reminderDate" required>
           </div>
           <div class="form-group">
-            <label>Ώρα ειδοποίησης</label>
-            <div id="reminderTimePicker" class="book-time-picker"></div>
-            <input type="hidden" id="reminderHour" value="">
-            <input type="hidden" id="reminderMinute" value="">
-            <p class="muted" id="reminderTimeHint" style="margin:0.35rem 0 0;" hidden></p>
+            <label>Ώρα συμβάντος</label>
+            <div id="reminderEventTimePicker" class="book-time-picker"></div>
+            <input type="hidden" id="reminderEventHour" value="">
+            <input type="hidden" id="reminderEventMinute" value="">
+            <p class="muted" id="reminderEventTimeHint" style="margin:0.35rem 0 0;" hidden></p>
           </div>
+        </div>
+        <div class="form-group">
+          <label>Ώρα ειδοποίησης</label>
+          <div id="reminderAlertTimePicker" class="book-time-picker"></div>
+          <input type="hidden" id="reminderAlertHour" value="">
+          <input type="hidden" id="reminderAlertMinute" value="">
+          <p class="muted" id="reminderAlertTimeHint" style="margin:0.35rem 0 0;">Πότε να σου έρθει ειδοποίηση. Αν μείνει κενή, ειδοποιεί στην ώρα του συμβάντος.</p>
         </div>
         <div class="form-group">
           <label for="reminderRepeat">Επανάληψη</label>
@@ -1104,7 +1111,7 @@
             <option value="PENDING">Εκκρεμή</option>
             <option value="WAITLIST">Ουρά</option>
             <option value="BOOKED">Εγκεκριμένα</option>
-            <option value="REMINDER">Υπενθυμίσεις</option>
+            <option value="REMINDER">Συμβάντα</option>
             <option value="REJECTED">Απορριφθέντα</option>
             <option value="CANCELLED">Ακυρωμένα</option>
             <option value="BLOCKED">Κλειστά slots</option>
@@ -1458,7 +1465,7 @@
   </div>
 </div>
 <script src="color-picker.js?v=20261208b"></script>
-<script src="manager.js?v=20261209c"></script>
+<script src="manager.js?v=20261209d"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
