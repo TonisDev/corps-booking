@@ -448,7 +448,10 @@ function onWorkerMessage(event) {
     applyPendingNav();
     return;
   }
-  if (data.type === 'qb-fresh' && currentBusinessCode) refreshDashboard(true);
+  if (data.type === 'qb-fresh' && currentBusinessCode) {
+    refreshDashboard(true);
+    loadFeedback({ announce: true });
+  }
 }
 
 window.addEventListener('message', (event) => {
@@ -1256,6 +1259,7 @@ async function loadDashboard(code) {
 
   if (!calendar) initCalendar();
   fetchAppointments().then(() => markDashFresh());
+  loadFeedback();
   startDashAutoRefresh();
   warmManagerWorker().then(() => ensureAdminPush());
   renderAdminQr();
@@ -2267,6 +2271,9 @@ let shopCustomers = [];
 let shopFeedback = [];
 let feedbackLoaded = false;
 let openContactKey = '';
+let knownFeedbackIds = null;
+let freshFeedbackIds = [];
+let feedbackNoticeTimer = 0;
 
 function hideContactSuggest() {
   const box = document.getElementById('contactSuggest');
@@ -2520,8 +2527,7 @@ async function loadCustomers() {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return;
     shopCustomers = Array.isArray(data.customers) ? data.customers : [];
-    const count = document.getElementById('sideCustomerCount');
-    if (count) count.textContent = shopCustomers.length ? String(shopCustomers.length) : '';
+    syncCustomersModalCount();
     if (document.getElementById('customersModal')?.style.display === 'flex') {
       renderCustomerList();
       if (openContactKey) refreshOpenCustomer();
@@ -2530,10 +2536,24 @@ async function loadCustomers() {
   } catch (err) {}
 }
 
+function syncCustomersModalCount() {
+  const el = document.getElementById('customersCountLead');
+  if (!el) return;
+  const n = shopCustomers.length;
+  if (!n) {
+    el.hidden = true;
+    el.textContent = '';
+    return;
+  }
+  el.hidden = false;
+  el.textContent = n === 1 ? '1 επαφή' : `${n} επαφές`;
+}
+
 function openCustomers() {
   const search = document.getElementById('customerSearch');
   if (search) search.value = '';
   showCustomerBrowse();
+  syncCustomersModalCount();
   renderCustomerList();
   openModal('customersModal');
   loadCustomers();
@@ -2609,7 +2629,101 @@ function feedbackWhen(row) {
   return [pretty, time].filter(Boolean).join(' ');
 }
 
-async function loadFeedback() {
+function feedbackSeenKey() {
+  return `qb_feedback_seen_${currentBusinessCode || ''}`;
+}
+
+function feedbackIdOf(row) {
+  return String((row && (row.appointment_id || row.submitted_at)) || '');
+}
+
+function readSeenFeedbackIds() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(feedbackSeenKey()) || '[]');
+    return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function writeSeenFeedbackIds(ids) {
+  try {
+    localStorage.setItem(feedbackSeenKey(), JSON.stringify([...ids]));
+  } catch (err) {}
+}
+
+function syncFeedbackMark() {
+  const n = freshFeedbackIds.length;
+  const on = n > 0;
+  const label = n > 1 ? String(n) : (n === 1 ? '1' : '');
+  [
+    ['feedbackSideBtn', 'sideFeedbackCount'],
+    ['mobileFeedbackBtn', 'mobileFeedbackCount']
+  ].forEach(([btnId, countId]) => {
+    const btn = document.getElementById(btnId);
+    const count = document.getElementById(countId);
+    if (btn) btn.classList.toggle('has-fresh-feedback', on);
+    if (count) {
+      count.hidden = !on;
+      count.textContent = label;
+    }
+  });
+}
+
+function hideFeedbackNotice() {
+  const el = document.getElementById('feedbackToast');
+  if (el) el.hidden = true;
+  clearTimeout(feedbackNoticeTimer);
+}
+
+function showFeedbackNotice() {
+  const el = document.getElementById('feedbackToast');
+  if (!el || !freshFeedbackIds.length) return;
+  if (document.getElementById('feedbackModal')?.style.display === 'flex') return;
+  const n = freshFeedbackIds.length;
+  const latest = shopFeedback.find((row) => feedbackIdOf(row) === freshFeedbackIds[0]);
+  const who = latest && latest.customer_name ? String(latest.customer_name).trim() : '';
+  el.textContent = n > 1
+    ? `${n} νέα feedback`
+    : (who ? `Ο/Η ${who} άφησε feedback` : 'Νέο feedback');
+  el.classList.toggle('is-raised', !!document.getElementById('toast')?.classList.contains('show'));
+  el.hidden = false;
+  clearTimeout(feedbackNoticeTimer);
+  feedbackNoticeTimer = setTimeout(() => { el.hidden = true; }, 9000);
+}
+
+function noteFreshFeedback(opts = {}) {
+  const ids = shopFeedback.map(feedbackIdOf).filter(Boolean);
+  let arrived = [];
+  if (knownFeedbackIds) {
+    arrived = ids.filter((id) => !knownFeedbackIds.has(id));
+    arrived.forEach((id) => {
+      if (!freshFeedbackIds.includes(id)) freshFeedbackIds.push(id);
+    });
+  } else {
+    const seen = readSeenFeedbackIds();
+    if (seen.size) {
+      freshFeedbackIds = ids.filter((id) => !seen.has(id));
+    } else {
+      writeSeenFeedbackIds(ids);
+      freshFeedbackIds = [];
+    }
+  }
+  knownFeedbackIds = new Set(ids);
+  freshFeedbackIds = freshFeedbackIds.filter((id) => ids.includes(id));
+  syncFeedbackMark();
+  if (opts.announce && arrived.length) showFeedbackNotice();
+  else if (freshFeedbackIds.length && opts.announce) showFeedbackNotice();
+}
+
+function clearFreshFeedback() {
+  freshFeedbackIds = [];
+  writeSeenFeedbackIds(shopFeedback.map(feedbackIdOf).filter(Boolean));
+  syncFeedbackMark();
+  hideFeedbackNotice();
+}
+
+async function loadFeedback(opts = {}) {
   if (!currentBusinessCode) return;
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/feedback`);
@@ -2617,7 +2731,8 @@ async function loadFeedback() {
     if (!res.ok) return;
     shopFeedback = Array.isArray(data.feedback) ? data.feedback : [];
     feedbackLoaded = true;
-    renderFeedbackList();
+    noteFreshFeedback({ announce: !!opts.announce });
+    if (document.getElementById('feedbackModal')?.style.display === 'flex') renderFeedbackList();
     if (openContactKey) refreshOpenCustomer();
   } catch (err) {}
 }
@@ -2632,10 +2747,11 @@ function renderFeedbackList() {
   list.innerHTML = shopFeedback.map((row, index) => {
     const contact = shopCustomers.find((item) => item.contact_key && item.contact_key === row.contact_key);
     const when = [row.service_name, feedbackWhen(row)].filter(Boolean).join(' · ');
+    const isNew = freshFeedbackIds.includes(feedbackIdOf(row));
     return `
-    <div class="apt-row">
+    <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
       <div>
-        <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}</div>
+        <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}</div>
         <div class="feedback-stars">${feedbackStars(row.stars)}</div>
         <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
         ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
@@ -2656,6 +2772,7 @@ function renderFeedbackList() {
 }
 
 function openFeedback() {
+  clearFreshFeedback();
   openModal('feedbackModal');
   renderFeedbackList();
   if (!shopCustomers.length) loadCustomers();
@@ -8998,6 +9115,10 @@ function syncFreshToastVisibility() {
 
 function acknowledgeFreshFromNav(nav) {
   if (!nav) return;
+  if (nav.t === 'feedback') {
+    clearFreshFeedback();
+    return;
+  }
   if (nav.t === 'list' && (nav.list === 'pending' || nav.list === 'all')) {
     clearFreshRequests();
     return;

@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261210j">
+    <link rel="stylesheet" href="manager_style.css?v=20261210k">
 </head>
 <body data-theme="light">
 
@@ -179,8 +179,8 @@
       <button type="button" class="manager-side-btn paused-lock" onclick="openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
       <button type="button" class="manager-side-btn" onclick="openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
       <button type="button" class="manager-side-btn" onclick="openQuestionsModal()" title="Μηνύματα από τη φόρμα πελάτη"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="questionUnreadDot" class="side-unread-dot" hidden></span></button>
-      <button type="button" class="manager-side-btn" onclick="openCustomers()" title="Πελάτες από τη φόρμα και από ραντεβού που έβαλες εσύ"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span><span id="sideCustomerCount" class="side-count"></span></button>
-      <button type="button" class="manager-side-btn" onclick="openFeedback()" title="Κριτικές μετά τη συνεδρία"><i data-lucide="star" size="18"></i><span>Το feedback μου</span></button>
+      <button type="button" class="manager-side-btn" onclick="openCustomers()" title="Πελάτες από τη φόρμα και από ραντεβού που έβαλες εσύ"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span></button>
+      <button type="button" class="manager-side-btn" id="feedbackSideBtn" onclick="openFeedback()" title="Κριτικές μετά τη συνεδρία"><i data-lucide="star" size="18"></i><span>Το feedback μου</span><span id="sideFeedbackCount" class="side-count side-count-gold" hidden></span></button>
       <button type="button" class="manager-side-btn" onclick="openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
       <button type="button" class="manager-side-btn" id="analyticsSideBtn" hidden onclick="openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
       <button type="button" class="manager-side-btn" onclick="copyInstagramPack()" title="Share — αντιγραφή κειμένου και συνδέσμου"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
@@ -315,7 +315,7 @@
         <button type="button" class="mobile-more-action paused-lock" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openCustomers()"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span></button>
-        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openFeedback()"><i data-lucide="star" size="18"></i><span>Το feedback μου</span></button>
+        <button type="button" class="mobile-more-action" id="mobileFeedbackBtn" onclick="closeMobileMore(); openFeedback()"><i data-lucide="star" size="18"></i><span>Το feedback μου</span><span id="mobileFeedbackCount" class="side-count side-count-gold" hidden></span></button>
         <button type="button" class="mobile-more-action" id="mobileAnalyticsBtn" hidden onclick="closeMobileMore(); openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
@@ -864,7 +864,10 @@
   <div class="modal" id="customersModal">
     <div class="modal-content">
       <div class="modal-head">
-        <h3>Οι πελάτες μου</h3>
+        <div>
+          <h3 style="margin:0;">Οι πελάτες μου</h3>
+          <p id="customersCountLead" class="settings-hint" style="margin:0.3rem 0 0;" hidden></p>
+        </div>
         <button type="button" class="icon-close" onclick="closeModal('customersModal')" aria-label="Κλείσιμο">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
@@ -1504,10 +1507,11 @@
   </div>
 </div>
 <script src="color-picker.js?v=20261208b"></script>
-<script src="manager.js?v=20261210j"></script>
+<script src="manager.js?v=20261210k"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
+  <button type="button" id="feedbackToast" class="feedback-toast" hidden onclick="openFeedback()">Νέο feedback</button>
   <div id="toast" role="status" aria-live="polite" style="position:fixed;right:1.25rem;bottom:1.25rem;left:auto;transform:none;z-index:99999;display:none;align-items:center;gap:0.75rem;padding:0.9rem 1rem;border-radius:0.85rem;background:#0f172a;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,0.28);max-width:min(22rem,calc(100vw - 1.5rem));">
     <span id="toastText"></span>
     <button type="button" id="toastUndo" class="toast-undo">Αναίρεση</button>
