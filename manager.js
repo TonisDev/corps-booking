@@ -2304,6 +2304,60 @@ function contactMeta(contact) {
   return [contact.email, contact.phone].filter(Boolean).join(' · ');
 }
 
+function contactInitial(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return '?';
+  return raw.charAt(0).toLocaleUpperCase('el-GR');
+}
+
+function contactIndexLetter(name) {
+  const folded = foldSearch(name).trim();
+  if (!folded) return '#';
+  const ch = folded.charAt(0).toUpperCase();
+  return /[A-ZΑ-Ω]/.test(ch) ? ch : '#';
+}
+
+function contactFieldsHtml(contact) {
+  const phone = String(contact && contact.phone || '').trim();
+  const email = String(contact && contact.email || '').trim();
+  const rows = [];
+  if (phone) {
+    const tel = phone.replace(/[^\d+]/g, '');
+    rows.push(`
+      <a class="contact-field" href="tel:${escapeHtml(tel || phone)}">
+        <span class="contact-field-k">Κινητό</span>
+        <span class="contact-field-v">${escapeHtml(phone)}</span>
+      </a>`);
+  }
+  if (email) {
+    rows.push(`
+      <a class="contact-field" href="mailto:${escapeHtml(email)}">
+        <span class="contact-field-k">Email</span>
+        <span class="contact-field-v">${escapeHtml(email)}</span>
+      </a>`);
+  }
+  if (!rows.length) {
+    return '<p class="today-empty">Χωρίς τηλέφωνο ή email.</p>';
+  }
+  return rows.join('');
+}
+
+function contactRowHtml(contact, index) {
+  const name = contact.name || 'Χωρίς όνομα';
+  const phone = String(contact.phone || '').trim();
+  const email = String(contact.email || '').trim();
+  return `
+    <button type="button" class="contact-row" data-index="${index}">
+      <span class="contact-avatar" aria-hidden="true">${escapeHtml(contactInitial(name))}</span>
+      <span class="contact-row-body">
+        <span class="contact-row-name">${escapeHtml(name)}</span>
+        ${email ? `<span class="contact-row-line">${escapeHtml(email)}</span>` : ''}
+        ${phone ? `<span class="contact-row-line">${escapeHtml(phone)}</span>` : ''}
+        ${!email && !phone ? '<span class="contact-row-line">Χωρίς στοιχεία επικοινωνίας</span>' : ''}
+      </span>
+    </button>`;
+}
+
 function visitAgo(dateStr) {
   const parts = String(dateStr || '').split('-').map(Number);
   if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return '';
@@ -2483,26 +2537,31 @@ function refreshOpenCustomer() {
 
 function renderCustomerDetail(contact) {
   const visits = contactAppointments(contact);
+  const displayName = contact.name || 'Χωρίς όνομα';
   const name = document.getElementById('customerDetailName');
-  const meta = document.getElementById('customerDetailMeta');
+  const avatar = document.getElementById('customerDetailAvatar');
+  const fields = document.getElementById('customerDetailFields');
   const last = document.getElementById('customerDetailLast');
   const history = document.getElementById('customerHistory');
-  if (name) name.textContent = contact.name || 'Χωρίς όνομα';
-  if (meta) meta.textContent = contactMeta(contact) || '';
+  if (name) name.textContent = displayName;
+  if (avatar) avatar.textContent = contactInitial(displayName);
+  if (fields) fields.innerHTML = contactFieldsHtml(contact);
   if (last) last.textContent = contactVisitSummary(visits);
   if (history) history.innerHTML = visitRowsHtml(visits);
   const reviews = document.getElementById('customerDetailReviews');
   if (reviews) {
     const mine = shopFeedback.filter((row) => row.contact_key && row.contact_key === contact.contact_key);
     reviews.hidden = !mine.length;
-    reviews.innerHTML = mine.map((row) => `
+    reviews.innerHTML = mine.length
+      ? `<h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>${mine.map((row) => `
       <div class="apt-row">
         <div>
           <div class="feedback-stars">${feedbackStars(row.stars)}</div>
           <div class="apt-row-meta">${escapeHtml([row.service_name, feedbackWhen(row)].filter(Boolean).join(' · '))}</div>
           ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
         </div>
-      </div>`).join('');
+      </div>`).join('')}`
+      : '';
   }
 }
 
@@ -2590,32 +2649,28 @@ function renderCustomerList() {
   if (!list) return;
   const query = document.getElementById('customerSearch')?.value.trim() || '';
   const rows = query
-    ? matchingCustomers(query, 40)
+    ? matchingCustomers(query, 80)
     : shopCustomers.slice().sort((a, b) => foldSearch(a.name).localeCompare(foldSearch(b.name), 'el'));
   if (!rows.length) {
-    list.innerHTML = `<p class="today-empty">${query ? 'Δεν βρέθηκε πελάτης.' : 'Οι πελάτες εμφανίζονται εδώ μόλις κλείσουν από τη φόρμα ή τους προσθέσεις εσύ, με email ή τηλέφωνο.'}</p>`;
+    list.innerHTML = `<p class="today-empty">${query ? 'Δεν βρέθηκε επαφή.' : 'Οι επαφές εμφανίζονται εδώ μόλις κλείσουν από τη φόρμα ή τους προσθέσεις εσύ, με email ή τηλέφωνο.'}</p>`;
     return;
   }
-  list.innerHTML = rows.map((contact, index) => {
-    const visits = contactAppointments(contact);
-    const last = visits.find(cameVisit);
-    const upcoming = visits.filter((item) => item.date && !isUnscheduled(item) && !isPastAppointment(item) && item.status !== 'CANCELLED' && item.status !== 'REJECTED' && item.status !== 'NO_SHOW');
-    const next = upcoming[upcoming.length - 1];
-    const when = last
-      ? `Τελευταία επίσκεψη ${visitAgo(last.date)}`
-      : next
-        ? `Επόμενο ραντεβού ${visitAgo(next.date)}`
-        : 'Δεν έχει έρθει ακόμα';
-    return `
-    <button type="button" class="apt-row" data-index="${index}">
-      <div>
-        <div style="font-weight:650;">${escapeHtml(contact.name || 'Χωρίς όνομα')}</div>
-        <div class="apt-row-meta">${escapeHtml(contactMeta(contact) || '—')}</div>
-        <div class="apt-row-meta">${escapeHtml(when)}</div>
-      </div>
-    </button>`;
-  }).join('');
-  list.querySelectorAll('.apt-row').forEach((button) => {
+  if (query) {
+    list.innerHTML = rows.map((contact, index) => contactRowHtml(contact, index)).join('');
+  } else {
+    const chunks = [];
+    let prev = '';
+    rows.forEach((contact, index) => {
+      const letter = contactIndexLetter(contact.name);
+      if (letter !== prev) {
+        chunks.push(`<div class="contact-index" role="presentation">${escapeHtml(letter)}</div>`);
+        prev = letter;
+      }
+      chunks.push(contactRowHtml(contact, index));
+    });
+    list.innerHTML = chunks.join('');
+  }
+  list.querySelectorAll('.contact-row').forEach((button) => {
     button.addEventListener('click', () => {
       const contact = rows[Number(button.getAttribute('data-index'))];
       if (contact) openCustomerDetail(contact);

@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261210b">
+    <link rel="stylesheet" href="manager_style.css?v=20261210c">
 </head>
 <body data-theme="light">
 
@@ -869,21 +869,25 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <p class="guide-note" id="customersLead" style="margin-top:0;">Πάτα έναν πελάτη για να δεις πότε έχει έρθει. Από εκεί του κλείνεις και νέο ραντεβού.</p>
+      <p class="guide-note" id="customersLead" style="margin-top:0;">Πάτα μια επαφή για κάρτα και ιστορικό. Από εκεί κλείνεις και νέο ραντεβού.</p>
       <div id="customerBrowse">
         <div class="form-group">
-          <input class="field" type="search" id="customerSearch" placeholder="Όνομα, email ή τηλέφωνο" autocomplete="off">
+          <input class="field" type="search" id="customerSearch" placeholder="Αναζήτηση ονόματος, email ή τηλεφώνου" autocomplete="off">
         </div>
-        <div id="customerList" class="customer-list"></div>
+        <div id="customerList" class="customer-list contact-list"></div>
       </div>
-      <div id="customerDetail" hidden>
-        <button type="button" class="btn btn-outline customer-back" id="customerBack">Πίσω</button>
-        <h3 id="customerDetailName" style="margin:0.85rem 0 0.2rem;"></h3>
-        <p id="customerDetailMeta" class="apt-row-meta" style="margin:0;"></p>
-        <p id="customerDetailLast" style="margin:0.65rem 0 0.85rem;"></p>
+      <div id="customerDetail" class="contact-detail" hidden>
+        <button type="button" class="btn btn-outline customer-back" id="customerBack">← Επαφές</button>
+        <div class="contact-card-head">
+          <div id="customerDetailAvatar" class="contact-avatar contact-avatar-lg" aria-hidden="true"></div>
+          <h3 id="customerDetailName" class="contact-card-name"></h3>
+        </div>
+        <div id="customerDetailFields" class="contact-fields"></div>
+        <p id="customerDetailLast" class="contact-visit-summary"></p>
         <div id="customerDetailReviews" class="customer-reviews" hidden></div>
-        <button type="button" class="btn paused-lock" id="customerBook">Νέο ραντεβού</button>
-        <div id="customerHistory" class="customer-list" style="margin-top:0.85rem;"></div>
+        <button type="button" class="btn paused-lock" id="customerBook" style="width:100%;">Νέο ραντεβού</button>
+        <h4 class="contact-history-title">Ιστορικό</h4>
+        <div id="customerHistory" class="customer-list"></div>
       </div>
     </div>
   </div>
@@ -1477,7 +1481,7 @@
   </div>
 </div>
 <script src="color-picker.js?v=20261208b"></script>
-<script src="manager.js?v=20261210b"></script>
+<script src="manager.js?v=20261210c"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
