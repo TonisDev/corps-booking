@@ -7521,7 +7521,7 @@ async function subscribeAdminPush(options = {}) {
         applicationServerKey: pushKeyBytes(currentTenantData.push_public_key)
       });
     } catch (err) {
-      const friendly = friendlyPushError(err);
+      const friendly = await friendlyPushError(err);
       if (friendly) err.message = friendly;
       throw err;
     }
@@ -7548,15 +7548,51 @@ async function subscribeAdminPush(options = {}) {
   return true;
 }
 
-function friendlyPushError(err) {
+async function probePushBlocked() {
+  const hints = { permissionDenied: false, pushDenied: false, brave: false };
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      hints.permissionDenied = true;
+    }
+  } catch (err) {}
+  if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+    try {
+      const note = await navigator.permissions.query({ name: 'notifications' });
+      if (note && note.state === 'denied') hints.permissionDenied = true;
+    } catch (err) {}
+    try {
+      const push = await navigator.permissions.query({ name: 'push', userVisibleOnly: true });
+      if (push && push.state === 'denied') hints.pushDenied = true;
+    } catch (err) {}
+  }
+  try {
+    if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
+      hints.brave = !!(await navigator.brave.isBrave());
+    }
+  } catch (err) {}
+  return hints;
+}
+
+async function friendlyPushError(err) {
   const msg = String((err && err.message) || '');
   const name = String((err && err.name) || '');
   const blob = `${name} ${msg}`;
   if (/NotAllowedError|denied|not allowed/i.test(blob)) return '';
-  if (/Push service error|push service|Registration failed|AbortError|NetworkError/i.test(blob)) {
-    return 'Ο browser δεν μπόρεσε να ενεργοποιήσει push σε αυτή τη συσκευή. Δοκίμασε Chrome ή Edge, έλεγξε ότι οι ειδοποιήσεις συστήματος είναι ανοιχτές για τον browser, και ότι είσαι σε https. Στο Brave συχνά κόβει την υπηρεσία ειδοποιήσεων.';
+  const serviceFail = /Push service error|push service|Registration failed|AbortError|NetworkError/i.test(blob);
+  if (!serviceFail && !msg) return 'Η εγγραφή δεν ολοκληρώθηκε.';
+  if (!serviceFail) return msg || 'Η εγγραφή δεν ολοκληρώθηκε.';
+  const hints = await probePushBlocked();
+  const bits = [
+    'Από ό,τι φαίνεται ο browser μπλοκάρει τις ειδοποιήσεις σε αυτή τη συσκευή.'
+  ];
+  if (hints.permissionDenied || hints.pushDenied) {
+    bits.push('Οι άδειες ειδοποιήσεων φαίνονται κλειστές στις ρυθμίσεις του browser.');
   }
-  return msg || 'Η εγγραφή δεν ολοκληρώθηκε.';
+  if (hints.brave) {
+    bits.push('Στο Brave συχνά κόβει την υπηρεσία push.');
+  }
+  bits.push('Δοκίμασε Chrome ή Edge, άνοιξε τις ειδοποιήσεις συστήματος για τον browser, και βεβαιώσου ότι είσαι σε https.');
+  return bits.join(' ');
 }
 
 async function enableAdminPush() {
@@ -7568,7 +7604,7 @@ async function enableAdminPush() {
       explainPushBlocked();
       return;
     }
-    const text = friendlyPushError(err);
+    const text = await friendlyPushError(err);
     if (err.message !== 'Unauthorized' && text) showToast(text, true);
   }
 }

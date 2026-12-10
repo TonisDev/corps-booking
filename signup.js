@@ -719,13 +719,23 @@ window.addEventListener('resize', () => {
   if (step === 3) syncThemeColumnHeight();
 });
 
+function syncSignupNameSubtitleTip() {
+  const tip = document.getElementById('signupNameSubtitleTip');
+  if (!tip) return;
+  const words = String(nameInput.value || '').trim().split(/\s+/).filter(Boolean);
+  // π.χ. «Barber Shop Νίκος» = 3 OK · «Massage therapy by Antonios…» = 4+ → tip
+  tip.hidden = words.length < 4;
+}
+
 nameInput.addEventListener('input', () => {
   if (!codeEdited) codeInput.value = slugify(nameInput.value);
+  syncSignupNameSubtitleTip();
   if (step === 3) {
     paintPreview();
     syncThemeColumnHeight();
   }
 });
+syncSignupNameSubtitleTip();
 codeInput.addEventListener('input', () => { codeEdited = true; });
 colorInput.addEventListener('input', paintPreview);
 document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
