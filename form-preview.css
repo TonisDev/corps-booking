@@ -788,7 +788,15 @@ body.shop-info-open { overflow: hidden; }
   letter-spacing: 0.01em;
   cursor: default;
 }
-.book-progress button.is-done { cursor: pointer; color: var(--text-color); }
+.book-progress button.is-done {
+  cursor: pointer;
+  background: color-mix(in srgb, var(--brand-color) 18%, #ffffff);
+  color: color-mix(in srgb, var(--brand-color) 68%, #0f172a);
+}
+html[data-scheme="dark"] .book-progress button.is-done {
+  background: color-mix(in srgb, var(--brand-color) 30%, #0b1220);
+  color: color-mix(in srgb, var(--brand-color) 48%, #f8fafc);
+}
 .book-progress button.is-on {
   background: var(--brand-color);
   color: var(--on-brand, #fff);

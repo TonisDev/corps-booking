@@ -183,7 +183,10 @@
             document.documentElement.removeAttribute('data-scheme');
             document.body.removeAttribute('data-scheme');
             if (next !== 'custom') {
-                document.documentElement.style.colorScheme = DARK_CLIENT_THEMES.includes(next) ? 'dark' : 'light';
+                const darkTheme = DARK_CLIENT_THEMES.includes(next);
+                document.documentElement.style.colorScheme = darkTheme ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-scheme', darkTheme ? 'dark' : 'light');
+                document.body.setAttribute('data-scheme', darkTheme ? 'dark' : 'light');
                 return;
             }
             const colors = themePalette(palette);
@@ -238,6 +241,7 @@
         let notifyTakenTime = '';
         let pendingDayWaitlist = '';
         let bookStep = 'service';
+        let farthestBookStep = 0;
         let calCursor = null;
         let monthBusyCache = {};
         let monthRequestId = 0;
@@ -312,6 +316,8 @@
             const steps = visibleSteps();
             if (!steps.includes(step)) step = steps[0];
             bookStep = step;
+            const stepIndex = steps.indexOf(step);
+            if (stepIndex > farthestBookStep) farthestBookStep = stepIndex;
             BOOK_STEPS.forEach((name) => {
                 const pane = document.getElementById(`step${name[0].toUpperCase()}${name.slice(1)}`);
                 if (!pane) return;
@@ -432,6 +438,9 @@
                 pay: 'Πληρωμή'
             };
             const current = steps.indexOf(bookStep);
+            if (current > farthestBookStep) farthestBookStep = current;
+            // Αν άλλαξε λίστα βημάτων (π.χ. χωρίς pay), κράτα το farthest εντός ορίων
+            farthestBookStep = Math.min(farthestBookStep, Math.max(0, steps.length - 1));
             bookProgress.innerHTML = '';
             steps.forEach((name, index) => {
                 const btn = document.createElement('button');
@@ -439,10 +448,11 @@
                 btn.textContent = labels[name] || name;
                 btn.classList.toggle('is-on', name === bookStep);
                 btn.classList.toggle('is-done', index < current);
-                if (index < current) {
+                const canJump = index <= farthestBookStep && name !== bookStep;
+                if (canJump) {
                     btn.addEventListener('click', () => goToStep(name));
-                } else {
-                    btn.disabled = name !== bookStep;
+                } else if (name !== bookStep) {
+                    btn.disabled = true;
                 }
                 bookProgress.appendChild(btn);
             });
@@ -834,15 +844,18 @@
             timeNext.disabled = !(waitlistMode || (selectedTimeValue() && availableSlots.includes(selectedTimeValue())));
         }
 
-        /** Αν το κουμπί συνέχειας δεν φαίνεται, σκρολάρει ώστε να μπει στο viewport. */
+        /** Αν το κουμπί συνέχειας δεν φαίνεται, σκρολάρει λίγο πιο κάτω ώστε να φαίνεται άνετα. */
         function ensureActionVisible(el) {
             if (!el || el.hidden || el.disabled) return;
             const rect = el.getBoundingClientRect();
             const vh = window.innerHeight || document.documentElement.clientHeight || 0;
             const pad = 16;
-            if (rect.top >= pad && rect.bottom <= vh - pad) return;
+            const extra = 72;
+            if (rect.top >= pad && rect.bottom <= vh - pad - extra) return;
             requestAnimationFrame(() => {
-                el.scrollIntoView({ behavior: 'smooth', block: 'end', inline: 'nearest' });
+                const bottom = el.getBoundingClientRect().bottom + window.scrollY;
+                const top = Math.max(0, bottom - vh + extra);
+                window.scrollTo({ top, behavior: 'smooth' });
             });
         }
 
@@ -1232,8 +1245,14 @@
                 btn.querySelector('span').textContent = meta.join(' · ');
                 btn.addEventListener('click', () => {
                     clearGroupSelection();
+                    const same = serviceSelect.value === service.name;
                     serviceSelect.value = service.name;
-                    serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (same) {
+                        renderServiceCards();
+                    } else {
+                        farthestBookStep = 0;
+                        serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
                     goToStep('date');
                 });
                 serviceCards.appendChild(btn);
@@ -1262,6 +1281,13 @@
                 btn.querySelector('strong').appendChild(badge);
                 btn.querySelector('span').textContent = meta.join(' · ');
                 btn.addEventListener('click', () => {
+                    const same = isGroupMode() && selectedGroup && selectedGroup.id === cls.id;
+                    if (same) {
+                        renderServiceCards();
+                        goToStep('date');
+                        return;
+                    }
+                    farthestBookStep = 0;
                     selectedGroup = cls;
                     selectedGroupSessions = [];
                     groupSessionsCache = [];
@@ -2050,6 +2076,7 @@
 
         serviceSelect.addEventListener('change', () => {
             if (serviceSelect.value) clearGroupSelection();
+            farthestBookStep = 0;
             monthBusyCache = {};
             dateInput.value = '';
             clearPendingDayWaitlist();
@@ -2063,6 +2090,7 @@
             }
         });
         bookingForm.addEventListener('reset', () => {
+            farthestBookStep = 0;
             clearGroupSelection();
             clearPendingDayWaitlist();
             window.setTimeout(renderServiceCards, 0);
@@ -2393,6 +2421,7 @@
             responseContainer.closest('.booking-card')?.classList.remove('is-answered');
             responseMessage.textContent = '';
             gcalBtn.classList.add('hidden');
+            farthestBookStep = 0;
             bookingForm.reset();
             dateInput.value = '';
             monthBusyCache = {};
