@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261210k">
+    <link rel="stylesheet" href="manager_style.css?v=20261210m">
 </head>
 <body data-theme="light">
 
@@ -565,11 +565,14 @@
               </label>
               <div class="form-grid" style="margin-top:0.75rem;">
                 <div class="form-group">
-                  <label>Μέγιστες ώρες ανά κράτηση</label>
+                  <label class="with-tip">Μέχρι πόσες συνεδρίες μπορεί να κλείσει ο πελάτης με μια κράτηση
+                    <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                    <span class="info-tip-pop" hidden>Π.χ. 3: Δευτέρα, Τετάρτη και Παρασκευή σε μία κράτηση.</span>
+                  </label>
                   <input class="field" type="number" id="groupsMaxSelect" min="1" max="10" value="3">
                 </div>
                 <div class="form-group">
-                  <label>Όριο προς το μέλλον (μέρες)</label>
+                  <label>Πόσο μακριά (στο μέλλον) επιτρέπεται να κρατήσει θέση;</label>
                   <input class="field" type="number" id="groupsHorizonDays" min="1" max="60" value="14">
                 </div>
               </div>
@@ -881,9 +884,83 @@
       <div id="dayAppointmentsList"></div>
       <div class="slot-choice-actions">
         <button type="button" class="btn paused-lock" onclick="chooseSlotBooking()"><i data-lucide="plus" size="16"></i> Νέο Ραντεβού</button>
+        <button type="button" class="btn paused-lock" id="slotChoiceGroupBtn" onclick="chooseSlotGroup()" hidden><i data-lucide="users" size="16"></i> Νέο Group</button>
         <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotReminder()"><i data-lucide="bell" size="16"></i> Συμβάν / υπενθύμιση</button>
         <button type="button" class="btn btn-outline paused-lock" onclick="chooseSlotBlock()"><i data-lucide="lock" size="16"></i> Κλείδωσε ώρες</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal" id="groupSessionModal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3>Νέο Group</h3>
+        <button type="button" class="icon-close" onclick="closeModal('groupSessionModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form onsubmit="handleGroupSessionCreate(event)">
+        <div class="book-form-body">
+          <div class="form-group">
+            <label for="gNewName">Όνομα</label>
+            <input class="field" type="text" id="gNewName" required maxlength="80" placeholder="π.χ. Yoga · Απόγευμα">
+          </div>
+          <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr; gap:0.55rem;">
+            <div class="form-group" style="margin:0;">
+              <label for="gNewCapacity">Χωρητ.</label>
+              <input class="field" type="number" id="gNewCapacity" min="1" max="200" value="10" required>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="gNewDuration">Διάρκεια</label>
+              <select class="field" id="gNewDuration"></select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="gNewPrice">Τιμή</label>
+              <input class="field" type="number" id="gNewPrice" min="0" step="any" placeholder="κενό = χωρίς">
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:0.55rem; grid-template-columns:auto 1fr; gap:0.55rem; align-items:center;">
+            <label>Χρώμα <input type="color" id="gNewColor" value="#e11d48"></label>
+            <label class="remember-me" style="margin:0;"><input type="checkbox" id="gNewActive" checked> Ενεργό στη φόρμα</label>
+          </div>
+          <div class="form-group" style="margin-top:0.65rem;">
+            <label for="gNewRepeat">Επανάληψη</label>
+            <select class="field" id="gNewRepeat" onchange="syncGroupSessionCreateUi()">
+              <option value="once">Μία φορά</option>
+              <option value="weekly">Κάθε εβδομάδα</option>
+            </select>
+          </div>
+          <div class="form-grid" id="gNewOnceFields" style="grid-template-columns:1fr 1fr; gap:0.55rem;">
+            <div class="form-group" style="margin:0;">
+              <label for="gNewDate">Ημερομηνία</label>
+              <input class="field" type="date" id="gNewDate" required>
+            </div>
+            <div class="form-group" style="margin:0;" id="gNewUntilWrap" hidden>
+              <label for="gNewUntil">Μέχρι (until)</label>
+              <input class="field" type="date" id="gNewUntil">
+            </div>
+          </div>
+          <div class="form-group" id="gNewWeeklyDays" hidden style="margin-top:0.55rem;">
+            <p class="settings-hint" style="margin:0 0 0.35rem;">Μέρες (η ώρα από κάτω ισχύει για όλες)</p>
+            <div class="group-days" id="gNewDaysList"></div>
+          </div>
+          <div class="form-group" style="margin-top:0.65rem;">
+            <label>Ώρα έναρξης</label>
+            <div id="gNewTimePicker" class="book-time-picker"></div>
+            <input type="hidden" id="gNewHour" value="">
+            <input type="hidden" id="gNewMinute" value="">
+            <span class="with-tip book-outside-wrap">
+              <button type="button" class="book-outside-toggle" id="gNewOutsideToggle">Εκτός ωραρίου</button>
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Πάτησε για ώρες εκτός του κανονικού ωραρίου.</span>
+            </span>
+            <p class="muted" id="gNewTimeHint" style="margin:0.35rem 0 0;" hidden></p>
+          </div>
+        </div>
+        <div class="modal-form-actions">
+          <button type="submit" class="btn paused-lock" id="gNewSaveBtn">Αποθήκευση</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1535,7 +1612,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261210i"></script>
+<script src="manager.js?v=20261210m"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

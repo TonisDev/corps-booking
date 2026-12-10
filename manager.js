@@ -364,6 +364,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('bookOutsideToggle')?.addEventListener('click', () => {
     renderBookTimePicker({ outside: !bookClock.outside });
   });
+  document.getElementById('gNewDate')?.addEventListener('change', () => {
+    renderGroupSessionTimePicker();
+    syncGroupSessionCreateUi();
+  });
+  document.getElementById('gNewOutsideToggle')?.addEventListener('click', () => {
+    renderGroupSessionTimePicker({ outside: !groupSessionClock.outside });
+  });
   document.getElementById('custName')?.addEventListener('input', () => {
     syncBookSaveState();
     renderContactSuggest();
@@ -2050,6 +2057,7 @@ function openSlotChoice(info) {
     document.getElementById('slotChoiceHint').textContent = formatSlotHint(pendingSlot);
   }
   renderDayClickList(isDayGrid ? pendingSlot.date : null);
+  syncSlotChoiceGroupBtn();
   openModal('slotChoiceModal');
 }
 
@@ -2132,6 +2140,12 @@ function applyFeatureUi() {
     const el = document.getElementById(id);
     if (el) el.hidden = !analyticsOn;
   });
+  syncSlotChoiceGroupBtn();
+}
+
+function syncSlotChoiceGroupBtn() {
+  const btn = document.getElementById('slotChoiceGroupBtn');
+  if (btn) btn.hidden = !groupsUnlockedOn();
 }
 
 function analyticsBarsHtml(days) {
@@ -2214,6 +2228,10 @@ function openBlockFromToolbar() {
 
 function chooseSlotBooking() {
   openBookingModal(pendingSlot);
+}
+
+function chooseSlotGroup() {
+  openGroupSessionCreateModal(pendingSlot);
 }
 
 function chooseSlotReminder() {
@@ -3011,6 +3029,17 @@ const bookClock = {
   label: 'Ώρα έναρξης',
   emptyHint: ''
 };
+const groupSessionClock = {
+  picker: 'gNewTimePicker',
+  hint: 'gNewTimeHint',
+  toggle: 'gNewOutsideToggle',
+  hour: 'gNewHour',
+  minute: 'gNewMinute',
+  date: 'gNewDate',
+  outside: false,
+  label: 'Ώρα έναρξης',
+  emptyHint: ''
+};
 const rescheduleClock = {
   picker: 'rescheduleTimePicker',
   hint: 'rescheduleTimeHint',
@@ -3347,6 +3376,10 @@ function renderClockPicker(spec, opts) {
 
 function renderBookTimePicker(opts) {
   renderClockPicker(bookClock, opts);
+}
+
+function renderGroupSessionTimePicker(opts) {
+  renderClockPicker(groupSessionClock, opts);
 }
 
 function renderRescheduleTimePicker(opts) {
@@ -8953,6 +8986,173 @@ function groupsUnlockedOn() {
   if (g.unlocked) return true;
   const feats = (currentTenantData && currentTenantData.features) || {};
   return !!(feats.groups_unlocked || feats.groups_addon);
+}
+
+function weekdayFromIsoLocal(iso) {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+function openGroupSessionCreateModal(slot) {
+  if (denyIfPaused()) return;
+  if (!groupsUnlockedOn()) {
+    showToast('Το Groups δεν είναι ξεκλείδωτο ακόμα.', true);
+    return;
+  }
+  const date = (slot && slot.date) || todayISO();
+  const durationEl = document.getElementById('gNewDuration');
+  if (durationEl) durationEl.innerHTML = durationOptionHtml(60);
+  document.getElementById('gNewName').value = '';
+  document.getElementById('gNewCapacity').value = '10';
+  document.getElementById('gNewPrice').value = '';
+  document.getElementById('gNewColor').value = '#e11d48';
+  document.getElementById('gNewActive').checked = true;
+  document.getElementById('gNewRepeat').value = 'once';
+  document.getElementById('gNewDate').value = date;
+  document.getElementById('gNewUntil').value = defaultGroupUntilIso();
+  const hourEl = document.getElementById('gNewHour');
+  const minEl = document.getElementById('gNewMinute');
+  if (slot && slot.hasTime) {
+    if (hourEl) hourEl.value = slot.hour;
+    if (minEl) minEl.value = slot.minute;
+  } else {
+    if (hourEl) hourEl.value = '';
+    if (minEl) minEl.value = '';
+  }
+  paintGroupSessionDayChips(weekdayFromIsoLocal(date));
+  syncGroupSessionCreateUi();
+  closeModal('slotChoiceModal');
+  openModal('groupSessionModal');
+  renderGroupSessionTimePicker({ outside: !!(slot && slot.outside) });
+  setTimeout(() => document.getElementById('gNewName')?.focus({ preventScroll: true }), 40);
+}
+
+function paintGroupSessionDayChips(preferredDay) {
+  const list = document.getElementById('gNewDaysList');
+  if (!list) return;
+  const prefer = Number.isFinite(preferredDay) ? preferredDay : 1;
+  list.innerHTML = GROUP_WEEKDAY_LABELS.map((d) => {
+    const on = d.v === prefer;
+    return `<label class="group-day-chip"><input type="checkbox" data-gnew-day="${d.v}" ${on ? 'checked' : ''}> ${d.t}</label>`;
+  }).join('');
+}
+
+function syncGroupSessionCreateUi() {
+  const repeat = document.getElementById('gNewRepeat')?.value === 'weekly' ? 'weekly' : 'once';
+  const weekly = document.getElementById('gNewWeeklyDays');
+  const untilWrap = document.getElementById('gNewUntilWrap');
+  if (weekly) weekly.hidden = repeat !== 'weekly';
+  if (untilWrap) untilWrap.hidden = repeat !== 'weekly';
+  if (repeat === 'weekly') {
+    const date = document.getElementById('gNewDate')?.value || '';
+    const wd = weekdayFromIsoLocal(date);
+    const list = document.getElementById('gNewDaysList');
+    if (list && Number.isFinite(wd) && !list.querySelector('[data-gnew-day]:checked')) {
+      const box = list.querySelector(`[data-gnew-day="${wd}"]`);
+      if (box) box.checked = true;
+    }
+  }
+}
+
+function readGroupSessionCreateClass() {
+  const name = (document.getElementById('gNewName')?.value || '').trim();
+  if (!name) return { error: 'Γράψε όνομα για το group.' };
+  const hour = document.getElementById('gNewHour')?.value || '';
+  const minute = document.getElementById('gNewMinute')?.value || '';
+  if (!hour || !minute) return { error: 'Διάλεξε ώρα έναρξης.' };
+  const time = `${hour}:${minute}`;
+  const date = document.getElementById('gNewDate')?.value || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Διάλεξε ημερομηνία.' };
+  const repeat = document.getElementById('gNewRepeat')?.value === 'weekly' ? 'weekly' : 'once';
+  const capacity = Math.min(200, Math.max(1, parseInt(document.getElementById('gNewCapacity')?.value, 10) || 10));
+  const duration = Math.min(480, Math.max(15, parseInt(document.getElementById('gNewDuration')?.value, 10) || 60));
+  const price = parseOptionalPrice(document.getElementById('gNewPrice')?.value);
+  const item = {
+    name,
+    capacity,
+    duration,
+    color: document.getElementById('gNewColor')?.value || '#e11d48',
+    active: !!(document.getElementById('gNewActive')?.checked),
+    repeat,
+    skip_dates: []
+  };
+  if (price != null) item.price = price;
+  if (repeat === 'once') {
+    item.once = { date, time };
+    item.until = date;
+    item.slots = [];
+  } else {
+    const days = [...document.querySelectorAll('#gNewDaysList [data-gnew-day]:checked')]
+      .map((el) => Number(el.getAttribute('data-gnew-day')))
+      .filter((n) => Number.isFinite(n));
+    if (!days.length) return { error: 'Διάλεξε τουλάχιστον μία μέρα για την επανάληψη.' };
+    item.slots = days.map((weekday) => ({ weekday, time }));
+    item.until = document.getElementById('gNewUntil')?.value || defaultGroupUntilIso();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(item.until)) item.until = defaultGroupUntilIso();
+  }
+  return { item };
+}
+
+async function persistTenantGroups(groups) {
+  if (!currentTenantData) throw new Error('Δεν φορτώθηκαν οι ρυθμίσεις.');
+  const res = await adminFetch(`/api/${currentBusinessCode}/admin/update-groups`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ groups })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || data.error || 'Αποτυχία αποθήκευσης group.');
+  }
+  if (data.groups) {
+    currentTenantData.groups = data.groups;
+  } else {
+    currentTenantData.groups = Object.assign({}, currentTenantData.groups || {}, groups, { unlocked: true });
+  }
+  return data;
+}
+
+async function handleGroupSessionCreate(e) {
+  e.preventDefault();
+  if (denyIfPaused()) return;
+  if (!groupsUnlockedOn()) {
+    showToast('Το Groups δεν είναι ξεκλείδωτο ακόμα.', true);
+    return;
+  }
+  const built = readGroupSessionCreateClass();
+  if (built.error) {
+    showToast(built.error, true);
+    return;
+  }
+  const prev = (currentTenantData && currentTenantData.groups) || {};
+  const classes = Array.isArray(prev.classes) ? prev.classes.slice() : [];
+  if (classes.length >= 24) {
+    showToast('Μέχρι 24 group classes.', true);
+    return;
+  }
+  classes.push(built.item);
+  const groups = {
+    enabled: true,
+    max_select: Math.min(10, Math.max(1, parseInt(prev.max_select, 10) || 3)),
+    horizon_days: Math.min(60, Math.max(1, parseInt(prev.horizon_days, 10) || 14)),
+    classes
+  };
+  const btn = document.getElementById('gNewSaveBtn');
+  if (btn) btn.disabled = true;
+  try {
+    await withLock(async () => {
+      await persistTenantGroups(groups);
+    });
+    closeModal('groupSessionModal');
+    closeModal('slotChoiceModal');
+    showToast(prev.enabled ? 'Το group προστέθηκε στο ημερολόγιο.' : 'Το group προστέθηκε και ενεργοποιήθηκε στη φόρμα.');
+    await loadDashboard(currentBusinessCode);
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function defaultGroupUntilIso() {
