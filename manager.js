@@ -6166,10 +6166,12 @@ async function exportAccountantNote() {
 
 function publicBookingUrl() {
   const code = String(currentBusinessCode || '').trim().toLowerCase();
-  if (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(code)) {
+  if (window.QBShopUrl && window.QBShopUrl.shopPublicUrl) {
     return window.QBShopUrl.shopPublicUrl(code);
   }
-  return code ? `https://${encodeURIComponent(code)}.quickbook.gr/` : 'https://quickbook.gr/';
+  return code
+    ? `https://quickbook.gr/?business_code=${encodeURIComponent(code)}`
+    : 'https://quickbook.gr/';
 }
 
 async function copyInstagramPack() {
@@ -7616,7 +7618,7 @@ function filterSettingsNav() {
 function embedSnippetFor(code) {
   const shop = String(code || '').trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shop)) return '';
-  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/shop-url.js?v=20261210h"></script>\n<script src="https://quickbook.gr/widget.js?v=20261210h" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
+  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/widget.js?v=20261210i" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
 }
 
 function fillEmbedSnippet() {

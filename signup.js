@@ -325,9 +325,7 @@ function fillSummary() {
   const logoLabel = logoDataUrl ? 'Αρχείο εικόνας' : (logoUrl || 'Χωρίς λογότυπο');
   const rows = [
     ['Επιχείρηση', nameInput.value.trim(), 0],
-    ['Σύνδεσμος', (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(codeInput.value)
-      ? window.QBShopUrl.shopPublicUrl(codeInput.value).replace(/^https:\/\//, '').replace(/\/$/, '')
-      : `quickbook.gr/?business_code=${codeInput.value.trim().toLowerCase() || '…'}`), 0],
+    ['Σύνδεσμος', `quickbook.gr/?business_code=${codeInput.value.trim().toLowerCase() || '…'}`, 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
     ['Θέμα', selectedTheme().label, 3],
     ['Λογότυπο', logoLabel, 4],
@@ -474,21 +472,8 @@ function paintRules() {
   const Q = window.QBShopUrl;
   const shapeOk = Q ? Q.isValidShopCodeShape(code) : (code.length >= 2 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code));
   const codeOk = Q ? Q.isAssignableShopCode(code) : shapeOk;
-  const prefix = document.getElementById('signupLinkPrefix');
-  const suffix = document.getElementById('signupLinkSuffix');
-  if (prefix && suffix && Q) {
-    if (Q.SHOP_SUBDOMAIN_LIVE) {
-      prefix.textContent = 'https://';
-      suffix.hidden = false;
-    } else {
-      prefix.textContent = 'quickbook.gr/?business_code=';
-      suffix.hidden = true;
-    }
-  }
   if (!code) {
-    codeRule.textContent = Q && Q.SHOP_SUBDOMAIN_LIVE
-      ? 'Θα γίνει https://το-όνομά-σου.quickbook.gr — πεζά λατινικά, αριθμοί και παύλες.'
-      : 'Θα γίνει quickbook.gr/?business_code=… — πεζά λατινικά, αριθμοί και παύλες.';
+    codeRule.textContent = 'Πεζά λατινικά, αριθμοί και παύλες. Από 2 χαρακτήρες, π.χ. nikos.';
     codeRule.className = 'wizard-rule';
   } else if (!shapeOk) {
     codeRule.textContent = code.length < 2
@@ -501,7 +486,7 @@ function paintRules() {
     codeRule.textContent = 'Αυτό το όνομα είναι δεσμευμένο. Δοκίμασε π.χ. ' + code + '-shop.';
     codeRule.className = 'wizard-rule is-bad';
   } else {
-    codeRule.textContent = 'Η φόρμα σου: ' + Q.shopPublicUrl(code);
+    codeRule.textContent = 'Η φόρμα σου: quickbook.gr/?business_code=' + code;
     codeRule.className = 'wizard-rule is-ok';
   }
   const pass = document.getElementById('signupPass').value;
@@ -1138,9 +1123,7 @@ form.addEventListener('submit', async (event) => {
     document.getElementById('wizardDone').hidden = false;
     const code = data.business_code || payload.business_code;
     try { localStorage.setItem('qb_welcome_due', code); } catch (err) {}
-    const formUrl = (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(code))
-      ? window.QBShopUrl.shopPublicUrl(code)
-      : `https://${encodeURIComponent(code)}.quickbook.gr/`;
+    const formUrl = `https://quickbook.gr/?business_code=${encodeURIComponent(code)}`;
     document.getElementById('wizardDoneText').textContent = data.message || 'Στείλαμε σύνδεσμο στο email σου. Άνοιξέ τον για να ενεργοποιηθεί ο πίνακας.';
     const pending = data.pending_verification !== false;
     document.getElementById('wizardDoneKicker').textContent = pending ? 'Ένα βήμα ακόμα' : 'Έτοιμο';
@@ -1149,7 +1132,7 @@ form.addEventListener('submit', async (event) => {
     if (doneForm) {
       doneForm.hidden = false;
       doneForm.href = formUrl;
-      doneForm.textContent = formUrl.replace(/^https:\/\//, '').replace(/\/$/, '');
+      doneForm.textContent = `quickbook.gr/?business_code=${code}`;
     }
     const doneLink = document.getElementById('wizardDoneLink');
     doneLink.hidden = pending;

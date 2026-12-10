@@ -4,23 +4,14 @@
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const THEME_TONE_DEFAULT = { bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', field: '#f1f5f9', border: '#e2e8f0' };
         const urlParams = new URLSearchParams(window.location.search);
-        const queryPolluted = ['business_code', 'c', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
-        const Q = window.QBShopUrl;
-
-        function resolveBusinessCode() {
-          if (queryPolluted || !Q) return null;
-          const fromHost = Q.shopCodeFromHost(location.hostname);
-          if (fromHost) return fromHost;
-          const fromQuery = Q.normalizeCode(urlParams.get('business_code') || urlParams.get('c') || '');
-          if (!Q.isAssignableShopCode(fromQuery)) return null;
-          // Apex/dev (ή μέχρι να ανοίξει το subdomain DNS) διαβάζουν ?business_code=
-          if (Q.isApexHost(location.hostname) || Q.isDevHost(location.hostname) || !Q.SHOP_SUBDOMAIN_LIVE) {
-            return fromQuery;
-          }
-          return null;
-        }
-
-        const business_code = resolveBusinessCode();
+        const queryPolluted = ['business_code', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
+        const rawBusinessCode = String(urlParams.get('business_code') || '').trim().toLowerCase();
+        const business_code = (!queryPolluted
+          && rawBusinessCode.length >= 2
+          && rawBusinessCode.length <= 48
+          && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rawBusinessCode))
+          ? rawBusinessCode
+          : null;
         const demoMode = !queryPolluted && urlParams.get('demo') === '1' && !business_code;
         const DEMO_SHOP = {
             name: 'Barber Shop Νίκος',
