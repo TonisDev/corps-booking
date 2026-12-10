@@ -344,6 +344,7 @@
           <button type="button" class="settings-nav-btn" data-settings-panel="payments" onclick="showSettingsPanel('payments')">Πληρωμές πελατών</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="hours" onclick="showSettingsPanel('hours')">Ωράριο</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="services" onclick="showSettingsPanel('services')">Υπηρεσίες</button>
+          <button type="button" class="settings-nav-btn" data-settings-panel="groups" onclick="showSettingsPanel('groups')">Groups</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="form" onclick="showSettingsPanel('form')">Πεδία φόρμας</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="appearance" onclick="showSettingsPanel('appearance')">Εμφάνιση</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="features" onclick="showSettingsPanel('features')">Λειτουργίες</button>
@@ -552,6 +553,30 @@
             </div>
             <div id="setServicesList"></div>
             <button type="button" class="btn paused-lock" onclick="addModalService()" style="background:#059669; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη Υπηρεσίας</button>
+          </div>
+
+          <div class="settings-panel" id="settingsPanel-groups">
+            <h3 class="settings-panel-title">Groups</h3>
+            <p id="groupsLockedHint" class="settings-hint">Το Groups ανοίγει με έξτρα πλάνο (+3€/μήνα). Προς το παρόν είναι κλειστό· μπορεί να το ξεκλειδώσει ο Super Admin για δοκιμή.</p>
+            <div id="groupsSettingsBody">
+              <label class="remember-me">
+                <input type="checkbox" id="featGroupsEnabled">
+                Ενεργοποίηση group classes στη φόρμα
+              </label>
+              <div class="form-grid" style="margin-top:0.75rem;">
+                <div class="form-group">
+                  <label>Μέγιστες ώρες ανά κράτηση</label>
+                  <input class="field" type="number" id="groupsMaxSelect" min="1" max="10" value="3">
+                </div>
+                <div class="form-group">
+                  <label>Όριο προς το μέλλον (μέρες)</label>
+                  <input class="field" type="number" id="groupsHorizonDays" min="1" max="60" value="14">
+                </div>
+              </div>
+              <p class="settings-hint">Ο πελάτης διαλέγει μόνο ώρες του ίδιου group. Για άλλο group κάνει νέα κράτηση.</p>
+              <div id="setGroupsList"></div>
+              <button type="button" class="btn paused-lock" id="addGroupClassBtn" onclick="addGroupClassRow()" style="background:#0f766e; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη group</button>
+            </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-form">
@@ -791,6 +816,7 @@
                 <button type="button" class="btn paused-lock" onclick="startBilling('year')">Ετήσια · 19,99€/μήνα (239,99€)</button>
                 <button type="button" class="btn btn-outline paused-lock" onclick="startBilling('lifetime')">Μία φορά · 360€</button>
               </div>
+              <p id="billingGroupsAddon" class="settings-hint" style="margin:0.7rem 0 0;">Groups · +3€/μήνα — σύντομα (κλειστό προς το παρόν).</p>
               <button type="button" class="btn btn-outline paused-lock" id="billingPortal" hidden onclick="openBillingPortal()">Διαχείριση συνδρομής</button>
             </div>
             <p id="billingOffNote" class="settings-hint">Οι συνδρομές πλατφόρμας δεν είναι ενεργές ακόμα (ελέγχεται από Super Admin).</p>

@@ -1899,10 +1899,66 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
   border-color: var(--brand-color);
   background: color-mix(in srgb, var(--brand-color) 14%, var(--field-bg));
 }
+.service-card.is-group {
+  border-width: 3px;
+  border-color: color-mix(in srgb, var(--group-color, #e11d48) 70%, var(--field-border));
+  background: color-mix(in srgb, var(--group-color, #e11d48) 8%, var(--field-bg));
+}
+.service-card.is-group.is-on {
+  border-color: var(--group-color, #e11d48);
+  background: color-mix(in srgb, var(--group-color, #e11d48) 16%, var(--field-bg));
+}
+.service-card .group-badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--group-color, #e11d48);
+  vertical-align: middle;
+}
 .service-empty {
   margin: 0;
   text-align: center;
   color: var(--text-muted);
+}
+.group-sessions-panel { display: flex; flex-direction: column; gap: 0.55rem; }
+.group-sessions-panel.hidden,
+.group-sessions-panel[hidden] { display: none !important; }
+.group-sessions-list { display: flex; flex-direction: column; gap: 0.45rem; }
+.group-session-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--field-border);
+  border-radius: 0.85rem;
+  background: var(--field-bg);
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.group-session-chip.is-on {
+  border-color: var(--group-color, #e11d48);
+  background: color-mix(in srgb, var(--group-color, #e11d48) 14%, var(--field-bg));
+}
+.group-session-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.group-session-chip .seats {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
 }
 .mini-cal { display: flex; flex-direction: column; gap: 0.55rem; }
 .mini-cal-nav {

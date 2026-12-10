@@ -242,14 +242,43 @@
         let monthBusyCache = {};
         let monthRequestId = 0;
         let clientWheelLock = 0;
+        let selectedGroup = null;
+        let selectedGroupSessions = [];
+        let groupSessionsCache = [];
         const BOOK_STEPS = ['service', 'date', 'time', 'details', 'pay'];
         const BOOK_KICKERS = {
-            service: 'Διάλεξε υπηρεσία',
+            service: 'Διάλεξε υπηρεσία ή group',
             date: 'Διάλεξε ημέρα',
             time: 'Διαθέσιμες ώρες',
             details: 'Τα στοιχεία σου',
             pay: 'Πληρωμή / κράτηση'
         };
+
+        function groupsPublic() {
+            const g = businessData && businessData.groups;
+            if (!g || !g.enabled || !Array.isArray(g.classes) || !g.classes.length) return null;
+            return g;
+        }
+
+        function isGroupMode() {
+            return !!(selectedGroup && selectedGroup.id);
+        }
+
+        function clearGroupSelection() {
+            selectedGroup = null;
+            selectedGroupSessions = [];
+            groupSessionsCache = [];
+            const panel = document.getElementById('groupSessionsPanel');
+            const mini = document.getElementById('miniCal');
+            if (panel) {
+                panel.classList.add('hidden');
+                panel.hidden = true;
+            }
+            if (mini) {
+                mini.classList.remove('hidden');
+                mini.hidden = false;
+            }
+        }
 
         function isRequestMode() {
             return businessData && businessData.intake_mode === 'request';
@@ -262,15 +291,21 @@
 
         function paymentStepNeeded() {
             if (!needsPaymentChoice()) return false;
+            if (isGroupMode()) {
+                const price = Number(selectedGroup.price);
+                if (!(Number.isFinite(price) && price > 0) || !selectedGroupSessions.length) return false;
+            }
             const onlineOn = businessData.pay_online_enabled !== false;
             const shopOn = businessData.pay_shop_enabled !== false;
             return onlineOn && shopOn;
         }
 
         function visibleSteps() {
-            return paymentStepNeeded()
+            let steps = paymentStepNeeded()
                 ? BOOK_STEPS.slice()
                 : BOOK_STEPS.filter((step) => step !== 'pay');
+            if (isGroupMode()) steps = steps.filter((step) => step !== 'time');
+            return steps;
         }
 
         function goToStep(step) {
@@ -284,15 +319,33 @@
                 pane.classList.toggle('hidden', !on);
                 pane.hidden = !on;
             });
-            if (bookKicker) bookKicker.textContent = BOOK_KICKERS[step] || '';
+            if (bookKicker) {
+                bookKicker.textContent = isGroupMode() && step === 'date'
+                    ? 'Διάλεξε ώρες group'
+                    : (BOOK_KICKERS[step] || '');
+            }
             if (bookBack) bookBack.hidden = step === 'service';
             renderBookProgress();
             if (step === 'date') {
-                if (!calCursor) calCursor = monthStart(new Date());
-                renderMiniCal();
-                loadMonthBusy(calCursor);
-                syncDayWaitBanner();
-                syncDateNext();
+                if (isGroupMode()) {
+                    renderGroupSessionsStep();
+                } else {
+                    const panel = document.getElementById('groupSessionsPanel');
+                    const mini = document.getElementById('miniCal');
+                    if (panel) {
+                        panel.classList.add('hidden');
+                        panel.hidden = true;
+                    }
+                    if (mini) {
+                        mini.classList.remove('hidden');
+                        mini.hidden = false;
+                    }
+                    if (!calCursor) calCursor = monthStart(new Date());
+                    renderMiniCal();
+                    loadMonthBusy(calCursor);
+                    syncDayWaitBanner();
+                    syncDateNext();
+                }
             }
             if (step === 'time') {
                 syncTimeNext();
@@ -305,6 +358,30 @@
         function renderBookingSummary() {
             const box = document.getElementById('bookingSummary');
             if (!box) return;
+            if (isGroupMode()) {
+                if (!selectedGroupSessions.length) {
+                    box.innerHTML = '';
+                    box.classList.add('hidden');
+                    box.hidden = true;
+                    return;
+                }
+                const rows = [
+                    `<li><strong>Group:</strong> ${escapeHtml(selectedGroup.name)}</li>`,
+                    ...selectedGroupSessions
+                        .slice()
+                        .sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)))
+                        .map((s) => `<li><strong>Ώρα:</strong> ${escapeHtml(formatDayLabel(s.date))} · ${escapeHtml(s.time)}</li>`)
+                ];
+                const unit = parseOptionalPrice(selectedGroup.price);
+                if (unit !== null) {
+                    const total = Math.round(unit * selectedGroupSessions.length * 100) / 100;
+                    rows.push(`<li><strong>Σύνολο:</strong> ${total}€</li>`);
+                }
+                box.innerHTML = `<p class="booking-summary-title">Η επιλογή σας</p><ul>${rows.join('')}</ul>`;
+                box.classList.remove('hidden');
+                box.hidden = false;
+                return;
+            }
             const service = String(serviceSelect.value || '').trim();
             const dateStr = String(dateInput.value || '').trim();
             const queuedOnly = waitlistMode && !pendingDayWaitlist;
@@ -347,7 +424,13 @@
         function renderBookProgress() {
             if (!bookProgress) return;
             const steps = visibleSteps();
-            const labels = { service: 'Υπηρεσία', date: 'Ημέρα', time: 'Ώρα', details: 'Στοιχεία', pay: 'Πληρωμή' };
+            const labels = {
+                service: 'Υπηρεσία',
+                date: isGroupMode() ? 'Ώρες' : 'Ημέρα',
+                time: 'Ώρα',
+                details: 'Στοιχεία',
+                pay: 'Πληρωμή'
+            };
             const current = steps.indexOf(bookStep);
             bookProgress.innerHTML = '';
             steps.forEach((name, index) => {
@@ -725,6 +808,13 @@
 
         function syncDateNext() {
             if (!dateNext) return;
+            if (isGroupMode()) {
+                dateNext.disabled = selectedGroupSessions.length < 1;
+                dateNext.textContent = selectedGroupSessions.length > 1
+                    ? `Συνέχεια · ${selectedGroupSessions.length} ώρες`
+                    : 'Συνέχεια';
+                return;
+            }
             const dateStr = String(dateInput.value || '');
             if (!dateStr) {
                 dateNext.disabled = true;
@@ -1011,6 +1101,11 @@
         }
 
         function selectedServicePrice() {
+            if (isGroupMode()) {
+                const unit = parseOptionalPrice(selectedGroup && selectedGroup.price);
+                if (unit === null || !selectedGroupSessions.length) return null;
+                return Math.round(unit * selectedGroupSessions.length * 100) / 100;
+            }
             const name = serviceSelect.value;
             const service = (businessData.services || []).find((s) => s.name === name);
             return parseOptionalPrice(service && service.price);
@@ -1086,7 +1181,8 @@
                 btn.className = 'pay-option';
                 btn.innerHTML = `<strong>${title}</strong><span>${desc}</span>`;
                 btn.addEventListener('click', async () => {
-                    await sendBooking(buildBookingPayload(mode));
+                    if (isGroupMode()) await sendGroupBooking(buildGroupPayload(mode));
+                    else await sendBooking(buildBookingPayload(mode));
                 });
                 box.appendChild(btn);
             };
@@ -1114,16 +1210,19 @@
             if (!serviceCards || !serviceSelect) return;
             serviceCards.innerHTML = '';
             const services = businessData && Array.isArray(businessData.services) ? businessData.services : [];
-            if (!services.length) {
+            const groups = groupsPublic();
+            const groupClasses = groups ? groups.classes : [];
+            if (!services.length && !groupClasses.length) {
                 serviceCards.innerHTML = '<p class="service-empty">Δεν υπάρχουν διαθέσιμες υπηρεσίες αυτή τη στιγμή.</p>';
                 return;
             }
             services.forEach((service) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'service-card' + (serviceSelect.value === service.name ? ' is-on' : '');
+                const on = !isGroupMode() && serviceSelect.value === service.name;
+                btn.className = 'service-card' + (on ? ' is-on' : '');
                 btn.setAttribute('role', 'option');
-                btn.setAttribute('aria-selected', serviceSelect.value === service.name ? 'true' : 'false');
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
                 const meta = [];
                 meta.push(`${service.duration || 60} λεπτά`);
                 const price = parseOptionalPrice(service.price);
@@ -1132,12 +1231,138 @@
                 btn.querySelector('strong').textContent = service.name;
                 btn.querySelector('span').textContent = meta.join(' · ');
                 btn.addEventListener('click', () => {
+                    clearGroupSelection();
                     serviceSelect.value = service.name;
                     serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
                     goToStep('date');
                 });
                 serviceCards.appendChild(btn);
             });
+            groupClasses.forEach((cls) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const on = isGroupMode() && selectedGroup && selectedGroup.id === cls.id;
+                btn.className = 'service-card is-group' + (on ? ' is-on' : '');
+                btn.style.setProperty('--group-color', cls.color || '#e11d48');
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', on ? 'true' : 'false');
+                const meta = [];
+                meta.push(`${cls.duration || 60} λεπτά`);
+                meta.push(`έως ${cls.capacity || 10} άτομα`);
+                const price = parseOptionalPrice(cls.price);
+                if (price !== null) meta.push(`${price}€`);
+                btn.innerHTML = `<strong></strong><span></span>`;
+                const title = document.createElement('span');
+                title.textContent = cls.name;
+                const badge = document.createElement('span');
+                badge.className = 'group-badge';
+                badge.textContent = 'Group';
+                btn.querySelector('strong').appendChild(title);
+                btn.querySelector('strong').appendChild(document.createTextNode(' '));
+                btn.querySelector('strong').appendChild(badge);
+                btn.querySelector('span').textContent = meta.join(' · ');
+                btn.addEventListener('click', () => {
+                    selectedGroup = cls;
+                    selectedGroupSessions = [];
+                    groupSessionsCache = [];
+                    serviceSelect.value = '';
+                    monthBusyCache = {};
+                    dateInput.value = '';
+                    clearPendingDayWaitlist();
+                    resetTimePickers();
+                    hideWaitlistBox();
+                    renderServiceCards();
+                    goToStep('date');
+                });
+                serviceCards.appendChild(btn);
+            });
+        }
+
+        function paintGroupSessionChips() {
+            const list = document.getElementById('groupSessionsList');
+            if (!list || !selectedGroup) return;
+            const groups = groupsPublic() || {};
+            const maxSelect = Math.min(10, Math.max(1, Number(groups.max_select) || 3));
+            if (!groupSessionsCache.length) {
+                list.innerHTML = '<p class="service-empty">Δεν υπάρχουν διαθέσιμες ώρες στο επιτρεπόμενο διάστημα.</p>';
+                syncDateNext();
+                return;
+            }
+            const selectedKeys = new Set(selectedGroupSessions.map((s) => `${s.date}|${s.time}`));
+            list.innerHTML = '';
+            groupSessionsCache.forEach((session) => {
+                const key = `${session.date}|${session.time}`;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'group-session-chip' + (selectedKeys.has(key) ? ' is-on' : '');
+                btn.setAttribute('role', 'option');
+                btn.setAttribute('aria-selected', selectedKeys.has(key) ? 'true' : 'false');
+                const left = document.createElement('span');
+                left.textContent = `${formatDayLabel(session.date)} · ${session.time}`;
+                const seats = document.createElement('span');
+                seats.className = 'seats';
+                seats.textContent = `${session.seats_left} κενές / ${session.capacity}`;
+                btn.appendChild(left);
+                btn.appendChild(seats);
+                btn.addEventListener('click', () => {
+                    const exists = selectedGroupSessions.findIndex((s) => s.date === session.date && s.time === session.time);
+                    if (exists >= 0) {
+                        selectedGroupSessions.splice(exists, 1);
+                    } else {
+                        if (selectedGroupSessions.length >= maxSelect) {
+                            responseMessage.className = 'text-red-600';
+                            responseMessage.textContent = `Μπορείς να επιλέξεις μέχρι ${maxSelect} ώρες.`;
+                            revealBookingResponse();
+                            return;
+                        }
+                        selectedGroupSessions.push({ date: session.date, time: session.time });
+                    }
+                    paintGroupSessionChips();
+                });
+                list.appendChild(btn);
+            });
+            syncDateNext();
+        }
+
+        async function renderGroupSessionsStep() {
+            const panel = document.getElementById('groupSessionsPanel');
+            const mini = document.getElementById('miniCal');
+            const list = document.getElementById('groupSessionsList');
+            const hint = document.getElementById('groupSessionsHint');
+            const label = document.getElementById('groupSessionsLabel');
+            if (!panel || !list || !selectedGroup) return;
+            if (mini) {
+                mini.classList.add('hidden');
+                mini.hidden = true;
+            }
+            panel.classList.remove('hidden');
+            panel.hidden = false;
+            panel.style.setProperty('--group-color', selectedGroup.color || '#e11d48');
+            const groups = groupsPublic() || {};
+            const maxSelect = Math.min(10, Math.max(1, Number(groups.max_select) || 3));
+            if (label) label.textContent = selectedGroup.name;
+            if (hint) {
+                hint.textContent = `Επίλεξε έως ${maxSelect} ώρες του ίδιου group. Φαίνονται οι κενές θέσεις.`;
+            }
+            if (groupSessionsCache.length) {
+                paintGroupSessionChips();
+                return;
+            }
+            list.innerHTML = '<p class="field-help">Φόρτωση διαθέσιμων ωρών…</p>';
+            syncDateNext();
+            try {
+                const res = await fetch(
+                    `${API_BASE_URL}/api/${encodeURIComponent(business_code)}/groups/availability?class_id=${encodeURIComponent(selectedGroup.id)}`
+                );
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Αποτυχία φόρτωσης');
+                groupSessionsCache = Array.isArray(data.sessions) ? data.sessions.filter((s) => !s.full && !s.blocked) : [];
+                paintGroupSessionChips();
+            } catch (err) {
+                list.innerHTML = `<p class="service-empty">${escapeHtml(err.message || 'Σφάλμα φόρτωσης')}</p>`;
+                selectedGroupSessions = [];
+                syncDateNext();
+            }
         }
 
         function dayAvailability(dateStr) {
@@ -1824,6 +2049,7 @@
         }
 
         serviceSelect.addEventListener('change', () => {
+            if (serviceSelect.value) clearGroupSelection();
             monthBusyCache = {};
             dateInput.value = '';
             clearPendingDayWaitlist();
@@ -1837,6 +2063,7 @@
             }
         });
         bookingForm.addEventListener('reset', () => {
+            clearGroupSelection();
             clearPendingDayWaitlist();
             window.setTimeout(renderServiceCards, 0);
         });
@@ -1848,7 +2075,15 @@
             goToStep(steps[index - 1]);
         });
         dateNext?.addEventListener('click', () => {
-            if (!dateInput.value || dateNext.disabled) return;
+            if (dateNext.disabled) return;
+            if (isGroupMode()) {
+                if (!selectedGroupSessions.length) return;
+                selectedGroupSessions.sort((a, b) => (a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)));
+                dateInput.value = selectedGroupSessions[0].date;
+                goToStep('details');
+                return;
+            }
+            if (!dateInput.value) return;
             const state = dayAvailability(dateInput.value);
             if (state === 'wait') {
                 openDayWaitModal(dateInput.value);
@@ -2071,11 +2306,18 @@
         }
 
         function buildDoneSummaryHtml(payload) {
+            const rows = [];
+            if (payload?.is_group && Array.isArray(payload.sessions) && payload.sessions.length) {
+                rows.push(`<li><strong>Group:</strong> ${escapeHtml(payload.service_name || '')}</li>`);
+                payload.sessions.forEach((s) => {
+                    rows.push(`<li><strong>Ώρα:</strong> ${escapeHtml(formatDayLabel(s.date))} · ${escapeHtml(String(s.time || '').slice(0, 5))}</li>`);
+                });
+                return `<p class="booking-summary-title">Η κράτησή σας</p><ul>${rows.join('')}</ul>`;
+            }
             const service = String(payload?.service_name || '').trim();
             const dateStr = String(payload?.date || '').trim();
             const time = String(payload?.time || '').slice(0, 5);
             const queued = !!payload?.waitlist;
-            const rows = [];
             if (service) rows.push(`<li><strong>Υπηρεσία:</strong> ${escapeHtml(service)}</li>`);
             if (dateStr) {
                 if (queued) {
@@ -2129,9 +2371,15 @@
             responseContainer.classList.remove('hidden');
             const card = responseContainer.closest('.booking-card');
             if (card) card.classList.add('is-answered');
+            const again = document.getElementById('bookAgainBtn');
+            if (again) {
+                again.textContent = payload?.is_group
+                    ? 'Κράτηση άλλου group'
+                    : 'Θέλετε να κάνετε άλλη κράτηση;';
+            }
             window.setTimeout(() => {
                 responseContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                document.getElementById('bookAgainBtn')?.focus({ preventScroll: true });
+                again?.focus({ preventScroll: true });
             }, 60);
         }
 
@@ -2150,6 +2398,7 @@
             monthBusyCache = {};
             waitlistMode = false;
             notifyTakenTime = '';
+            clearGroupSelection();
             clearPendingDayWaitlist();
             resetTimePickers();
             hideWaitlistBox();
@@ -2158,6 +2407,8 @@
                 : 'Επιλέξτε από τις διαθέσιμες ώρες.';
             slotHint.className = 'field-help';
             document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
+            const again = document.getElementById('bookAgainBtn');
+            if (again) again.textContent = 'Θέλετε να κάνετε άλλη κράτηση;';
             renderServiceCards();
             bookingForm.classList.remove('hidden');
             if (bookProgress) bookProgress.hidden = false;
@@ -2168,10 +2419,102 @@
             }, 40);
         }
 
-        // [SECTION: JS-SUBMIT] — POST /bookings (slots | request | waitlist)
+        function buildGroupPayload(payMode) {
+            const fields = (businessData && businessData.form_fields) || {};
+            return {
+                name: document.getElementById('name').value.trim(),
+                phone: fields.phone === false ? '' : document.getElementById('phone').value.trim(),
+                email: fields.email === false ? '' : document.getElementById('email').value.trim(),
+                instagram: extraBookingValue('instagram', 0),
+                extra_2: extraBookingValue('extra2', 1),
+                extra_3: extraBookingValue('extra3', 2),
+                notes: fields.notes === false ? '' : (document.getElementById('notes').value || '').trim(),
+                class_id: selectedGroup.id,
+                sessions: selectedGroupSessions.map((s) => ({ date: s.date, time: s.time })),
+                pay_mode: payMode || ''
+            };
+        }
+
+        async function sendGroupBooking(payload) {
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+            const submitSpinner = document.getElementById('submitSpinner');
+            submitBtn.disabled = true;
+            submitBtnText.textContent = 'Αποστολή...';
+            submitSpinner.classList.remove('hidden');
+            responseContainer.classList.add('hidden');
+            responseContainer.closest('.booking-card')?.classList.remove('is-answered');
+            gcalBtn.classList.add('hidden');
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/${business_code}/bookings/group`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.checkout_url) {
+                    window.location.href = data.checkout_url;
+                    return;
+                }
+                if (res.ok) {
+                    const donePayload = {
+                        is_group: true,
+                        service_name: selectedGroup.name,
+                        sessions: selectedGroupSessions.slice(),
+                        date: selectedGroupSessions[0] && selectedGroupSessions[0].date,
+                        time: selectedGroupSessions[0] && selectedGroupSessions[0].time
+                    };
+                    showBookingDone(donePayload, {
+                        status: String(data.status || 'BOOKED').toUpperCase(),
+                        message: data.message || 'Η group κράτηση καταχωρήθηκε.'
+                    });
+                } else {
+                    responseMessage.className = 'text-red-600';
+                    responseMessage.textContent = data.error || 'Προέκυψε σφάλμα.';
+                    revealBookingResponse();
+                }
+            } catch (err) {
+                responseMessage.className = 'text-red-600';
+                responseMessage.textContent = 'Σφάλμα σύνδεσης με τον διακομιστή.';
+                revealBookingResponse();
+            } finally {
+                submitBtn.disabled = false;
+                submitSpinner.classList.add('hidden');
+                submitBtnText.textContent = defaultSubmitLabel();
+            }
+        }
+
+        // [SECTION: JS-SUBMIT] — POST /bookings (slots | request | waitlist) ή /bookings/group
         bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (document.getElementById('website').value !== '') return;
+            if (isGroupMode()) {
+                if (!selectedGroupSessions.length) {
+                    goToStep('date');
+                    return;
+                }
+                if (bookStep !== 'details' && bookStep !== 'pay') {
+                    goToStep('details');
+                    return;
+                }
+                const groupNeedsPay = needsPaymentChoice() && parseOptionalPrice(selectedGroup.price) !== null;
+                if (!groupNeedsPay) {
+                    await sendGroupBooking(buildGroupPayload(''));
+                    return;
+                }
+                const onlineOn = businessData.pay_online_enabled !== false;
+                const shopOn = businessData.pay_shop_enabled !== false;
+                if (onlineOn && !shopOn) {
+                    await sendGroupBooking(buildGroupPayload('online'));
+                    return;
+                }
+                if (shopOn && !onlineOn) {
+                    await sendGroupBooking(buildGroupPayload('shop'));
+                    return;
+                }
+                goToStep('pay');
+                return;
+            }
             if (!serviceSelect.value) {
                 goToStep('service');
                 return;
@@ -2212,11 +2555,13 @@
         document.getElementById('payCancel')?.addEventListener('click', closePayModal);
         document.getElementById('payOptOnline')?.addEventListener('click', async () => {
             closePayModal();
-            await sendBooking(buildBookingPayload('online'));
+            if (isGroupMode()) await sendGroupBooking(buildGroupPayload('online'));
+            else await sendBooking(buildBookingPayload('online'));
         });
         document.getElementById('payOptShop')?.addEventListener('click', async () => {
             closePayModal();
-            await sendBooking(buildBookingPayload('shop'));
+            if (isGroupMode()) await sendGroupBooking(buildGroupPayload('shop'));
+            else await sendBooking(buildBookingPayload('shop'));
         });
 
 function openAskSheet() {

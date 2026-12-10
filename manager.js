@@ -4128,6 +4128,76 @@ function initCalendar() {
   if (weekBoard) bindCalendarSwipe(weekBoard);
 }
 
+function expandManagerGroupSessions(from, to) {
+  const groups = (currentTenantData && currentTenantData.groups) || {};
+  if (!groupsUnlockedOn() || !groups.enabled) return [];
+  const classes = Array.isArray(groups.classes) ? groups.classes.filter((c) => c && c.active !== false) : [];
+  if (!classes.length || !from || !to) return [];
+  const out = [];
+  const addDays = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + n));
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+  };
+  const weekdayOf = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  };
+  const endOf = (time, duration) => {
+    const m = String(time || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return time;
+    const total = Number(m[1]) * 60 + Number(m[2]) + (duration || 60);
+    if (total >= 24 * 60) return '23:59';
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  };
+  for (const cls of classes) {
+    if (cls.repeat === 'once' && cls.once && cls.once.date >= from && cls.once.date <= to) {
+      out.push({
+        class_id: cls.id,
+        name: cls.name,
+        color: cls.color || '#e11d48',
+        capacity: cls.capacity || 10,
+        duration: cls.duration || 60,
+        date: cls.once.date,
+        time: String(cls.once.time || '').slice(0, 5),
+        end_time: endOf(cls.once.time, cls.duration || 60),
+        session_key: `${cls.id}|${cls.once.date}|${String(cls.once.time || '').slice(0, 5)}`
+      });
+      continue;
+    }
+    if (cls.repeat === 'once') continue;
+    let cursor = from;
+    while (cursor <= to) {
+      const wd = weekdayOf(cursor);
+      for (const slot of cls.slots || []) {
+        if (Number(slot.weekday) !== wd) continue;
+        const time = String(slot.time || '').slice(0, 5);
+        out.push({
+          class_id: cls.id,
+          name: cls.name,
+          color: cls.color || '#e11d48',
+          capacity: cls.capacity || 10,
+          duration: cls.duration || 60,
+          date: cursor,
+          time,
+          end_time: endOf(time, cls.duration || 60),
+          session_key: `${cls.id}|${cursor}|${time}`
+        });
+      }
+      cursor = addDays(cursor, 1);
+    }
+  }
+  return out;
+}
+
+function groupSeatsForSession(sessionKey) {
+  return (allAppointments || []).filter((item) =>
+    item
+    && item.group_session_key === sessionKey
+    && ['BOOKED', 'PENDING', 'CONFIRMED'].includes(item.status)
+  );
+}
+
 async function applyAppointmentsData(list, opts = {}) {
   allAppointments = Array.isArray(list) ? list : [];
 
@@ -4136,14 +4206,16 @@ async function applyAppointmentsData(list, opts = {}) {
 
   allAppointments.forEach(item => {
     if (isActiveBucketItem(item)) unscheduled++;
-    if (item.status === 'PENDING' && !isUnscheduled(item)) pending++;
+    if (item.status === 'PENDING' && !isUnscheduled(item) && !item.group_session_key) pending++;
     if (item.status === 'WAITLIST') waitlist++;
-    if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item)) {
+    if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item) && !item.group_session_key) {
       if (!isPastAppointment(item)) booked++;
     }
     if (isHistoryItem(item)) history++;
 
     if (!calendar || isUnscheduled(item)) return;
+    // Οι θέσεις group φαίνονται ως ένα shell στο ημερολόγιο
+    if (item.group_session_key) return;
 
     let color = '#059669';
     if (item.status === 'PENDING') color = '#d97706';
@@ -4184,6 +4256,62 @@ async function applyAppointmentsData(list, opts = {}) {
       extendedProps: item
     });
   });
+
+  if (calendar) {
+    const view = calendar.view;
+    let from = todayISO();
+    let to = from;
+    try {
+      if (view && view.activeStart && view.activeEnd) {
+        const s = view.activeStart;
+        const e = new Date(view.activeEnd.getTime() - 86400000);
+        from = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, '0')}-${String(s.getDate()).padStart(2, '0')}`;
+        to = `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`;
+      }
+    } catch (err) {}
+    // Ευρύτερο παράθυρο για month swipe
+    const padFrom = (() => {
+      const [y, m, d] = from.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d - 7));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    })();
+    const padTo = (() => {
+      const [y, m, d] = to.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + 45));
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    })();
+    expandManagerGroupSessions(padFrom, padTo).forEach((session) => {
+      const seats = groupSeatsForSession(session.session_key);
+      const taken = seats.length;
+      const capacity = session.capacity || 10;
+      const title = `${session.name} · ${taken}/${capacity}`;
+      calendar.addEvent({
+        id: `group:${session.session_key}`,
+        title,
+        start: `${session.date}T${session.time}`,
+        end: `${session.date}T${session.end_time}`,
+        backgroundColor: session.color,
+        borderColor: session.color,
+        textColor: '#fff',
+        classNames: ['fc-event-group'],
+        extendedProps: {
+          status: 'GROUP',
+          is_group_session: true,
+          group_session_key: session.session_key,
+          group_class_id: session.class_id,
+          service_name: session.name,
+          customer_name: title,
+          date: session.date,
+          start_time: session.time,
+          end_time: session.end_time,
+          duration: session.duration,
+          seats_taken: taken,
+          capacity,
+          attendees: seats
+        }
+      });
+    });
+  }
 
   document.getElementById('statTotal').innerText = allAppointments.filter(isTodayOpenAppointment).length;
   const pendingEl = document.getElementById('statPending');
@@ -5234,6 +5362,43 @@ function openReminderDetails(item) {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
+function openGroupSessionDetails(item) {
+  selectedEventId = item.id || `group:${item.group_session_key}`;
+  const attendees = Array.isArray(item.attendees)
+    ? item.attendees
+    : groupSeatsForSession(item.group_session_key);
+  const taken = attendees.length;
+  const capacity = item.capacity || 10;
+  document.getElementById('actTitle').textContent = item.service_name || 'Group';
+  const rows = attendees.length
+    ? attendees.map((row) => `
+        <div class="detail-row">
+          <span class="detail-k">${escapeHtml(String(row.start_time || '').slice(0, 5) || '—')}</span>
+          <strong class="detail-v">${escapeHtml(row.customer_name || 'Χωρίς όνομα')} · ${escapeHtml(statusLabel(row.status))}</strong>
+        </div>`).join('')
+    : '<p class="muted" style="margin:0.5rem 0 0;">Καμία εγγραφή ακόμα.</p>';
+  document.getElementById('actDetails').innerHTML = `
+    <div>
+      <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))} · ${escapeHtml(String(item.start_time || '').slice(0, 5))}</strong></div>
+      <div class="detail-row"><span class="detail-k">Πληρότητα</span> <strong class="detail-v">${taken} / ${capacity}</strong></div>
+      <p class="settings-hint" style="margin:0.75rem 0 0.35rem;">Εγγεγραμμένοι</p>
+      ${rows}
+    </div>`;
+  document.getElementById('rescheduleGroup').style.display = 'none';
+  const editGroup = document.getElementById('editApptGroup');
+  if (editGroup) editGroup.style.display = 'none';
+  hideOverlapBox();
+  hideReminderActions();
+  hideNoShowChoice();
+  ['btnApprove', 'btnReject', 'btnCancelAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnReschedule', 'btnEditAppt', 'btnDeleteAppt'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  document.getElementById('reasonGroup').style.display = 'none';
+  openModal('actionModal');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
 function openAppointmentDetails(item, opts) {
   if (!item) return;
   selectedEventId = item.id;
@@ -5243,6 +5408,10 @@ function openAppointmentDetails(item, opts) {
   if (detailsBox) detailsBox.style.display = '';
 
   hideReminderActions();
+  if (item.is_group_session || item.status === 'GROUP') {
+    openGroupSessionDetails(item);
+    return;
+  }
   if (isReminder(item)) {
     openReminderDetails(item);
     return;
@@ -7806,6 +7975,7 @@ function openSettingsModal() {
   if (featInstagram) featInstagram.checked = feats.instagram !== false;
   const featFeedback = document.getElementById('featFeedback');
   if (featFeedback) featFeedback.checked = feats.feedback !== false;
+  fillGroupsSettings(currentTenantData.groups || {});
   renderConnectStatus();
   document.getElementById('setPhone').value = currentTenantData.phone || '';
   document.getElementById('setAddress').value = currentTenantData.address || '';
@@ -8707,6 +8877,183 @@ function addModalService() {
   syncSettingsSaveState();
 }
 
+const GROUP_WEEKDAY_LABELS = [
+  { v: 1, t: 'Δε' }, { v: 2, t: 'Τρ' }, { v: 3, t: 'Τε' },
+  { v: 4, t: 'Πε' }, { v: 5, t: 'Πα' }, { v: 6, t: 'Σα' }, { v: 0, t: 'Κυ' }
+];
+
+function groupsUnlockedOn() {
+  const g = (currentTenantData && currentTenantData.groups) || {};
+  if (g.unlocked) return true;
+  const feats = (currentTenantData && currentTenantData.features) || {};
+  return !!(feats.groups_unlocked || feats.groups_addon);
+}
+
+function fillGroupsSettings(groups) {
+  const unlocked = groupsUnlockedOn();
+  const lockedHint = document.getElementById('groupsLockedHint');
+  const body = document.getElementById('groupsSettingsBody');
+  if (lockedHint) {
+    lockedHint.hidden = unlocked;
+    lockedHint.textContent = unlocked
+      ? ''
+      : 'Το Groups ανοίγει με έξτρα πλάνο (+3€/μήνα). Προς το παρόν είναι κλειστό· μπορεί να το ξεκλειδώσει ο Super Admin για δοκιμή.';
+  }
+  if (body) {
+    body.querySelectorAll('input, button, select').forEach((el) => {
+      if (el.id === 'addGroupClassBtn' || el.closest('.group-class-row')) {
+        el.disabled = !unlocked;
+      }
+    });
+    const enable = document.getElementById('featGroupsEnabled');
+    const maxSel = document.getElementById('groupsMaxSelect');
+    const horizon = document.getElementById('groupsHorizonDays');
+    if (enable) {
+      enable.checked = !!(groups && groups.enabled);
+      enable.disabled = !unlocked;
+    }
+    if (maxSel) {
+      maxSel.value = String((groups && groups.max_select) || 3);
+      maxSel.disabled = !unlocked;
+    }
+    if (horizon) {
+      horizon.value = String((groups && groups.horizon_days) || 14);
+      horizon.disabled = !unlocked;
+    }
+    const addBtn = document.getElementById('addGroupClassBtn');
+    if (addBtn) addBtn.disabled = !unlocked;
+  }
+  const list = document.getElementById('setGroupsList');
+  if (!list) return;
+  list.innerHTML = '';
+  const classes = Array.isArray(groups && groups.classes) ? groups.classes : [];
+  if (!classes.length && unlocked) {
+    // κενό — ο admin προσθέτει
+  } else {
+    classes.forEach((cls) => addGroupClassRow(cls));
+  }
+  syncGroupClassUi();
+}
+
+function groupClassRowHtml(cls) {
+  const item = cls || {};
+  const repeat = item.repeat === 'once' ? 'once' : 'weekly';
+  const slots = Array.isArray(item.slots) ? item.slots : [];
+  const slotMap = new Map(slots.map((s) => [Number(s.weekday), String(s.time || '').slice(0, 5)]));
+  const days = GROUP_WEEKDAY_LABELS.map((d) => {
+    const on = slotMap.has(d.v);
+    const time = slotMap.get(d.v) || '10:00';
+    return `<label class="group-day-chip"><input type="checkbox" data-g-day="${d.v}" ${on ? 'checked' : ''}> ${d.t}
+      <input class="field" type="time" data-g-day-time="${d.v}" value="${escapeHtml(time)}" ${on ? '' : 'disabled'}></label>`;
+  }).join('');
+  const onceDate = item.once && item.once.date ? item.once.date : '';
+  const onceTime = item.once && item.once.time ? String(item.once.time).slice(0, 5) : '10:00';
+  const price = item.price == null || item.price === '' ? '' : String(item.price);
+  return `
+    <input type="hidden" data-g-id value="${escapeHtml(item.id || '')}">
+    <div class="form-grid" style="grid-template-columns: 1.4fr 0.7fr 0.7fr 0.7fr auto; gap:0.45rem; align-items:end;">
+      <div class="form-group" style="margin:0;"><label>Όνομα</label><input class="field" data-g-name type="text" value="${escapeHtml(item.name || '')}" maxlength="80"></div>
+      <div class="form-group" style="margin:0;"><label>Χωρητ.</label><input class="field" data-g-capacity type="number" min="1" max="200" value="${escapeHtml(String(item.capacity || 10))}"></div>
+      <div class="form-group" style="margin:0;"><label>Διάρκεια</label><input class="field" data-g-duration type="number" min="15" max="480" value="${escapeHtml(String(item.duration || 60))}"></div>
+      <div class="form-group" style="margin:0;"><label>Τιμή</label><input class="field" data-g-price type="number" min="0" step="any" value="${escapeHtml(price)}"></div>
+      <button type="button" class="btn btn-danger paused-lock" onclick="this.closest('.group-class-row').remove(); syncSettingsSaveState();" style="padding:0.5rem;" aria-label="Διαγραφή"><i data-lucide="trash-2" size="14"></i></button>
+    </div>
+    <div class="form-grid" style="margin-top:0.45rem; grid-template-columns: auto 1fr; gap:0.45rem; align-items:center;">
+      <label>Χρώμα <input type="color" data-g-color value="${escapeHtml(item.color || '#e11d48')}"></label>
+      <label class="remember-me" style="margin:0;"><input type="checkbox" data-g-active ${item.active === false ? '' : 'checked'}> Ενεργό</label>
+    </div>
+    <div class="form-group" style="margin-top:0.45rem;">
+      <label>Επανάληψη</label>
+      <select class="field" data-g-repeat onchange="syncGroupClassUi(this.closest('.group-class-row'))">
+        <option value="weekly" ${repeat === 'weekly' ? 'selected' : ''}>Κάθε εβδομάδα</option>
+        <option value="once" ${repeat === 'once' ? 'selected' : ''}>Μία φορά</option>
+      </select>
+    </div>
+    <div class="group-weekly" data-g-weekly ${repeat === 'once' ? 'hidden' : ''}>
+      <p class="settings-hint" style="margin:0.35rem 0;">Μέρες και ώρες</p>
+      <div class="group-days">${days}</div>
+    </div>
+    <div class="group-once form-grid" data-g-once ${repeat === 'once' ? '' : 'hidden'} style="margin-top:0.35rem; grid-template-columns:1fr 1fr; gap:0.45rem;">
+      <div class="form-group" style="margin:0;"><label>Ημερομηνία</label><input class="field" type="date" data-g-once-date value="${escapeHtml(onceDate)}"></div>
+      <div class="form-group" style="margin:0;"><label>Ώρα</label><input class="field" type="time" data-g-once-time value="${escapeHtml(onceTime)}"></div>
+    </div>
+  `;
+}
+
+function addGroupClassRow(cls) {
+  if (!groupsUnlockedOn() && !cls) return;
+  const list = document.getElementById('setGroupsList');
+  if (!list) return;
+  const row = document.createElement('div');
+  row.className = 'group-class-row';
+  row.innerHTML = groupClassRowHtml(cls || { name: '', capacity: 10, duration: 60, color: '#e11d48', active: true, repeat: 'weekly', slots: [{ weekday: 1, time: '10:00' }] });
+  list.appendChild(row);
+  row.querySelectorAll('[data-g-day]').forEach((box) => {
+    box.addEventListener('change', () => {
+      const day = box.getAttribute('data-g-day');
+      const time = row.querySelector(`[data-g-day-time="${day}"]`);
+      if (time) time.disabled = !box.checked;
+      syncSettingsSaveState();
+    });
+  });
+  row.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', syncSettingsSaveState));
+  lucide.createIcons();
+  syncGroupClassUi(row);
+  syncSettingsSaveState();
+}
+
+function syncGroupClassUi(scope) {
+  const roots = scope ? [scope] : [...document.querySelectorAll('#setGroupsList .group-class-row')];
+  roots.forEach((row) => {
+    const repeat = row.querySelector('[data-g-repeat]')?.value || 'weekly';
+    const weekly = row.querySelector('[data-g-weekly]');
+    const once = row.querySelector('[data-g-once]');
+    if (weekly) weekly.hidden = repeat !== 'weekly';
+    if (once) once.hidden = repeat !== 'once';
+  });
+}
+
+function readGroupsSettings() {
+  const unlocked = groupsUnlockedOn();
+  const classes = [];
+  document.querySelectorAll('#setGroupsList .group-class-row').forEach((row) => {
+    const name = (row.querySelector('[data-g-name]')?.value || '').trim();
+    if (!name) return;
+    const repeat = row.querySelector('[data-g-repeat]')?.value === 'once' ? 'once' : 'weekly';
+    const item = {
+      id: (row.querySelector('[data-g-id]')?.value || '').trim(),
+      name,
+      capacity: parseInt(row.querySelector('[data-g-capacity]')?.value, 10) || 10,
+      duration: parseInt(row.querySelector('[data-g-duration]')?.value, 10) || 60,
+      color: row.querySelector('[data-g-color]')?.value || '#e11d48',
+      active: !!(row.querySelector('[data-g-active]')?.checked),
+      repeat,
+      price: parseOptionalPrice(row.querySelector('[data-g-price]')?.value)
+    };
+    if (repeat === 'once') {
+      item.once = {
+        date: row.querySelector('[data-g-once-date]')?.value || '',
+        time: row.querySelector('[data-g-once-time]')?.value || ''
+      };
+      item.slots = [];
+    } else {
+      item.slots = [];
+      row.querySelectorAll('[data-g-day]:checked').forEach((box) => {
+        const day = Number(box.getAttribute('data-g-day'));
+        const time = row.querySelector(`[data-g-day-time="${day}"]`)?.value || '';
+        if (Number.isFinite(day) && time) item.slots.push({ weekday: day, time });
+      });
+    }
+    classes.push(item);
+  });
+  return {
+    enabled: unlocked && !!(document.getElementById('featGroupsEnabled')?.checked),
+    max_select: Math.min(10, Math.max(1, parseInt(document.getElementById('groupsMaxSelect')?.value, 10) || 3)),
+    horizon_days: Math.min(60, Math.max(1, parseInt(document.getElementById('groupsHorizonDays')?.value, 10) || 14)),
+    classes: unlocked ? classes : []
+  };
+}
+
 async function saveSettings(e) {
   e.preventDefault();
   if (denyIfPaused()) return;
@@ -8876,7 +9223,8 @@ async function saveSettings(e) {
           feedback: document.getElementById('featFeedback') ? document.getElementById('featFeedback').checked : true,
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
-        }
+        },
+        groups: readGroupsSettings()
       })
     });
 

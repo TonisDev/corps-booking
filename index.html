@@ -452,6 +452,11 @@
 
             <div class="book-step hidden" id="stepDate" data-step="date" hidden>
                 <div id="miniCal" class="mini-cal" aria-live="polite"></div>
+                <div id="groupSessionsPanel" class="group-sessions-panel hidden" hidden>
+                    <p class="field-label" id="groupSessionsLabel">Διαθέσιμες ώρες group</p>
+                    <p class="field-help" id="groupSessionsHint"></p>
+                    <div id="groupSessionsList" class="group-sessions-list" role="listbox" aria-multiselectable="true"></div>
+                </div>
                 <p id="dayWaitBanner" class="field-help field-help-wait hidden" hidden></p>
                 <input type="hidden" id="date" value="">
                 <button type="button" id="dateNext" class="step-next" disabled>Συνέχεια</button>
