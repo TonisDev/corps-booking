@@ -1234,11 +1234,25 @@ body.is-paused .paused-lock {
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+.contact-book-row {
+  display: flex;
+  justify-content: flex-start;
+}
+.contact-book-row .btn {
+  width: auto;
+  min-width: 0;
+  padding-inline: 1rem;
+}
 .contact-history-title {
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
   font-weight: 750;
   color: var(--text-muted);
+}
+#customerUpcomingWrap[hidden] { display: none !important; }
+#customerUpcomingWrap .customer-list,
+#customerHistory.customer-list {
+  max-height: 28vh;
 }
 #customerBrowse[hidden],
 #customerDetail[hidden] { display: none !important; }

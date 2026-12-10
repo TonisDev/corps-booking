@@ -375,12 +375,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const contact = shopCustomers.find((row) => row.contact_key === openContactKey);
     if (contact) openBookingFromCustomer(contact);
   });
-  document.getElementById('customerHistory')?.addEventListener('click', (event) => {
+  const openContactVisit = (event) => {
     const row = event.target.closest('[data-visit-id]');
     if (!row) return;
     const found = allAppointments.find((item) => item.id === row.getAttribute('data-visit-id'));
     if (found) openAppointmentDetails(found);
-  });
+  };
+  document.getElementById('customerHistory')?.addEventListener('click', openContactVisit);
+  document.getElementById('customerUpcoming')?.addEventListener('click', openContactVisit);
   document.getElementById('rescheduleDate')?.addEventListener('change', () => {
     if (document.getElementById('rescheduleGroup')?.style.display !== 'none') renderRescheduleTimePicker();
   });
@@ -2407,8 +2409,18 @@ function visitWhen(item) {
   return `${formatGreekDate(item.date)}${time ? ' · ' + time : ''}`;
 }
 
-function visitRowsHtml(items) {
-  if (!items.length) return '<p class="today-empty">Δεν έχει προηγούμενο ραντεβού.</p>';
+function isUpcomingVisit(item) {
+  if (!item) return false;
+  if (item.status === 'CANCELLED' || item.status === 'REJECTED' || item.status === 'NO_SHOW') return false;
+  if (isUnscheduled(item)) return true;
+  if (!item.date) return false;
+  return !isPastAppointment(item);
+}
+
+function visitRowsHtml(items, emptyText) {
+  if (!items.length) {
+    return `<p class="today-empty">${escapeHtml(emptyText || 'Δεν έχει προηγούμενο ραντεβού.')}</p>`;
+  }
   return items.map((item) => {
     const ago = !isUnscheduled(item) && item.date ? visitAgo(item.date) : '';
     return `<button type="button" class="apt-row" data-visit-id="${escapeHtml(item.id)}">
@@ -2418,6 +2430,16 @@ function visitRowsHtml(items) {
       </div>
     </button>`;
   }).join('');
+}
+
+function splitContactVisits(items) {
+  const upcoming = items
+    .filter(isUpcomingVisit)
+    .sort((a, b) => `${a.date || ''}T${a.start_time || ''}`.localeCompare(`${b.date || ''}T${b.start_time || ''}`));
+  const history = items
+    .filter((item) => !isUpcomingVisit(item))
+    .sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
+  return { upcoming, history };
 }
 
 function contactVisitSummary(items) {
@@ -2539,17 +2561,26 @@ function refreshOpenCustomer() {
 
 function renderCustomerDetail(contact) {
   const visits = contactAppointments(contact);
+  const { upcoming, history } = splitContactVisits(visits);
   const displayName = contact.name || 'Χωρίς όνομα';
   const name = document.getElementById('customerDetailName');
   const avatar = document.getElementById('customerDetailAvatar');
   const fields = document.getElementById('customerDetailFields');
   const last = document.getElementById('customerDetailLast');
-  const history = document.getElementById('customerHistory');
+  const upcomingWrap = document.getElementById('customerUpcomingWrap');
+  const upcomingList = document.getElementById('customerUpcoming');
+  const historyList = document.getElementById('customerHistory');
   if (name) name.textContent = displayName;
   if (avatar) avatar.textContent = contactInitial(displayName);
   if (fields) fields.innerHTML = contactFieldsHtml(contact);
   if (last) last.textContent = contactVisitSummary(visits);
-  if (history) history.innerHTML = visitRowsHtml(visits);
+  if (upcomingWrap && upcomingList) {
+    upcomingWrap.hidden = !upcoming.length;
+    upcomingList.innerHTML = upcoming.length ? visitRowsHtml(upcoming) : '';
+  }
+  if (historyList) {
+    historyList.innerHTML = visitRowsHtml(history, 'Δεν έχει προηγούμενο ραντεβού.');
+  }
   const reviews = document.getElementById('customerDetailReviews');
   if (reviews) {
     const mine = shopFeedback.filter((row) => row.contact_key && row.contact_key === contact.contact_key);
