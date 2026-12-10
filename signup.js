@@ -325,7 +325,9 @@ function fillSummary() {
   const logoLabel = logoDataUrl ? 'Αρχείο εικόνας' : (logoUrl || 'Χωρίς λογότυπο');
   const rows = [
     ['Επιχείρηση', nameInput.value.trim(), 0],
-    ['Σύνδεσμος', `${codeInput.value.trim().toLowerCase() || '…'}.quickbook.gr`, 0],
+    ['Σύνδεσμος', (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(codeInput.value)
+      ? window.QBShopUrl.shopPublicUrl(codeInput.value).replace(/^https:\/\//, '').replace(/\/$/, '')
+      : `${(codeInput.value.trim().toLowerCase() || '…')}.quickbook.gr`), 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
     ['Θέμα', selectedTheme().label, 3],
     ['Λογότυπο', logoLabel, 4],
@@ -426,8 +428,12 @@ function validate(index) {
     if (!nameInput.value.trim()) return 'Γράψε το όνομα της επιχείρησης.';
     const code = codeInput.value.trim().toLowerCase();
     codeInput.value = code;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || code.length < 2) {
-      return 'Ο σύνδεσμος θέλει πεζά λατινικά, αριθμούς και παύλες, π.χ. studio-name.';
+    const Q = window.QBShopUrl;
+    if (!Q || !Q.isValidShopCodeShape(code)) {
+      return 'Ο σύνδεσμος θέλει πεζά λατινικά, αριθμούς και παύλες, π.χ. studio-name (όχι μόνο αριθμοί).';
+    }
+    if (!Q.isAssignableShopCode(code)) {
+      return 'Αυτός ο σύνδεσμος δεν είναι διαθέσιμος. Διάλεξε άλλον.';
     }
   }
   if (index === 1) {
@@ -463,18 +469,26 @@ function validate(index) {
 
 function paintRules() {
   const code = codeInput.value.trim().toLowerCase();
+  codeInput.value = code;
   const codeRule = document.getElementById('signupCodeRule');
-  const codeOk = code.length >= 2 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code);
+  const Q = window.QBShopUrl;
+  const shapeOk = Q ? Q.isValidShopCodeShape(code) : (code.length >= 2 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code));
+  const codeOk = Q ? Q.isAssignableShopCode(code) : shapeOk;
   if (!code) {
-    codeRule.textContent = 'Πεζά λατινικά, αριθμοί και παύλες. Από 2 χαρακτήρες, π.χ. nikos.';
+    codeRule.textContent = 'Θα γίνει https://το-όνομά-σου.quickbook.gr — πεζά λατινικά, αριθμοί και παύλες.';
     codeRule.className = 'wizard-rule';
-  } else if (!codeOk) {
+  } else if (!shapeOk) {
     codeRule.textContent = code.length < 2
       ? `Ο σύνδεσμος θέλει τουλάχιστον 2 χαρακτήρες. Τώρα έχει ${code.length}.`
-      : 'Μόνο πεζά λατινικά, αριθμοί και παύλες. Τα ελληνικά και τα σύμβολα δεν περνάνε.';
+      : (/^\d+$/.test(code)
+        ? 'Ο σύνδεσμος δεν μπορεί να είναι μόνο αριθμοί.'
+        : 'Μόνο πεζά λατινικά, αριθμοί και παύλες. Τα ελληνικά και τα σύμβολα δεν περνάνε.');
+    codeRule.className = 'wizard-rule is-bad';
+  } else if (!codeOk) {
+    codeRule.textContent = 'Αυτό το όνομα είναι δεσμευμένο. Δοκίμασε π.χ. ' + code + '-shop.';
     codeRule.className = 'wizard-rule is-bad';
   } else {
-    codeRule.textContent = 'Ο σύνδεσμος είναι εντάξει.';
+    codeRule.textContent = 'Η φόρμα σου: ' + Q.shopPublicUrl(code);
     codeRule.className = 'wizard-rule is-ok';
   }
   const pass = document.getElementById('signupPass').value;
@@ -728,7 +742,10 @@ function syncSignupNameSubtitleTip() {
 }
 
 nameInput.addEventListener('input', () => {
-  if (!codeEdited) codeInput.value = slugify(nameInput.value);
+  if (!codeEdited) {
+    codeInput.value = slugify(nameInput.value);
+    paintRules();
+  }
   syncSignupNameSubtitleTip();
   if (step === 3) {
     paintPreview();
@@ -736,7 +753,11 @@ nameInput.addEventListener('input', () => {
   }
 });
 syncSignupNameSubtitleTip();
-codeInput.addEventListener('input', () => { codeEdited = true; });
+codeInput.addEventListener('input', () => {
+  codeEdited = true;
+  paintRules();
+  if (document.getElementById('signupSummary')?.children?.length) fillSummary();
+});
 colorInput.addEventListener('input', paintPreview);
 document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
   input.addEventListener('input', paintPreview);
@@ -1104,10 +1125,19 @@ form.addEventListener('submit', async (event) => {
     document.getElementById('wizardDone').hidden = false;
     const code = data.business_code || payload.business_code;
     try { localStorage.setItem('qb_welcome_due', code); } catch (err) {}
+    const formUrl = (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(code))
+      ? window.QBShopUrl.shopPublicUrl(code)
+      : `https://${encodeURIComponent(code)}.quickbook.gr/`;
     document.getElementById('wizardDoneText').textContent = data.message || 'Στείλαμε σύνδεσμο στο email σου. Άνοιξέ τον για να ενεργοποιηθεί ο πίνακας.';
     const pending = data.pending_verification !== false;
     document.getElementById('wizardDoneKicker').textContent = pending ? 'Ένα βήμα ακόμα' : 'Έτοιμο';
     document.getElementById('wizardDoneTitle').textContent = pending ? 'Κοίτα το email σου' : 'Το προφίλ δημιουργήθηκε';
+    const doneForm = document.getElementById('wizardDoneFormLink');
+    if (doneForm) {
+      doneForm.hidden = false;
+      doneForm.href = formUrl;
+      doneForm.textContent = formUrl.replace(/^https:\/\//, '').replace(/\/$/, '');
+    }
     const doneLink = document.getElementById('wizardDoneLink');
     doneLink.hidden = pending;
     doneLink.href = `manager.html?code=${encodeURIComponent(code)}`;

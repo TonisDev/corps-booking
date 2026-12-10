@@ -1,42 +1,19 @@
         // [SECTION: JS-SETUP]
         const API_BASE_URL = "https://corporate-bookings.tonisdevv.workers.dev";
-        const PUBLIC_HOST = 'quickbook.gr';
-        const RESERVED_SHOP_SUBDOMAINS = {
-          www: 1, api: 1, app: 1, admin: 1, manager: 1, super: 1, sa: 1, mail: 1, smtp: 1, ftp: 1,
-          cdn: 1, static: 1, assets: 1, img: 1, images: 1, logos: 1, docs: 1, help: 1, support: 1,
-          status: 1, staging: 1, dev: 1, test: 1, demo: 1, embed: 1, widget: 1, pay: 1, billing: 1,
-          login: 1, signup: 1, auth: 1, secure: 1, account: 1, accounts: 1, dashboard: 1,
-          portal: 1, shop: 1, store: 1, booking: 1, book: 1, quickbook: 1, rhapsodus: 1
-        };
         const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember', 'custom'];
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const THEME_TONE_DEFAULT = { bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', field: '#f1f5f9', border: '#e2e8f0' };
         const urlParams = new URLSearchParams(window.location.search);
         const queryPolluted = ['business_code', 'c', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
-
-        function isClientShopCode(code) {
-          return typeof code === 'string' && code.length >= 2 && code.length <= 48
-            && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code)
-            && !RESERVED_SHOP_SUBDOMAINS[code];
-        }
-
-        function shopCodeFromHost() {
-          const host = String(location.hostname || '').toLowerCase();
-          if (!host.endsWith('.' + PUBLIC_HOST)) return '';
-          const sub = host.slice(0, -(PUBLIC_HOST.length + 1));
-          if (!sub || sub.includes('.') || !isClientShopCode(sub)) return '';
-          return sub;
-        }
+        const Q = window.QBShopUrl;
 
         function resolveBusinessCode() {
-          if (queryPolluted) return null;
-          const fromHost = shopCodeFromHost();
+          if (queryPolluted || !Q) return null;
+          const fromHost = Q.shopCodeFromHost(location.hostname);
           if (fromHost) return fromHost;
-          const host = String(location.hostname || '').toLowerCase();
-          const devHost = host === 'localhost' || host === '127.0.0.1' || /\.github\.io$/i.test(host);
-          if (!devHost) return null;
-          const fromQuery = String(urlParams.get('business_code') || urlParams.get('c') || '').trim().toLowerCase();
-          return isClientShopCode(fromQuery) ? fromQuery : null;
+          if (!Q.isDevHost(location.hostname)) return null;
+          const fromQuery = Q.normalizeCode(urlParams.get('business_code') || urlParams.get('c') || '');
+          return Q.isAssignableShopCode(fromQuery) ? fromQuery : null;
         }
 
         const business_code = resolveBusinessCode();

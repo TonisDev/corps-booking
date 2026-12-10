@@ -50,7 +50,7 @@
                     <label>Σύνδεσμος πελατών
                         <span class="wizard-linkbar"><span class="wizard-link-prefix">https://</span><input id="signupCode" name="business_code" required maxlength="48" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="studio-name" aria-label="Κωδικός συνδέσμου"><span class="wizard-link-suffix">.quickbook.gr</span></span>
                     </label>
-                    <p class="wizard-rule" id="signupCodeRule">Πεζά λατινικά, αριθμοί και παύλες. Από 2 χαρακτήρες, π.χ. nikos.</p>
+                    <p class="wizard-rule" id="signupCodeRule">Θα γίνει https://το-όνομά-σου.quickbook.gr — πεζά λατινικά, αριθμοί και παύλες.</p>
                 </section>
                 <section class="wizard-step" data-step="1" hidden>
                     <label>Email
@@ -234,12 +234,14 @@
             <p class="wizard-kicker" id="wizardDoneKicker">Ένα βήμα ακόμα</p>
             <h1 id="wizardDoneTitle">Κοίτα το email σου</h1>
             <p class="wizard-lead" id="wizardDoneText"></p>
+            <p class="wizard-rule" style="margin:0.35rem 0 0.85rem;">Φόρμα πελατών: <a id="wizardDoneFormLink" href="#" target="_blank" rel="noopener"></a></p>
             <a class="home-lead-submit home-create-link" id="wizardDoneLink" href="manager.html" hidden>Είσοδος στον πίνακα</a>
             <button type="button" class="home-lead-submit" id="wizardResend" hidden>Στείλε ξανά τον σύνδεσμο</button>
             <p class="wizard-lead" id="wizardResendStatus"></p>
         </section>
     </main>
+    <script src="shop-url.js?v=20261210g"></script>
     <script src="color-picker.js?v=20261208a"></script>
-    <script src="signup.js?v=20261210f"></script>
+    <script src="signup.js?v=20261210g"></script>
 </body>
 </html>
