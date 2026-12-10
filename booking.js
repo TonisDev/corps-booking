@@ -1336,16 +1336,10 @@
                         });
                     }
                     clearPendingDayWaitlist();
-                    bookingForm.reset();
-                    dateInput.value = '';
-                    monthBusyCache = {};
-                    resetTimePickers();
-                    hideWaitlistBox();
-                    slotHint.textContent = 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.';
-                    slotHint.className = 'field-help';
-                    renderServiceCards();
-                    goToStep('service');
-                    showSuccessDialog('Το αίτημα φάνηκε στον πίνακα δίπλα. Σε πραγματικό κατάστημα θα ερχόταν για έγκριση.', '');
+                    showBookingDone(payload, {
+                        status: payload.waitlist ? 'WAITLIST' : 'PENDING',
+                        message: 'Το αίτημα φάνηκε στον πίνακα δίπλα. Σε πραγματικό κατάστημα θα ερχόταν για έγκριση.'
+                    });
                     return;
                 }
                 const res = await fetch(`${API_BASE_URL}/api/${business_code}/bookings`, {
@@ -1362,25 +1356,12 @@
                 if (res.ok) {
                     clearPendingDayWaitlist();
                     const successText = data.message || businessData?.success_message || 'Η κράτηση ολοκληρώθηκε επιτυχώς!';
+                    const status = String(data.status || (payload.waitlist ? 'WAITLIST' : 'PENDING')).toUpperCase();
                     let calendarUrl = '';
-                    if (data.status !== 'WAITLIST' && !isRequestMode()) {
+                    if (status !== 'WAITLIST' && !isRequestMode()) {
                         calendarUrl = generateGoogleCalendarUrl(payload.service_name, payload.date, payload.time, payload.duration);
                     }
-                    bookingForm.reset();
-                    dateInput.value = '';
-                    monthBusyCache = {};
-                    resetTimePickers();
-                    hideWaitlistBox();
-                    slotHint.textContent = isRequestMode()
-                        ? 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.'
-                        : 'Επιλέξτε από τις διαθέσιμες ώρες.';
-                    slotHint.className = 'field-help';
-                    document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
-                    renderServiceCards();
-                    goToStep('service');
-                    responseContainer.classList.add('hidden');
-                    gcalBtn.classList.add('hidden');
-                    showSuccessDialog(successText, calendarUrl);
+                    showBookingDone(payload, { status, message: successText, calendarUrl });
                 } else {
                     responseMessage.className = 'text-red-600';
                     responseMessage.textContent = data.error || 'Προέκυψε σφάλμα.';
@@ -2064,6 +2045,11 @@
         }
 
         function revealBookingResponse() {
+            const donePanel = document.getElementById('bookingDonePanel');
+            if (donePanel) {
+                donePanel.classList.add('hidden');
+                donePanel.hidden = true;
+            }
             responseContainer.classList.remove('hidden');
             const card = responseContainer.closest('.booking-card');
             if (card) card.classList.add('is-answered');
@@ -2075,6 +2061,111 @@
                 responseContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 responseMessage.focus({ preventScroll: true });
             }, 60);
+        }
+
+        function bookingDoneBadgeFor(status) {
+            const s = String(status || '').toUpperCase();
+            if (s === 'WAITLIST') return { text: 'Λίστα αναμονής', cls: 'is-waitlist' };
+            if (s === 'BOOKED' || s === 'CONFIRMED') return { text: 'Επιβεβαιωμένο', cls: 'is-booked' };
+            return { text: 'Προς έγκριση', cls: '' };
+        }
+
+        function buildDoneSummaryHtml(payload) {
+            const service = String(payload?.service_name || '').trim();
+            const dateStr = String(payload?.date || '').trim();
+            const time = String(payload?.time || '').slice(0, 5);
+            const queued = !!payload?.waitlist;
+            const rows = [];
+            if (service) rows.push(`<li><strong>Υπηρεσία:</strong> ${escapeHtml(service)}</li>`);
+            if (dateStr) {
+                if (queued) {
+                    rows.push(`<li><strong>Λίστα αναμονής:</strong> ${escapeHtml(formatDayLabel(dateStr))}${time ? ` · προτίμηση ${escapeHtml(time)}` : ' · χωρίς συγκεκριμένη ώρα'}</li>`);
+                } else {
+                    rows.push(`<li><strong>Ραντεβού:</strong> ${escapeHtml(formatDayLabel(dateStr))}${time ? ` · ${escapeHtml(time)}` : ''}</li>`);
+                }
+            }
+            if (payload?.waitlist_day) {
+                rows.push(`<li><strong>Λίστα αναμονής:</strong> ${escapeHtml(formatDayLabel(payload.waitlist_day))} · χωρίς συγκεκριμένη ώρα</li>`);
+            }
+            if (!rows.length) return '';
+            return `<p class="booking-summary-title">Η κράτησή σας</p><ul>${rows.join('')}</ul>`;
+        }
+
+        function showBookingDone(payload, { status = 'PENDING', message = '', calendarUrl = '' } = {}) {
+            const panel = document.getElementById('bookingDonePanel');
+            const badge = document.getElementById('bookingDoneBadge');
+            const summary = document.getElementById('bookingDoneSummary');
+            const note = document.getElementById('bookingDoneNote');
+            if (!panel || !badge || !summary) {
+                showSuccessDialog(message || 'Η κράτηση καταχωρήθηκε.', calendarUrl);
+                return;
+            }
+            const meta = bookingDoneBadgeFor(status);
+            badge.textContent = meta.text;
+            badge.className = `booking-done-badge${meta.cls ? ` ${meta.cls}` : ''}`;
+            summary.innerHTML = buildDoneSummaryHtml(payload);
+            if (note) {
+                note.textContent = message
+                    || (meta.cls === 'is-booked'
+                        ? 'Η κράτηση καταχωρήθηκε.'
+                        : meta.cls === 'is-waitlist'
+                            ? 'Μπήκατε στη λίστα αναμονής. Θα ενημερωθείτε αν ανοίξει θέση.'
+                            : 'Το αίτημα στάλθηκε στο κατάστημα και είναι προς έγκριση.');
+            }
+            if (calendarUrl) {
+                gcalBtn.href = calendarUrl;
+                gcalBtn.classList.remove('hidden');
+            } else {
+                gcalBtn.classList.add('hidden');
+            }
+            responseMessage.textContent = '';
+            responseMessage.className = '';
+            panel.classList.remove('hidden');
+            panel.hidden = false;
+            bookingForm.classList.add('hidden');
+            if (bookProgress) bookProgress.hidden = true;
+            if (bookBack) bookBack.hidden = true;
+            if (bookKicker) bookKicker.hidden = true;
+            responseContainer.classList.remove('hidden');
+            const card = responseContainer.closest('.booking-card');
+            if (card) card.classList.add('is-answered');
+            window.setTimeout(() => {
+                responseContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                document.getElementById('bookAgainBtn')?.focus({ preventScroll: true });
+            }, 60);
+        }
+
+        function startAnotherBooking() {
+            const panel = document.getElementById('bookingDonePanel');
+            if (panel) {
+                panel.classList.add('hidden');
+                panel.hidden = true;
+            }
+            responseContainer.classList.add('hidden');
+            responseContainer.closest('.booking-card')?.classList.remove('is-answered');
+            responseMessage.textContent = '';
+            gcalBtn.classList.add('hidden');
+            bookingForm.reset();
+            dateInput.value = '';
+            monthBusyCache = {};
+            waitlistMode = false;
+            notifyTakenTime = '';
+            clearPendingDayWaitlist();
+            resetTimePickers();
+            hideWaitlistBox();
+            slotHint.textContent = isRequestMode()
+                ? 'Επιλέξτε μέρα και ώρα. Θα ενημερωθείτε σύντομα για την έγκριση του ραντεβού σας.'
+                : 'Επιλέξτε από τις διαθέσιμες ώρες.';
+            slotHint.className = 'field-help';
+            document.getElementById('submitBtnText').textContent = defaultSubmitLabel();
+            renderServiceCards();
+            bookingForm.classList.remove('hidden');
+            if (bookProgress) bookProgress.hidden = false;
+            if (bookKicker) bookKicker.hidden = false;
+            goToStep('service');
+            window.setTimeout(() => {
+                bookingForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 40);
         }
 
         // [SECTION: JS-SUBMIT] — POST /bookings (slots | request | waitlist)
@@ -2208,6 +2299,7 @@ document.addEventListener('keydown', (event) => {
 document.getElementById('shopInfoBtn')?.addEventListener('click', openShopInfo);
 document.getElementById('sharePageBtn')?.addEventListener('click', shareBookingPage);
 document.getElementById('successOk')?.addEventListener('click', closeSuccessDialog);
+document.getElementById('bookAgainBtn')?.addEventListener('click', startAnotherBooking);
 document.getElementById('shopInfoModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'shopInfoModal') closeShopInfo();
 });

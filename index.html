@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261210a">
+    <link rel="stylesheet" href="style.css?v=20261210b">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -529,8 +529,14 @@
         </form>
         <!-- Μηνύματα Επιτυχίας / Google Calendar Action -->
         <div id="responseContainer" class="response-box hidden" aria-live="polite">
+            <div id="bookingDonePanel" class="booking-done hidden" hidden>
+                <p id="bookingDoneBadge" class="booking-done-badge">Προς έγκριση</p>
+                <div id="bookingDoneSummary" class="booking-summary"></div>
+                <p id="bookingDoneNote" class="booking-done-note"></p>
+                <a id="gcalBtn" href="#" target="_blank" class="hidden">Προσθήκη στο Google Calendar</a>
+                <button type="button" id="bookAgainBtn" class="book-again-btn">Θέλετε να κάνετε άλλη κράτηση;</button>
+            </div>
             <div id="responseMessage" tabindex="-1"></div>
-            <a id="gcalBtn" href="#" target="_blank" class="hidden">Προσθήκη στο Google Calendar</a>
         </div>
         <div id="loadingError" class="form-error hidden">Η επιχείρηση δεν βρέθηκε ή υπάρχει πρόβλημα σύνδεσης.</div>
         <p class="qb-credit" id="qbCredit">
@@ -643,6 +649,6 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261210a"></script>
+    <script src="booking.js?v=20261210b"></script>
 </body>
 </html>

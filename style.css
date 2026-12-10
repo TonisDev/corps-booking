@@ -2486,6 +2486,63 @@ select:disabled, .time-dropdown-btn:disabled {
 }
 
 .response-box { margin-top: 1.15rem; text-align: center; }
+.booking-done {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.booking-done[hidden],
+.booking-done.hidden { display: none !important; }
+.booking-done-badge {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: color-mix(in srgb, #d97706 16%, var(--field-bg, #fff));
+  color: #b45309;
+  border: 1px solid color-mix(in srgb, #d97706 35%, transparent);
+}
+.booking-done-badge.is-booked {
+  background: color-mix(in srgb, #16a34a 14%, var(--field-bg, #fff));
+  color: #15803d;
+  border-color: color-mix(in srgb, #16a34a 32%, transparent);
+}
+.booking-done-badge.is-waitlist {
+  background: color-mix(in srgb, #2563eb 12%, var(--field-bg, #fff));
+  color: #1d4ed8;
+  border-color: color-mix(in srgb, #2563eb 30%, transparent);
+}
+.booking-done-note {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-color);
+  text-align: center;
+}
+.book-again-btn {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.15rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--brand-color) 35%, var(--border-color));
+  background: transparent;
+  color: var(--brand-color);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.book-again-btn:hover {
+  background: color-mix(in srgb, var(--brand-color) 8%, transparent);
+  border-color: var(--brand-color);
+}
 #responseMessage {
   font-size: 0.95rem;
   font-weight: 600;

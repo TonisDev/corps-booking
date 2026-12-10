@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="form-preview.css?v=20261210a">
+    <link rel="stylesheet" href="form-preview.css?v=20261210b">
 </head>
 <body>
     <div class="glow" aria-hidden="true"></div>
@@ -161,8 +161,14 @@
                     </form>
 
                     <div id="responseContainer" class="response-box hidden" aria-live="polite">
+                        <div id="bookingDonePanel" class="booking-done hidden" hidden>
+                            <p id="bookingDoneBadge" class="booking-done-badge">Προς έγκριση</p>
+                            <div id="bookingDoneSummary" class="booking-summary"></div>
+                            <p id="bookingDoneNote" class="booking-done-note"></p>
+                            <a id="gcalBtn" href="#" target="_blank" class="hidden">Προσθήκη στο Google Calendar</a>
+                            <button type="button" id="bookAgainBtn" class="book-again-btn">Θέλετε να κάνετε άλλη κράτηση;</button>
+                        </div>
                         <div id="responseMessage" tabindex="-1"></div>
-                        <a id="gcalBtn" href="#" target="_blank" class="hidden">Προσθήκη στο Google Calendar</a>
                     </div>
                     <div id="loadingError" class="form-error hidden">Η επιχείρηση δεν βρέθηκε ή υπάρχει πρόβλημα σύνδεσης.</div>
                     <p class="qb-credit" id="qbCredit">
@@ -225,6 +231,6 @@
         </div>
     </div>
     <script src="form-preview.js?v=20260927a"></script>
-    <script src="booking.js?v=20261210a"></script>
+    <script src="booking.js?v=20261210b"></script>
 </body>
 </html>
