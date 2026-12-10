@@ -2852,7 +2852,8 @@ const reminderEventClock = {
   outside: true,
   anyTime: true,
   label: 'Ώρα συμβάντος',
-  emptyHint: 'Διάλεξε μέρα για την ώρα του συμβάντος.'
+  emptyHint: 'Διάλεξε μέρα για την ώρα του συμβάντος.',
+  onChange: () => onReminderEventTimeChanged()
 };
 
 const reminderAlertClock = {
@@ -2866,7 +2867,8 @@ const reminderAlertClock = {
   anyTime: true,
   optional: true,
   label: 'Ώρα ειδοποίησης',
-  emptyHint: 'Προαιρετικό · κενό = ειδοποίηση στην ώρα του συμβάντος.'
+  emptyHint: 'Μόνο μέχρι την ώρα του συμβάντος.',
+  onChange: () => onReminderAlertClockPicked()
 };
 
 function selectedClockMinutes(hourId, minuteId) {
@@ -3056,14 +3058,19 @@ function renderClockPicker(spec, opts) {
     return;
   }
   let allowed = clockPoolSlots(spec, working).slice();
+  const maxMins = Number(spec.maxMinutes);
+  if (Number.isFinite(maxMins)) {
+    allowed = allowed.filter((mins) => mins <= maxMins);
+  }
   const selectedMins = selectedClockMinutes(spec.hour, spec.minute);
   if (selectedMins != null && !allowed.includes(selectedMins)) {
     if (!spec.anyTime) {
       spec.outside = true;
       if (toggle) toggle.classList.add('is-on');
       allowed = bookOutsideSlots().slice();
+      if (Number.isFinite(maxMins)) allowed = allowed.filter((mins) => mins <= maxMins);
     }
-    if (!allowed.includes(selectedMins)) {
+    if (!allowed.includes(selectedMins) && (!Number.isFinite(maxMins) || selectedMins <= maxMins)) {
       allowed.push(selectedMins);
       allowed.sort((a, b) => a - b);
     }
@@ -3112,6 +3119,7 @@ function renderClockPicker(spec, opts) {
       applyClockMinutes(spec.hour, spec.minute, hour * 60 + parseInt(minuteAttr, 10));
     }
     renderClockPicker(spec);
+    if (typeof spec.onChange === 'function') spec.onChange();
   };
   picker.innerHTML = `
     <div class="book-clock is-wheel" role="group" aria-label="${escapeHtml(spec.label || 'Ώρα')}">
@@ -3155,8 +3163,10 @@ function renderBlockClocks(opts) {
 }
 
 function renderReminderTimePicker(opts) {
-  renderClockPicker(reminderEventClock, opts);
-  renderClockPicker(reminderAlertClock, opts);
+  const eventWrap = document.getElementById('reminderEventClockWrap');
+  const alertWrap = document.getElementById('reminderAlertClockWrap');
+  if (eventWrap && !eventWrap.hidden) renderClockPicker(reminderEventClock, opts);
+  if (alertWrap && !alertWrap.hidden) renderClockPicker(reminderAlertClock, opts);
 }
 
 function selectedReminderClockTime(hourId, minuteId) {
@@ -3185,24 +3195,168 @@ function setReminderClockValue(hourId, minuteId, raw) {
 
 function setReminderEventTimeValue(raw) {
   setReminderClockValue('reminderEventHour', 'reminderEventMinute', raw);
+  syncReminderEventTimeBtn();
 }
 
 function setReminderAlertTimeValue(raw) {
   setReminderClockValue('reminderAlertHour', 'reminderAlertMinute', raw);
 }
 
-function defaultAlertBefore(eventTime) {
-  const match = String(eventTime || '').match(/^(\d{1,2}):(\d{2})$/);
-  if (!match) return '';
-  const total = Number(match[1]) * 60 + Number(match[2]) - 60;
-  if (total < 0) return '00:00';
-  return `${pad2(Math.floor(total / 60))}:${pad2(total % 60)}`;
+function clockToMinutes(raw) {
+  const match = String(raw || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
-function reminderAlertTimeOf(item) {
-  const alert = String(item && item.reminder_alert_time || '').slice(0, 5);
-  if (/^\d{2}:\d{2}$/.test(alert)) return alert;
-  return String(item && item.start_time || '').slice(0, 5);
+function stripReminderTitleTime(text) {
+  return String(text || '').replace(/\s*--\s*στις\s*\d{1,2}:\d{2}\s*$/i, '').trim();
+}
+
+function reminderAlertBeforeMinsOf(item) {
+  if (!item) return 60;
+  if (item.reminder_alert_before_mins != null && item.reminder_alert_before_mins !== '') {
+    const n = Number(item.reminder_alert_before_mins);
+    if (Number.isFinite(n) && n >= 0) return Math.min(7 * 24 * 60, Math.floor(n));
+  }
+  const eventMins = clockToMinutes(String(item.start_time || '').slice(0, 5));
+  const alertMins = clockToMinutes(String(item.reminder_alert_time || item.start_time || '').slice(0, 5));
+  if (eventMins == null || alertMins == null) return 60;
+  return Math.max(0, eventMins - alertMins);
+}
+
+function reminderAlertLabel(beforeMins) {
+  const n = Math.max(0, Number(beforeMins) || 0);
+  if (n === 0) return 'Την ώρα του συμβάντος';
+  if (n === 60) return '1 ώρα πριν';
+  if (n === 120) return '2 ώρες πριν';
+  if (n === 1440) return '1 μέρα πριν';
+  if (n % 1440 === 0) {
+    const days = n / 1440;
+    return days === 1 ? '1 μέρα πριν' : `${days} μέρες πριν`;
+  }
+  if (n % 60 === 0) {
+    const hours = n / 60;
+    return hours === 1 ? '1 ώρα πριν' : `${hours} ώρες πριν`;
+  }
+  return `${n} λεπτά πριν`;
+}
+
+function selectedReminderAlertBeforeMins() {
+  const raw = document.getElementById('reminderAlertBeforeMins')?.value;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 60;
+}
+
+function setReminderAlertBeforeMins(mins, opts = {}) {
+  const n = Math.max(0, Math.floor(Number(mins) || 0));
+  const el = document.getElementById('reminderAlertBeforeMins');
+  if (el) el.value = String(n);
+  const summary = document.getElementById('reminderAlertSummary');
+  if (summary) summary.textContent = reminderAlertLabel(n);
+  document.querySelectorAll('#reminderAlertPresets .span-btn').forEach((btn) => {
+    const key = btn.getAttribute('data-before');
+    let on = false;
+    if (key === 'custom') on = opts.custom === true || ![0, 60, 120, 1440].includes(n);
+    else on = String(n) === String(key);
+    btn.classList.toggle('is-on', on);
+  });
+  if (!opts.keepCustomOpen) {
+    const wrap = document.getElementById('reminderAlertClockWrap');
+    if (wrap && opts.custom !== true) wrap.hidden = true;
+  }
+}
+
+function syncReminderEventTimeBtn() {
+  const btn = document.getElementById('reminderEventTimeBtn');
+  const time = selectedReminderEventTime();
+  if (btn) btn.textContent = time ? `Στις ${time}` : 'Διάλεξε ώρα';
+}
+
+function toggleReminderEventClock() {
+  const wrap = document.getElementById('reminderEventClockWrap');
+  if (!wrap) return;
+  wrap.hidden = !wrap.hidden;
+  if (!wrap.hidden) renderClockPicker(reminderEventClock, { outside: true });
+}
+
+function syncReminderAlertClockMax() {
+  const eventMins = clockToMinutes(selectedReminderEventTime());
+  reminderAlertClock.maxMinutes = eventMins == null ? undefined : eventMins;
+}
+
+function onReminderEventTimeChanged() {
+  syncReminderEventTimeBtn();
+  syncReminderAlertClockMax();
+  const before = selectedReminderAlertBeforeMins();
+  const alertWrap = document.getElementById('reminderAlertClockWrap');
+  if (![0, 60, 120, 1440].includes(before)) {
+    const eventMins = clockToMinutes(selectedReminderEventTime());
+    const alertMins = clockToMinutes(selectedReminderAlertTime());
+    if (eventMins != null && alertMins != null && alertMins > eventMins) {
+      setReminderAlertBeforeMins(60);
+      if (alertWrap) alertWrap.hidden = true;
+      showToast('Η ειδοποίηση πρέπει να είναι μέχρι την ώρα του συμβάντος.', true);
+    } else if (eventMins != null && alertMins != null) {
+      setReminderAlertBeforeMins(eventMins - alertMins, { custom: true, keepCustomOpen: true });
+      if (alertWrap && !alertWrap.hidden) renderClockPicker(reminderAlertClock, { outside: true });
+    }
+  } else {
+    setReminderAlertBeforeMins(before);
+  }
+}
+
+function onReminderAlertClockPicked() {
+  syncReminderAlertClockMax();
+  const eventMins = clockToMinutes(selectedReminderEventTime());
+  const alertMins = clockToMinutes(selectedReminderAlertTime());
+  if (eventMins == null) {
+    showToast('Πρώτα βάλε ώρα συμβάντος.', true);
+    return;
+  }
+  if (alertMins == null) return;
+  if (alertMins > eventMins) {
+    setReminderAlertTimeValue(selectedReminderEventTime());
+    setReminderAlertBeforeMins(0, { custom: true, keepCustomOpen: true });
+    showToast('Η ειδοποίηση δεν μπορεί να είναι μετά το συμβάν.', true);
+    renderClockPicker(reminderAlertClock, { outside: true });
+    return;
+  }
+  setReminderAlertBeforeMins(eventMins - alertMins, { custom: true, keepCustomOpen: true });
+}
+
+function bindReminderAlertPresets() {
+  const root = document.getElementById('reminderAlertPresets');
+  if (!root || root.dataset.bound === '1') return;
+  root.dataset.bound = '1';
+  root.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-before]');
+    if (!btn) return;
+    const key = btn.getAttribute('data-before');
+    if (key === 'custom') {
+      const wrap = document.getElementById('reminderAlertClockWrap');
+      if (!wrap) return;
+      const eventTime = selectedReminderEventTime();
+      if (!eventTime) {
+        showToast('Πρώτα βάλε ώρα συμβάντος.', true);
+        return;
+      }
+      wrap.hidden = false;
+      const before = selectedReminderAlertBeforeMins();
+      const eventMins = clockToMinutes(eventTime);
+      const sameDayBefore = Math.min(before, eventMins == null ? 0 : eventMins);
+      if (eventMins != null) {
+        const alertMins = Math.max(0, eventMins - sameDayBefore);
+        setReminderAlertTimeValue(`${pad2(Math.floor(alertMins / 60))}:${pad2(alertMins % 60)}`);
+      }
+      syncReminderAlertClockMax();
+      setReminderAlertBeforeMins(sameDayBefore, { custom: true, keepCustomOpen: true });
+      renderClockPicker(reminderAlertClock, { outside: true });
+      return;
+    }
+    const wrap = document.getElementById('reminderAlertClockWrap');
+    if (wrap) wrap.hidden = true;
+    setReminderAlertBeforeMins(Number(key) || 0);
+  });
 }
 
 function shopHourWindow() {
@@ -4135,6 +4289,8 @@ function openDayBrief(force) {
 
 function maybeOpenDayBrief() {
   if (dayBriefOffered) return false;
+  // Αυτόματη σύνοψη μόνο πρωί (≥ 06:00 τοπική)· τη νύχτα όχι.
+  if (new Date().getHours() < 6) return false;
   dayBriefOffered = true;
   return openDayBrief(false);
 }
@@ -4613,16 +4769,17 @@ function greekWeekday(iso) {
 
 function reminderWhenLabel(item) {
   const eventTime = String(item && item.start_time || '').slice(0, 5);
-  const alertTime = reminderAlertTimeOf(item);
-  const alertBit = alertTime && alertTime !== eventTime ? ` · ειδοποίηση ${alertTime}` : '';
+  const alertBit = ` · ${reminderAlertLabel(reminderAlertBeforeMinsOf(item))}`;
   if (reminderRepeat(item) === 'daily') return `Κάθε μέρα · ${eventTime}${alertBit}`;
   if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα · ${greekWeekday(item.date)} · ${eventTime}${alertBit}`;
   return `${formatGreekDate(item.occurrence_date || item.date)} · ${eventTime}${alertBit}`;
 }
 
 function reminderTitle(item) {
-  const line = String((item && item.notes) || '').trim().split('\n')[0].trim();
-  return line || 'Συμβάν';
+  const line = stripReminderTitleTime(String((item && item.notes) || '').trim().split('\n')[0] || '');
+  const time = String(item && item.start_time || '').slice(0, 5);
+  if (!line) return time ? `Συμβάν -- στις ${time}` : 'Συμβάν';
+  return time ? `${line} -- στις ${time}` : line;
 }
 
 function reminderDisplayEnd(item) {
@@ -4660,31 +4817,30 @@ function openReminderModal(slot, item) {
   const eventMinuteEl = document.getElementById('reminderEventMinute');
   const repeatEl = document.getElementById('reminderRepeat');
   const title = document.getElementById('reminderModalTitle');
+  const eventWrap = document.getElementById('reminderEventClockWrap');
+  const alertWrap = document.getElementById('reminderAlertClockWrap');
   if (!idEl || !bodyEl || !dateEl || !eventHourEl || !eventMinuteEl) return;
+  bindReminderAlertPresets();
   idEl.value = item ? item.id : '';
-  bodyEl.value = item ? (item.notes || '') : '';
+  bodyEl.value = item ? stripReminderTitleTime(item.notes || '') : '';
   dateEl.value = (item && item.date) || (slot && slot.date) || todayISO();
   const eventTime = item && item.start_time
     ? String(item.start_time).slice(0, 5)
     : (slot && slot.hasTime ? `${pad2(Number(slot.hour))}:${pad2(Number(slot.minute))}` : '');
-  let alertTime = '';
-  if (item) {
-    const stored = String(item.reminder_alert_time || '').slice(0, 5);
-    alertTime = /^\d{2}:\d{2}$/.test(stored) ? stored : eventTime;
-  } else if (eventTime) {
-    alertTime = defaultAlertBefore(eventTime);
-  }
+  const beforeMins = item ? reminderAlertBeforeMinsOf(item) : 60;
   reminderEventClock.outside = true;
   reminderAlertClock.outside = true;
   setReminderEventTimeValue(eventTime);
-  setReminderAlertTimeValue(alertTime);
+  syncReminderAlertClockMax();
+  setReminderAlertBeforeMins(beforeMins);
+  if (eventWrap) eventWrap.hidden = true;
+  if (alertWrap) alertWrap.hidden = true;
   if (repeatEl) repeatEl.value = item ? reminderRepeat(item) : '';
   if (title) title.textContent = item ? 'Συμβάν / υπενθύμιση' : 'Νέο συμβάν / υπενθύμιση';
   syncReminderRepeatNote();
   closeModal('slotChoiceModal');
   closeModal('actionModal');
   openModal('reminderModal');
-  renderReminderTimePicker({ outside: true });
   setTimeout(() => bodyEl.focus({ preventScroll: true }), 40);
 }
 
@@ -4749,10 +4905,10 @@ async function completeReminder(id, date) {
 
 async function saveDayReminder(event) {
   event.preventDefault();
-  const body = document.getElementById('reminderBody')?.value.trim() || '';
+  const body = stripReminderTitleTime(document.getElementById('reminderBody')?.value.trim() || '');
   const date = document.getElementById('reminderDate')?.value || '';
   const time = selectedReminderEventTime();
-  const alertTime = selectedReminderAlertTime();
+  const beforeMins = selectedReminderAlertBeforeMins();
   const id = document.getElementById('reminderId')?.value || '';
   const repeat = document.getElementById('reminderRepeat')?.value || '';
   if (!body) {
@@ -4763,6 +4919,10 @@ async function saveDayReminder(event) {
     showToast('Βάλε ημέρα και ώρα συμβάντος.', true);
     return;
   }
+  if (beforeMins < 0) {
+    showToast('Η ειδοποίηση πρέπει να είναι μέχρι την ώρα του συμβάντος.', true);
+    return;
+  }
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder`, {
       method: 'POST',
@@ -4771,7 +4931,7 @@ async function saveDayReminder(event) {
         id,
         date,
         time,
-        alert_time: alertTime || time,
+        alert_before_mins: beforeMins,
         body,
         repeat
       })
@@ -4790,14 +4950,13 @@ async function saveDayReminder(event) {
 function openReminderDetails(item) {
   const occurrence = item.occurrence_date || (reminderRepeat(item) ? todayISO() : item.date);
   const eventTime = String(item.start_time || '').slice(0, 5);
-  const alertTime = reminderAlertTimeOf(item);
   document.getElementById('actTitle').textContent = 'Συμβάν / υπενθύμιση';
   document.getElementById('actDetails').innerHTML = `
     <div>
       <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(reminderWhenLabel(item))}</strong></div>
       <div class="detail-row"><span class="detail-k">Συμβάν</span> <strong class="detail-v">${escapeHtml(eventTime || '—')}</strong></div>
-      <div class="detail-row"><span class="detail-k">Ειδοποίηση</span> <strong class="detail-v">${escapeHtml(alertTime || eventTime || '—')}</strong></div>
-      <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(item.notes || '')}</p>
+      <div class="detail-row"><span class="detail-k">Ειδοποίηση</span> <strong class="detail-v">${escapeHtml(reminderAlertLabel(reminderAlertBeforeMinsOf(item)))}</strong></div>
+      <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(stripReminderTitleTime(item.notes || ''))}</p>
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');

@@ -1,4 +1,4 @@
-const QB_CACHE = 'qb-manager-v1';
+const QB_CACHE = 'qb-manager-v20261210b';
 const QB_SHELL = [
   './manager.html',
   './manager.js',
