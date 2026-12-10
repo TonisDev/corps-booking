@@ -2684,27 +2684,35 @@ select:disabled, .time-dropdown-btn:disabled {
 }
 .powered-by { color: var(--text-muted); opacity: 0.75; }
 .rhapsodus-stamp {
-  position: fixed;
-  right: 1rem;
-  bottom: 0.85rem;
-  z-index: 15;
+  position: static;
   margin: 0;
-  text-align: right;
+  width: 100%;
+  text-align: center;
   font-size: 0.7rem;
   letter-spacing: 0.04em;
   pointer-events: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .rhapsodus-stamp strong {
   font-weight: 700;
   color: var(--text-color);
 }
-/* Desktop: QuickBook κάτω ως footer · Rhapsodus σταθερά στη γωνία */
+/* Desktop: QuickBook κάτω ως footer · όλα κεντραρισμένα */
 @media (min-width: 641px) {
   .site-credits {
-    padding: 0 1rem 1.75rem;
+    padding: 0.5rem 1rem 1.75rem;
+    background: transparent;
+    border: 0;
+  }
+  .rhapsodus-stamp {
+    order: 1;
+    padding: 0.25rem 1rem 0;
   }
   .qb-credit {
-    padding: 1.75rem 1rem 0;
+    order: 2;
+    padding: 0.35rem 1rem 0;
     font-size: 0.8rem;
   }
 }
@@ -3006,28 +3014,19 @@ body.shop-info-open { overflow: hidden; }
   .response-box { scroll-margin-bottom: 5.5rem; }
   #responseMessage:focus { outline: none; }
   .booking-card.is-answered #submitBtn { position: static; }
-  /* Mobile: QuickBook πάνω από Powered by Rhapsodus */
+  /* Mobile: QuickBook πάνω από Powered by Rhapsodus · χωρίς περίγραμμα */
   .site-credits {
-    background: var(--card-bg);
-    padding: 0.15rem 0 calc(0.35rem + env(safe-area-inset-bottom));
+    background: transparent;
+    border: 0;
+    padding: 0.35rem 0 calc(0.55rem + env(safe-area-inset-bottom));
   }
   .qb-credit {
     order: 1;
-    padding: 0.55rem 1rem 0.15rem;
+    padding: 0.45rem 1rem 0.1rem;
   }
   .rhapsodus-stamp {
     order: 2;
-    position: static;
-    right: auto;
-    bottom: auto;
-    display: block;
-    width: 100%;
-    margin: 0;
-    padding: 0.2rem 1rem 0.65rem;
-    text-align: center;
-    background: transparent;
-    box-sizing: border-box;
-    z-index: auto;
+    padding: 0.15rem 1rem 0.45rem;
   }
   .shop-info-modal {
     padding: 0.75rem;

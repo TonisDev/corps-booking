@@ -655,20 +655,26 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
 }
 .foot > a:last-child { color: #8a847a; font-size: 0.82rem; }
 .rhapsodus-stamp {
-    position: fixed;
-    right: 1rem;
-    bottom: 0.75rem;
-    z-index: 5;
+    position: static;
     margin: 0;
+    width: 100%;
+    text-align: center;
     color: #8a847a;
     font-size: 0.7rem;
     letter-spacing: 0.04em;
     pointer-events: none;
+    background: transparent;
+    border: 0;
 }
 .rhapsodus-stamp strong { color: #f4f1ea; }
 @media (min-width: 641px) {
-  .site-credits { padding: 0 1rem 1.75rem; }
-  .qb-credit { padding: 1.75rem 1rem 0; }
+  .site-credits {
+    padding: 0.5rem 1rem 1.75rem;
+    background: transparent;
+    border: 0;
+  }
+  .rhapsodus-stamp { order: 1; padding: 0.25rem 1rem 0; }
+  .qb-credit { order: 2; padding: 0.35rem 1rem 0; }
 }
 
 .shop-info-modal, .success-modal {
@@ -749,16 +755,13 @@ body.shop-info-open { overflow: hidden; }
 @media (max-width: 640px) {
     #submitBtn { position: sticky; bottom: 0.6rem; z-index: 8; }
     .booking-card.is-answered #submitBtn { position: static; }
-    .site-credits { padding: 0.15rem 0 0.85rem; }
-    .qb-credit { order: 1; }
-    .rhapsodus-stamp {
-      order: 2;
-      position: static;
-      display: block;
-      width: 100%;
-      text-align: center;
-      padding: 0.2rem 1rem 0.65rem;
+    .site-credits {
+      padding: 0.35rem 0 0.85rem;
+      background: transparent;
+      border: 0;
     }
+    .qb-credit { order: 1; padding: 0.45rem 1rem 0.1rem; }
+    .rhapsodus-stamp { order: 2; padding: 0.15rem 1rem 0.45rem; }
     .foot { padding-bottom: 1rem; }
 }
 
