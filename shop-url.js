@@ -1,6 +1,12 @@
-/** Κοινό helper για δημόσιο URL καταστήματος: https://{code}.quickbook.gr/ */
+/** Κοινό helper για δημόσιο URL καταστήματος.
+ *  SHOP_SUBDOMAIN_LIVE=false → https://quickbook.gr/?business_code=CODE
+ *  SHOP_SUBDOMAIN_LIVE=true  → https://CODE.quickbook.gr/
+ *  Βάλε true μόνο όταν το *.quickbook.gr δουλεύει (Cloudflare + worker proxy).
+ */
 (function (global) {
   const PUBLIC_HOST = 'quickbook.gr';
+  /** false μέχρι να μεταφερθεί το DNS στο Cloudflare και να ανοίγει το subdomain. */
+  const SHOP_SUBDOMAIN_LIVE = false;
   const RESERVED = {
     www: 1, api: 1, app: 1, admin: 1, administrator: 1, manager: 1, super: 1, sa: 1,
     mail: 1, email: 1, smtp: 1, imap: 1, pop: 1, ftp: 1, ssh: 1, vpn: 1,
@@ -43,18 +49,28 @@
   function shopPublicOrigin(code) {
     const value = normalizeCode(code);
     if (!isAssignableShopCode(value)) return `https://${PUBLIC_HOST}`;
+    if (!SHOP_SUBDOMAIN_LIVE) return `https://${PUBLIC_HOST}`;
     return `https://${value}.${PUBLIC_HOST}`;
   }
 
   function shopPublicUrl(code, params) {
-    const origin = shopPublicOrigin(code);
+    const value = normalizeCode(code);
     const qs = new URLSearchParams();
     if (params && typeof params === 'object') {
-      Object.entries(params).forEach(([key, value]) => {
-        if (value === undefined || value === null || value === '') return;
-        qs.set(key, String(value));
+      Object.entries(params).forEach(([key, entry]) => {
+        if (entry === undefined || entry === null || entry === '') return;
+        qs.set(key, String(entry));
       });
     }
+    if (!isAssignableShopCode(value)) {
+      const query = qs.toString();
+      return query ? `https://${PUBLIC_HOST}/?${query}` : `https://${PUBLIC_HOST}/`;
+    }
+    if (!SHOP_SUBDOMAIN_LIVE) {
+      qs.set('business_code', value);
+      return `https://${PUBLIC_HOST}/?${qs.toString()}`;
+    }
+    const origin = `https://${value}.${PUBLIC_HOST}`;
     const query = qs.toString();
     return query ? `${origin}/?${query}` : `${origin}/`;
   }
@@ -79,6 +95,7 @@
 
   global.QBShopUrl = {
     PUBLIC_HOST,
+    SHOP_SUBDOMAIN_LIVE,
     RESERVED,
     normalizeCode,
     isReservedShopSubdomain,

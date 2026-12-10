@@ -327,7 +327,7 @@ function fillSummary() {
     ['Επιχείρηση', nameInput.value.trim(), 0],
     ['Σύνδεσμος', (window.QBShopUrl && window.QBShopUrl.isAssignableShopCode(codeInput.value)
       ? window.QBShopUrl.shopPublicUrl(codeInput.value).replace(/^https:\/\//, '').replace(/\/$/, '')
-      : `${(codeInput.value.trim().toLowerCase() || '…')}.quickbook.gr`), 0],
+      : `quickbook.gr/?business_code=${codeInput.value.trim().toLowerCase() || '…'}`), 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
     ['Θέμα', selectedTheme().label, 3],
     ['Λογότυπο', logoLabel, 4],
@@ -474,8 +474,21 @@ function paintRules() {
   const Q = window.QBShopUrl;
   const shapeOk = Q ? Q.isValidShopCodeShape(code) : (code.length >= 2 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code));
   const codeOk = Q ? Q.isAssignableShopCode(code) : shapeOk;
+  const prefix = document.getElementById('signupLinkPrefix');
+  const suffix = document.getElementById('signupLinkSuffix');
+  if (prefix && suffix && Q) {
+    if (Q.SHOP_SUBDOMAIN_LIVE) {
+      prefix.textContent = 'https://';
+      suffix.hidden = false;
+    } else {
+      prefix.textContent = 'quickbook.gr/?business_code=';
+      suffix.hidden = true;
+    }
+  }
   if (!code) {
-    codeRule.textContent = 'Θα γίνει https://το-όνομά-σου.quickbook.gr — πεζά λατινικά, αριθμοί και παύλες.';
+    codeRule.textContent = Q && Q.SHOP_SUBDOMAIN_LIVE
+      ? 'Θα γίνει https://το-όνομά-σου.quickbook.gr — πεζά λατινικά, αριθμοί και παύλες.'
+      : 'Θα γίνει quickbook.gr/?business_code=… — πεζά λατινικά, αριθμοί και παύλες.';
     codeRule.className = 'wizard-rule';
   } else if (!shapeOk) {
     codeRule.textContent = code.length < 2

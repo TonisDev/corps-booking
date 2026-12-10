@@ -10,9 +10,14 @@
   var targetId = script.getAttribute('data-target');
   var target = targetId ? document.getElementById(targetId) : null;
   var frame = document.createElement('iframe');
-  var origin = 'https://' + encodeURIComponent(shop) + '.quickbook.gr';
+  var frameSrc = (Q && Q.shopPublicUrl)
+    ? Q.shopPublicUrl(shop, { embed: '1' })
+    : ('https://quickbook.gr/?business_code=' + encodeURIComponent(shop) + '&embed=1');
+  var expectedOrigin = (Q && Q.SHOP_SUBDOMAIN_LIVE)
+    ? ('https://' + encodeURIComponent(shop) + '.quickbook.gr')
+    : 'https://quickbook.gr';
   frame.title = 'Κράτηση ραντεβού';
-  frame.src = origin + '/?embed=1';
+  frame.src = frameSrc;
   frame.style.cssText = 'width:100%;border:0;display:block;min-height:720px;background:transparent;';
   frame.setAttribute('loading', 'lazy');
   frame.setAttribute('referrerpolicy', 'no-referrer');
@@ -22,7 +27,7 @@
   window.addEventListener('message', function (event) {
     if (!event.data || event.data.type !== 'quickbook-height') return;
     if (event.source !== frame.contentWindow) return;
-    if (event.origin !== origin) return;
+    if (event.origin !== expectedOrigin) return;
     var height = Number(event.data.height);
     if (height > 240 && height < 5000) frame.style.height = Math.ceil(height) + 'px';
   });

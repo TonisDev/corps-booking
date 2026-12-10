@@ -8,8 +8,8 @@
   const bootHost = String(location.hostname || '').toLowerCase();
   const bootLegacyCode = Q.normalizeCode(bootParams.get('business_code') || bootParams.get('c') || '');
 
-  // Παλιά apex links → subdomain μόνο για assignable codes
-  if (!bootPolluted && Q.isApexHost(bootHost) && Q.isAssignableShopCode(bootLegacyCode)) {
+  // Redirect apex → subdomain μόνο όταν το DNS/proxy είναι ενεργό
+  if (Q.SHOP_SUBDOMAIN_LIVE && !bootPolluted && Q.isApexHost(bootHost) && Q.isAssignableShopCode(bootLegacyCode)) {
     const next = new URL(location.href);
     next.hostname = bootLegacyCode + '.' + Q.PUBLIC_HOST;
     next.searchParams.delete('business_code');
@@ -19,8 +19,9 @@
   }
 
   const bootShopCode = Q.shopCodeFromHost(bootHost);
-  const bootDevCode = Q.isDevHost(bootHost) && Q.isAssignableShopCode(bootLegacyCode) ? bootLegacyCode : '';
-  const bootHasShop = !!(bootShopCode || bootDevCode);
+  const bootQueryCode = Q.isAssignableShopCode(bootLegacyCode) ? bootLegacyCode : '';
+  const bootQueryOk = !!(bootQueryCode && (Q.isApexHost(bootHost) || Q.isDevHost(bootHost) || !Q.SHOP_SUBDOMAIN_LIVE));
+  const bootHasShop = !!(bootShopCode || (bootQueryOk && bootQueryCode));
 
   document.documentElement.dataset.mode = (!bootPolluted && (bootHasShop || bootParams.get('demo') === '1')) ? 'book' : 'home';
   if (!bootPolluted && bootParams.get('embed') === '1') document.documentElement.dataset.embed = '1';

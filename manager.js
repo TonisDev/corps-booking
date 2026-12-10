@@ -7616,7 +7616,7 @@ function filterSettingsNav() {
 function embedSnippetFor(code) {
   const shop = String(code || '').trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shop)) return '';
-  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/shop-url.js?v=20261210g"></script>\n<script src="https://quickbook.gr/widget.js?v=20261210g" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
+  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/shop-url.js?v=20261210h"></script>\n<script src="https://quickbook.gr/widget.js?v=20261210h" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
 }
 
 function fillEmbedSnippet() {

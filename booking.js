@@ -11,9 +11,13 @@
           if (queryPolluted || !Q) return null;
           const fromHost = Q.shopCodeFromHost(location.hostname);
           if (fromHost) return fromHost;
-          if (!Q.isDevHost(location.hostname)) return null;
           const fromQuery = Q.normalizeCode(urlParams.get('business_code') || urlParams.get('c') || '');
-          return Q.isAssignableShopCode(fromQuery) ? fromQuery : null;
+          if (!Q.isAssignableShopCode(fromQuery)) return null;
+          // Apex/dev (ή μέχρι να ανοίξει το subdomain DNS) διαβάζουν ?business_code=
+          if (Q.isApexHost(location.hostname) || Q.isDevHost(location.hostname) || !Q.SHOP_SUBDOMAIN_LIVE) {
+            return fromQuery;
+          }
+          return null;
         }
 
         const business_code = resolveBusinessCode();
