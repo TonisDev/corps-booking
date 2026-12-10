@@ -67,10 +67,10 @@ h1, h2, h3 {
   transition: box-shadow 0.28s ease, border-color 0.28s ease;
 }
 html[data-mode="home"] .booking-shell > .booking-card,
-html[data-mode="home"] .rhapsodus-stamp { display: none !important; }
+html[data-mode="home"] .site-credits { display: none !important; }
 html[data-mode="book"] .home { display: none !important; }
 html[data-embed="1"] .page-bg,
-html[data-embed="1"] .rhapsodus-stamp { display: none !important; }
+html[data-embed="1"] .site-credits { display: none !important; }
 html[data-embed="1"],
 html[data-embed="1"] body { background: transparent !important; min-height: 0 !important; }
 html[data-embed="1"] .booking-shell { padding: 0 !important; }
@@ -1077,7 +1077,7 @@ a.home-demo-btn {
 .demo-tabs,
 .demo-desk { display: none; }
 html[data-demo="1"] #demoBanner { display: none !important; }
-html[data-demo="1"] .rhapsodus-stamp { display: none !important; }
+html[data-demo="1"] .site-credits { display: none !important; }
 html[data-demo="1"] .page-bg { background: #e7edf6; }
 html[data-demo="1"] .booking-shell {
   display: grid;
@@ -2599,28 +2599,33 @@ select:disabled, .time-dropdown-btn:disabled {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.site-credits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  box-sizing: border-box;
+}
 .qb-credit {
-  margin: 1.05rem 0 0;
-  padding-top: 0.8rem;
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+  margin: 0;
+  padding: 1.25rem 1rem 0.35rem;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 650;
   line-height: 1.45;
   color: var(--text-muted);
-  opacity: 0.78;
+  opacity: 0.82;
+  text-decoration: none;
+  letter-spacing: 0.02em;
 }
-.qb-credit a {
-  color: inherit;
-  font-weight: 650;
+.qb-credit:hover,
+.qb-credit:focus-visible {
+  color: var(--text-color);
+  opacity: 1;
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
-.qb-credit a:hover,
-.qb-credit a:focus-visible {
-  color: var(--text-color);
-  opacity: 1;
-}
-html[data-mode="home"] .qb-credit { display: none !important; }
 .powered-by { color: var(--text-muted); opacity: 0.75; }
 .rhapsodus-stamp {
   position: fixed;
@@ -2636,6 +2641,16 @@ html[data-mode="home"] .qb-credit { display: none !important; }
 .rhapsodus-stamp strong {
   font-weight: 700;
   color: var(--text-color);
+}
+/* Desktop: QuickBook κάτω ως footer · Rhapsodus σταθερά στη γωνία */
+@media (min-width: 641px) {
+  .site-credits {
+    padding: 0 1rem 1.75rem;
+  }
+  .qb-credit {
+    padding: 1.75rem 1rem 0;
+    font-size: 0.8rem;
+  }
 }
 
 /* [SECTION: CSS-INFO] */
@@ -2935,16 +2950,26 @@ body.shop-info-open { overflow: hidden; }
   .response-box { scroll-margin-bottom: 5.5rem; }
   #responseMessage:focus { outline: none; }
   .booking-card.is-answered #submitBtn { position: static; }
+  /* Mobile: QuickBook πάνω από Powered by Rhapsodus */
+  .site-credits {
+    background: var(--card-bg);
+    padding: 0.15rem 0 calc(0.35rem + env(safe-area-inset-bottom));
+  }
+  .qb-credit {
+    order: 1;
+    padding: 0.55rem 1rem 0.15rem;
+  }
   .rhapsodus-stamp {
+    order: 2;
     position: static;
     right: auto;
     bottom: auto;
     display: block;
     width: 100%;
     margin: 0;
-    padding: 0.35rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    padding: 0.2rem 1rem 0.65rem;
     text-align: center;
-    background: var(--card-bg);
+    background: transparent;
     box-sizing: border-box;
     z-index: auto;
   }
