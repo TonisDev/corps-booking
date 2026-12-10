@@ -2544,10 +2544,8 @@ function showCustomerBrowse() {
   openContactKey = '';
   const browse = document.getElementById('customerBrowse');
   const detail = document.getElementById('customerDetail');
-  const lead = document.getElementById('customersLead');
   if (browse) browse.hidden = false;
   if (detail) detail.hidden = true;
-  if (lead) lead.hidden = false;
 }
 
 function refreshOpenCustomer() {
@@ -2670,10 +2668,8 @@ function openCustomerDetail(contact) {
   if (!feedbackLoaded) loadFeedback();
   const browse = document.getElementById('customerBrowse');
   const detail = document.getElementById('customerDetail');
-  const lead = document.getElementById('customersLead');
   if (browse) browse.hidden = true;
   if (detail) detail.hidden = false;
-  if (lead) lead.hidden = true;
   renderCustomerDetail(contact);
 }
 
@@ -4652,7 +4648,7 @@ function openAppointmentList(kind) {
     all: 'Εκκρεμή και εγκεκριμένα της σημερινής μέρας.',
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
-    history: 'Ραντεβού υπενθυμίσεις και κλειστά slots που έχουν ήδη περάσει.',
+    history: 'Ραντεβού, συμβάντα και κλειστά slots που έχουν ήδη περάσει.',
     unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
@@ -4849,14 +4845,32 @@ function addIsoDaysClient(iso, days) {
   return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }
 
+function parseReminderSkipDates(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((day) => String(day || '').trim()).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day));
+  }
+  const text = String(raw || '').trim();
+  if (!text) return [];
+  try {
+    const parsed = JSON.parse(text);
+    if (Array.isArray(parsed)) {
+      return parsed.map((day) => String(day || '').trim()).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day));
+    }
+  } catch (err) {}
+  return text.split(/[\s,]+/).map((day) => day.trim()).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day));
+}
+
 function reminderOccursOn(item, dateStr) {
   if (!isReminder(item) || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return false;
   const anchor = String(item.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor)) return false;
   const done = String(item.reminder_done_on || '');
+  const until = String(item.reminder_until || '').trim();
+  const skips = parseReminderSkipDates(item.reminder_skip_dates);
   const repeat = reminderRepeat(item);
-  if (!repeat) return anchor === dateStr && !done;
-  if (dateStr < anchor || done === dateStr) return false;
+  if (!repeat) return anchor === dateStr && !done && !skips.includes(dateStr);
+  if (dateStr < anchor || done === dateStr || skips.includes(dateStr)) return false;
+  if (until && /^\d{4}-\d{2}-\d{2}$/.test(until) && dateStr >= until) return false;
   if (repeat === 'daily') return true;
   return isoWeekday(anchor) === isoWeekday(dateStr);
 }
@@ -5072,8 +5086,11 @@ async function saveDayReminder(event) {
   }
 }
 
+let selectedReminderOccurrence = '';
+
 function openReminderDetails(item) {
   const occurrence = item.occurrence_date || (reminderRepeat(item) ? todayISO() : item.date);
+  selectedReminderOccurrence = occurrence || '';
   const eventTime = String(item.start_time || '').slice(0, 5);
   document.getElementById('actTitle').textContent = 'Συμβάν / υπενθύμιση';
   document.getElementById('actDetails').innerHTML = `
@@ -6660,11 +6677,76 @@ async function deleteAppointmentById(id) {
   await deleteAppointment();
 }
 
+function openReminderDeleteChoices(item) {
+  const occurrence = selectedReminderOccurrence
+    || item.occurrence_date
+    || (reminderRepeat(item) ? todayISO() : item.date);
+  selectedReminderOccurrence = occurrence || '';
+  const lead = document.getElementById('reminderDeleteLead');
+  if (lead) {
+    const when = occurrence ? formatGreekDate(occurrence) : '';
+    lead.textContent = when
+      ? `Το συμβάν επαναλαμβάνεται. Για την εμφάνιση στις ${when}, τι θέλεις να διαγραφεί;`
+      : 'Αυτό το συμβάν επαναλαμβάνεται. Τι θέλεις να διαγραφεί;';
+  }
+  openModal('reminderDeleteModal');
+}
+
+async function confirmReminderDelete(mode) {
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  if (!current || !isReminder(current)) {
+    closeModal('reminderDeleteModal');
+    return;
+  }
+  const occurrence = selectedReminderOccurrence
+    || current.occurrence_date
+    || (reminderRepeat(current) ? todayISO() : current.date);
+  closeModal('reminderDeleteModal');
+  await runReminderDelete(current, mode, occurrence);
+}
+
+async function runReminderDelete(current, mode, occurrence) {
+  await withLock(async () => {
+    try {
+      const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder-delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: current.id, mode, date: occurrence || '' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Σφάλμα διαγραφής');
+      closeModal('actionModal');
+      const applied = data.mode || mode;
+      if (applied === 'all') {
+        lastUndo = { type: 'delete', id: current.id, snapshot: current };
+        showToast('Το συμβάν διαγράφηκε σε όλες τις εμφανίσεις.', false, true);
+      } else if (applied === 'following') {
+        lastUndo = null;
+        showToast('Διαγράφηκε αυτή και όλες οι επόμενες εμφανίσεις.');
+      } else {
+        lastUndo = null;
+        showToast('Διαγράφηκε μόνο αυτή η εμφάνιση.');
+      }
+      await fetchAppointments();
+    } catch (e) {
+      if (e.message !== 'Unauthorized') showToast(e.message || 'Σφάλμα διαγραφής.', true);
+    }
+  });
+}
+
 async function deleteAppointment() {
   const current = allAppointments.find((a) => a.id === selectedEventId);
   const fromBucket = current && isUnscheduled(current);
   const reminder = current && isReminder(current);
-  if (!fromBucket && !confirm(reminder ? 'Διαγραφή υπενθύμισης; Μπορείτε να αναιρέσετε αμέσως μετά.' : 'Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')) return;
+  if (reminder && reminderRepeat(current)) {
+    openReminderDeleteChoices(current);
+    return;
+  }
+  if (!fromBucket && !confirm(reminder ? 'Διαγραφή συμβάντος; Μπορείτε να αναιρέσετε αμέσως μετά.' : 'Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')) return;
+  if (reminder) {
+    await runReminderDelete(current, 'all', current.date || '');
+    return;
+  }
   await withLock(async () => {
     try {
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/delete`, {
@@ -6676,7 +6758,7 @@ async function deleteAppointment() {
       if (!res.ok) throw new Error(data.error || 'Σφάλμα διαγραφής');
       closeModal('actionModal');
       lastUndo = current ? { type: 'delete', id: current.id, snapshot: current } : null;
-      showToast(fromBucket ? 'Διαγράφηκε από τη Bucket List.' : (reminder ? 'Η υπενθύμιση διαγράφηκε.' : 'Το ραντεβού διαγράφηκε.'), false, !fromBucket);
+      showToast(fromBucket ? 'Διαγράφηκε από τη Bucket List.' : 'Το ραντεβού διαγράφηκε.', false, !fromBucket);
       await fetchAppointments();
       if (fromBucket && currentListKind === 'unscheduled' && isOverlayVisible('modal', 'listModal')) {
         renderAppointmentList();
