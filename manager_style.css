@@ -458,6 +458,8 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
 }
 .new-pill[hidden] { display: none; }
 .new-pill.is-live { animation: fresh-blink 1s ease-in-out infinite; }
+.stat-card.has-pending { border-color: #d97706; }
+.stat-card.has-pending.clickable:hover { border-color: #b45309; background: color-mix(in srgb, #d97706 8%, var(--card-bg)); }
 .stat-card.has-fresh { border-color: #d97706; animation: fresh-card 1.2s ease-in-out infinite; }
 @keyframes fresh-blink {
   0%, 100% { opacity: 1; }

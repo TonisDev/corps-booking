@@ -441,6 +441,7 @@ function onWorkerMessage(event) {
   if (data.type === 'qb-open') {
     const nav = navFromOpen(data.open);
     if (!nav) return;
+    acknowledgeFreshFromNav(nav);
     pendingNav = nav;
     applyPendingNav();
     return;
@@ -1620,6 +1621,7 @@ window.addEventListener('keydown', (event) => {
 let dashTimer = 0;
 let knownOpenIds = null;
 let freshOpenIds = [];
+const suppressFreshIds = new Set();
 let appointmentsLoaded = false;
 let pendingNav = null;
 let dashNotedFresh = false;
@@ -4045,6 +4047,7 @@ async function applyAppointmentsData(list, opts = {}) {
   pendingEl.innerText = pending;
   // «Νέο αίτημα» μόνο για αιτήματα πελάτη (εκκρεμή/ουρά) — όχι για bucket που βάζει ο admin
   pendingEl.dataset.open = String(pending + waitlist);
+  pendingEl.closest('.stat-card')?.classList.toggle('has-pending', (pending + waitlist) > 0);
   if (waitEl) {
     waitEl.textContent = `ουρά ${waitlist}`;
     waitEl.hidden = waitlist < 1;
@@ -8779,6 +8782,30 @@ function clearFreshRequests() {
   clearTimeout(newNoticeTimer);
 }
 
+function syncFreshToastVisibility() {
+  const el = document.getElementById('newToast');
+  if (!el) return;
+  if (!freshOpenIds.length) {
+    el.hidden = true;
+    clearTimeout(newNoticeTimer);
+    return;
+  }
+  if (!el.hidden) showNewNotice();
+}
+
+function acknowledgeFreshFromNav(nav) {
+  if (!nav) return;
+  if (nav.t === 'list' && (nav.list === 'pending' || nav.list === 'all')) {
+    clearFreshRequests();
+    return;
+  }
+  if (nav.t !== 'apt' || !nav.id) return;
+  suppressFreshIds.add(nav.id);
+  freshOpenIds = freshOpenIds.filter((id) => id !== nav.id);
+  syncFreshMark();
+  syncFreshToastVisibility();
+}
+
 function noteOpenRequests() {
   dashNotedFresh = false;
   const ids = (allAppointments || [])
@@ -8786,13 +8813,25 @@ function noteOpenRequests() {
     .map((item) => item.id);
   if (knownOpenIds) {
     const arrived = ids.filter((id) => !knownOpenIds.has(id));
-    freshOpenIds = freshOpenIds.filter((id) => ids.includes(id));
+    freshOpenIds = freshOpenIds.filter((id) => ids.includes(id) && !suppressFreshIds.has(id));
+    let noted = 0;
     arrived.forEach((id) => {
+      if (suppressFreshIds.has(id)) {
+        suppressFreshIds.delete(id);
+        return;
+      }
+      // Ήδη στην κάρτα από πάτημα ειδοποίησης — όχι πορτοκαλί toast από κάτω.
+      if (selectedEventId === id && document.getElementById('actionModal')?.style.display === 'flex') {
+        return;
+      }
       if (!freshOpenIds.includes(id)) freshOpenIds.push(id);
+      noted += 1;
     });
-    if (arrived.length) {
+    if (noted) {
       dashNotedFresh = true;
       showNewNotice();
+    } else {
+      syncFreshToastVisibility();
     }
   }
   knownOpenIds = new Set(ids);
@@ -8857,6 +8896,7 @@ async function applyPendingNav() {
   if (!pendingNav || !currentBusinessCode || !appointmentsLoaded) return;
   const nav = pendingNav;
   pendingNav = null;
+  acknowledgeFreshFromNav(nav);
   if (String(location.hash || '').startsWith('#qb=')) {
     history.replaceState({}, '', `${location.pathname}${location.search}`);
   }
