@@ -744,6 +744,18 @@
             timeNext.disabled = !(waitlistMode || (selectedTimeValue() && availableSlots.includes(selectedTimeValue())));
         }
 
+        /** Αν το κουμπί συνέχειας δεν φαίνεται, σκρολάρει ώστε να μπει στο viewport. */
+        function ensureActionVisible(el) {
+            if (!el || el.hidden || el.disabled) return;
+            const rect = el.getBoundingClientRect();
+            const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+            const pad = 16;
+            if (rect.top >= pad && rect.bottom <= vh - pad) return;
+            requestAnimationFrame(() => {
+                el.scrollIntoView({ behavior: 'smooth', block: 'end', inline: 'nearest' });
+            });
+        }
+
         function resetTimePickers(hourLabel = 'Ώρα') {
             notifyTakenTime = '';
             programSlots = [];
@@ -887,6 +899,7 @@
                     syncHiddenTimeSelects(time);
                     renderClientTimePicker();
                     syncTimeNext();
+                    ensureActionVisible(timeNext);
                 });
             });
             syncTimeNext();
@@ -1208,6 +1221,7 @@
                     resetTimePickers('Υπολογισμός...');
                     renderMiniCal();
                     syncDateNext();
+                    ensureActionVisible(dateNext);
                 });
             });
             syncDateNext();

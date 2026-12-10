@@ -512,6 +512,27 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
 .submit-spin { width: 1.15rem; height: 1.15rem; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .legal-note { margin: 0.7rem 0 0; text-align: center; font-size: 0.72rem; color: var(--text-muted); }
+.qb-credit {
+  margin: 1.05rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+.qb-credit a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+.qb-credit a:hover,
+.qb-credit a:focus-visible {
+  color: var(--text-color);
+  opacity: 1;
+}
 .response-box { margin-top: 1rem; text-align: center; }
 #responseMessage { font-weight: 650; line-height: 1.45; }
 #gcalBtn {

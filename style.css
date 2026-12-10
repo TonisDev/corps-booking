@@ -2542,6 +2542,28 @@ select:disabled, .time-dropdown-btn:disabled {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.qb-credit {
+  margin: 1.05rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  opacity: 0.78;
+}
+.qb-credit a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+.qb-credit a:hover,
+.qb-credit a:focus-visible {
+  color: var(--text-color);
+  opacity: 1;
+}
+html[data-mode="home"] .qb-credit { display: none !important; }
 .powered-by { color: var(--text-muted); opacity: 0.75; }
 .rhapsodus-stamp {
   position: fixed;
