@@ -4372,10 +4372,43 @@ function pushNudgeDayKey() {
   return `qb_push_nudge_day_${currentBusinessCode || ''}_${todayISO()}`;
 }
 
+function pushNudgeNeverPreferred() {
+  if (currentTenantData && currentTenantData.features && currentTenantData.features.push_nudge_never) return true;
+  try {
+    return localStorage.getItem(pushNudgeNeverKey()) === '1';
+  } catch (err) {
+    return false;
+  }
+}
+
+function syncPushNudgeNeverLocal(never) {
+  try {
+    if (never) localStorage.setItem(pushNudgeNeverKey(), '1');
+    else localStorage.removeItem(pushNudgeNeverKey());
+  } catch (err) {}
+  if (currentTenantData) {
+    if (!currentTenantData.features) currentTenantData.features = {};
+    currentTenantData.features.push_nudge_never = !!never;
+  }
+}
+
+async function persistPushNudgeNever(never) {
+  syncPushNudgeNeverLocal(never);
+  if (!currentBusinessCode || !never) return;
+  try {
+    await adminFetch(`/api/${currentBusinessCode}/admin/push/nudge-pref`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ never: true })
+    });
+  } catch (err) {}
+}
+
 function pushNudgeEligible() {
   if (!currentBusinessCode || !currentTenantData) return false;
   if (!currentTenantData.push_public_key) return false;
   if (currentTenantData.features && currentTenantData.features.push === false) return false;
+  if (pushNudgeNeverPreferred()) return false;
   if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return false;
   if (devicePushLooksOn()) return false;
   return true;
@@ -4386,8 +4419,12 @@ function maybeShowPushNudge() {
   if (!banner) return;
   if (welcomeTourOn || welcomeIsDue()) return;
   if (isOverlayVisible('modal', 'dayBriefModal') || isOverlayVisible('modal', 'homeGuideModal')) return;
+  if (pushNudgeNeverPreferred()) {
+    banner.hidden = true;
+    syncPushNudgeNeverLocal(true);
+    return;
+  }
   try {
-    if (localStorage.getItem(pushNudgeNeverKey()) === '1') return;
     if (localStorage.getItem(pushNudgeDayKey()) === '1') return;
   } catch (err) {}
   if (!pushNudgeEligible()) {
@@ -4403,9 +4440,7 @@ function maybeShowPushNudge() {
 function hidePushNudge(opts = {}) {
   const banner = document.getElementById('pushNudgeBanner');
   if (banner) banner.hidden = true;
-  if (opts.never) {
-    try { localStorage.setItem(pushNudgeNeverKey(), '1'); } catch (err) {}
-  }
+  if (opts.never) persistPushNudgeNever(true);
 }
 
 async function enablePushFromNudge() {
@@ -4413,7 +4448,8 @@ async function enablePushFromNudge() {
   try {
     await enableAdminPush();
   } finally {
-    hidePushNudge({ never: never || devicePushLooksOn() });
+    // Μόνο αν τσεκάρισε «καμία συσκευή»· επιτυχής ενεργοποίηση εδώ δεν κρύβει άλλες συσκευές.
+    hidePushNudge({ never });
   }
 }
 
@@ -7366,10 +7402,16 @@ async function subscribeAdminPush(options = {}) {
   let sub = await reg.pushManager.getSubscription();
   const created = !sub;
   if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: pushKeyBytes(currentTenantData.push_public_key)
-    });
+    try {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: pushKeyBytes(currentTenantData.push_public_key)
+      });
+    } catch (err) {
+      const friendly = friendlyPushError(err);
+      if (friendly) err.message = friendly;
+      throw err;
+    }
   }
   const json = sub.toJSON();
   const res = await adminFetch(`/api/${currentBusinessCode}/admin/push/subscribe`, {
@@ -7393,6 +7435,17 @@ async function subscribeAdminPush(options = {}) {
   return true;
 }
 
+function friendlyPushError(err) {
+  const msg = String((err && err.message) || '');
+  const name = String((err && err.name) || '');
+  const blob = `${name} ${msg}`;
+  if (/NotAllowedError|denied|not allowed/i.test(blob)) return '';
+  if (/Push service error|push service|Registration failed|AbortError|NetworkError/i.test(blob)) {
+    return 'Ο browser δεν μπόρεσε να ενεργοποιήσει push σε αυτή τη συσκευή. Δοκίμασε Chrome ή Edge, έλεγξε ότι οι ειδοποιήσεις συστήματος είναι ανοιχτές για τον browser, και ότι είσαι σε https. Στο Brave συχνά κόβει την υπηρεσία ειδοποιήσεων.';
+  }
+  return msg || 'Η εγγραφή δεν ολοκληρώθηκε.';
+}
+
 async function enableAdminPush() {
   setPushOptOut(currentBusinessCode, false);
   try {
@@ -7402,7 +7455,8 @@ async function enableAdminPush() {
       explainPushBlocked();
       return;
     }
-    if (err.message !== 'Unauthorized') showToast(err.message || 'Η εγγραφή δεν ολοκληρώθηκε.', true);
+    const text = friendlyPushError(err);
+    if (err.message !== 'Unauthorized' && text) showToast(text, true);
   }
 }
 
