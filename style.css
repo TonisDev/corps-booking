@@ -1840,12 +1840,12 @@ html[data-mode="home"] .ask-shop-sheet { display: none !important; }
 }
 .book-progress button.is-done {
   cursor: pointer;
-  background: color-mix(in srgb, var(--brand-color) 18%, #ffffff);
-  color: color-mix(in srgb, var(--brand-color) 68%, #0f172a);
+  background: color-mix(in srgb, var(--brand-color) 38%, #ffffff);
+  color: color-mix(in srgb, var(--brand-color) 72%, #0f172a);
 }
 html[data-scheme="dark"] .book-progress button.is-done {
-  background: color-mix(in srgb, var(--brand-color) 30%, #0b1220);
-  color: color-mix(in srgb, var(--brand-color) 48%, #f8fafc);
+  background: color-mix(in srgb, var(--brand-color) 42%, #0b1220);
+  color: color-mix(in srgb, var(--brand-color) 55%, #f8fafc);
 }
 .book-progress button.is-on {
   background: var(--brand-color);

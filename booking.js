@@ -463,7 +463,8 @@
                 btn.type = 'button';
                 btn.textContent = labels[name] || name;
                 btn.classList.toggle('is-on', name === bookStep);
-                btn.classList.toggle('is-done', index < current);
+                // Ολοκληρωμένα (και όσα έχεις ήδη φτάσει) κρατούν brand tint
+                btn.classList.toggle('is-done', name !== bookStep && index <= farthestBookStep);
                 const canJump = index <= farthestBookStep && name !== bookStep;
                 if (canJump) {
                     btn.addEventListener('click', () => goToStep(name));
