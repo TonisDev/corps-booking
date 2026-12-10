@@ -325,7 +325,7 @@ function fillSummary() {
   const logoLabel = logoDataUrl ? 'Αρχείο εικόνας' : (logoUrl || 'Χωρίς λογότυπο');
   const rows = [
     ['Επιχείρηση', nameInput.value.trim(), 0],
-    ['Σύνδεσμος', `quickbook.gr/?business_code=${codeInput.value.trim()}`, 0],
+    ['Σύνδεσμος', `${codeInput.value.trim().toLowerCase() || '…'}.quickbook.gr`, 0],
     ['Email', document.getElementById('signupEmail').value.trim(), 1],
     ['Θέμα', selectedTheme().label, 3],
     ['Λογότυπο', logoLabel, 4],

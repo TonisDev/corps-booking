@@ -7,7 +7,7 @@
   var target = targetId ? document.getElementById(targetId) : null;
   var frame = document.createElement('iframe');
   frame.title = 'Κράτηση ραντεβού';
-  frame.src = 'https://quickbook.gr/?business_code=' + encodeURIComponent(shop) + '&embed=1';
+  frame.src = 'https://' + encodeURIComponent(shop) + '.quickbook.gr/?embed=1';
   frame.style.cssText = 'width:100%;border:0;display:block;min-height:720px;background:transparent;';
   frame.setAttribute('loading', 'lazy');
   var box = target || document.createElement('div');

@@ -12,7 +12,7 @@
         if (errorEl) {
             errorEl.textContent = repeatedCode
                 ? 'Ο σύνδεσμος δεν είναι έγκυρος.'
-                : 'Άνοιξε τη σελίδα με ?business_code=, όπως την τωρινή φόρμα.';
+                : 'Άνοιξε τη φόρμα ως https://ΚΩΔΙΚΟΣ.quickbook.gr/ (ή τοπικά με ?business_code=).';
             errorEl.classList.remove('hidden');
         }
     }

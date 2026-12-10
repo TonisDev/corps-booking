@@ -573,7 +573,8 @@
                   <input class="field" type="number" id="groupsHorizonDays" min="1" max="60" value="14">
                 </div>
               </div>
-              <p class="settings-hint">Ο πελάτης διαλέγει μόνο ώρες του ίδιου group. Για άλλο group κάνει νέα κράτηση.</p>
+              <p class="settings-hint">Ο πελάτης διαλέγει μόνο ώρες του ίδιου group. Για άλλο group κάνει νέα κράτηση. Κάθε weekly class έχει ημερομηνία λήξης (until)· κοντά στη λήξη εμφανίζεται παράταση.</p>
+              <div id="groupsExtendBanner" class="guide-note" hidden style="margin:0.65rem 0;"></div>
               <div id="setGroupsList"></div>
               <button type="button" class="btn paused-lock" id="addGroupClassBtn" onclick="addGroupClassRow()" style="background:#0f766e; margin-top: 0.5rem; font-size: 0.8rem;">+ Προσθήκη group</button>
             </div>
@@ -1533,7 +1534,7 @@
   </div>
 </div>
 <script src="color-picker.js?v=20261208b"></script>
-<script src="manager.js?v=20261210k"></script>
+<script src="manager.js?v=20261210f"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

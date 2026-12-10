@@ -4131,7 +4131,8 @@ function initCalendar() {
 function expandManagerGroupSessions(from, to) {
   const groups = (currentTenantData && currentTenantData.groups) || {};
   if (!groupsUnlockedOn() || !groups.enabled) return [];
-  const classes = Array.isArray(groups.classes) ? groups.classes.filter((c) => c && c.active !== false) : [];
+  // Ημερολόγιο: και ανενεργά μέχρι until (ώστε να φαίνονται κρατήσεις/πρόγραμμα)
+  const classes = Array.isArray(groups.classes) ? groups.classes.slice() : [];
   if (!classes.length || !from || !to) return [];
   const out = [];
   const addDays = (iso, n) => {
@@ -4150,39 +4151,59 @@ function expandManagerGroupSessions(from, to) {
     if (total >= 24 * 60) return '23:59';
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   };
+  const capacityOn = (cls, date) => {
+    const cap = Math.min(200, Math.max(1, parseInt(cls.capacity, 10) || 10));
+    const fromDay = String(cls.capacity_effective_from || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromDay) && date < fromDay) {
+      const prior = parseInt(cls.capacity_before, 10);
+      if (Number.isFinite(prior) && prior >= 1) return Math.min(200, prior);
+    }
+    return cap;
+  };
+  const allows = (cls, date) => {
+    const skips = Array.isArray(cls.skip_dates) ? cls.skip_dates : [];
+    if (skips.includes(date)) return false;
+    const until = String(cls.until || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(until) && date > until) return false;
+    return true;
+  };
   for (const cls of classes) {
-    if (cls.repeat === 'once' && cls.once && cls.once.date >= from && cls.once.date <= to) {
+    if (cls.repeat === 'once' && cls.once && cls.once.date >= from && cls.once.date <= to && allows(cls, cls.once.date)) {
       out.push({
         class_id: cls.id,
         name: cls.name,
         color: cls.color || '#e11d48',
-        capacity: cls.capacity || 10,
+        capacity: capacityOn(cls, cls.once.date),
         duration: cls.duration || 60,
         date: cls.once.date,
         time: String(cls.once.time || '').slice(0, 5),
         end_time: endOf(cls.once.time, cls.duration || 60),
-        session_key: `${cls.id}|${cls.once.date}|${String(cls.once.time || '').slice(0, 5)}`
+        session_key: `${cls.id}|${cls.once.date}|${String(cls.once.time || '').slice(0, 5)}`,
+        active: cls.active !== false
       });
       continue;
     }
     if (cls.repeat === 'once') continue;
     let cursor = from;
     while (cursor <= to) {
-      const wd = weekdayOf(cursor);
-      for (const slot of cls.slots || []) {
-        if (Number(slot.weekday) !== wd) continue;
-        const time = String(slot.time || '').slice(0, 5);
-        out.push({
-          class_id: cls.id,
-          name: cls.name,
-          color: cls.color || '#e11d48',
-          capacity: cls.capacity || 10,
-          duration: cls.duration || 60,
-          date: cursor,
-          time,
-          end_time: endOf(time, cls.duration || 60),
-          session_key: `${cls.id}|${cursor}|${time}`
-        });
+      if (allows(cls, cursor)) {
+        const wd = weekdayOf(cursor);
+        for (const slot of cls.slots || []) {
+          if (Number(slot.weekday) !== wd) continue;
+          const time = String(slot.time || '').slice(0, 5);
+          out.push({
+            class_id: cls.id,
+            name: cls.name,
+            color: cls.color || '#e11d48',
+            capacity: capacityOn(cls, cursor),
+            duration: cls.duration || 60,
+            date: cursor,
+            time,
+            end_time: endOf(time, cls.duration || 60),
+            session_key: `${cls.id}|${cursor}|${time}`,
+            active: cls.active !== false
+          });
+        }
       }
       cursor = addDays(cursor, 1);
     }
@@ -4195,6 +4216,8 @@ function groupSeatsForSession(sessionKey) {
     item
     && item.group_session_key === sessionKey
     && ['BOOKED', 'PENDING', 'CONFIRMED'].includes(item.status)
+    && String(item.hold_status || '') !== 'seat_hold'
+    && String(item.customer_name || '') !== '__soft_hold__'
   );
 }
 
@@ -4206,7 +4229,8 @@ async function applyAppointmentsData(list, opts = {}) {
 
   allAppointments.forEach(item => {
     if (isActiveBucketItem(item)) unscheduled++;
-    if (item.status === 'PENDING' && !isUnscheduled(item) && !item.group_session_key) pending++;
+    const isSoftHold = String(item.hold_status || '') === 'seat_hold' || item.customer_name === '__soft_hold__';
+    if (item.status === 'PENDING' && !isUnscheduled(item) && !isSoftHold) pending++;
     if (item.status === 'WAITLIST') waitlist++;
     if ((item.status === 'BOOKED' || item.status === 'CONFIRMED') && !isUnscheduled(item) && !item.group_session_key) {
       if (!isPastAppointment(item)) booked++;
@@ -4749,13 +4773,18 @@ function statusBadge(item) {
   return bits.join(' ');
 }
 
+function isSoftHoldSeat(item) {
+  return !!item && (String(item.hold_status || '') === 'seat_hold' || item.customer_name === '__soft_hold__');
+}
+
 function isTodayOpenAppointment(item) {
-  if (!item || item.date !== todayISO() || isUnscheduled(item)) return false;
+  if (!item || item.date !== todayISO() || isUnscheduled(item) || isSoftHoldSeat(item)) return false;
   return item.status === 'PENDING' || item.status === 'BOOKED' || item.status === 'CONFIRMED';
 }
 
 function appointmentsForKind(kind) {
   return allAppointments.filter(item => {
+    if (isSoftHoldSeat(item)) return false;
     if (kind === 'unscheduled') {
       return isActiveBucketItem(item);
     }
@@ -5362,6 +5391,11 @@ function openReminderDetails(item) {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
+function openGroupEnrollee(id) {
+  const found = (allAppointments || []).find((row) => row && row.id === id);
+  if (found) openAppointmentDetails(found);
+}
+
 function openGroupSessionDetails(item) {
   selectedEventId = item.id || `group:${item.group_session_key}`;
   const attendees = Array.isArray(item.attendees)
@@ -5372,16 +5406,16 @@ function openGroupSessionDetails(item) {
   document.getElementById('actTitle').textContent = item.service_name || 'Group';
   const rows = attendees.length
     ? attendees.map((row) => `
-        <div class="detail-row">
-          <span class="detail-k">${escapeHtml(String(row.start_time || '').slice(0, 5) || '—')}</span>
-          <strong class="detail-v">${escapeHtml(row.customer_name || 'Χωρίς όνομα')} · ${escapeHtml(statusLabel(row.status))}</strong>
-        </div>`).join('')
+        <button type="button" class="detail-row group-enrollee-btn" onclick="openGroupEnrollee('${jsString(row.id)}')" style="width:100%; text-align:left; background:transparent; border:0; padding:0.45rem 0; cursor:pointer; border-bottom:1px solid #e2e8f0;">
+          <span class="detail-k">${escapeHtml(statusLabel(row.status))}</span>
+          <strong class="detail-v">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${row.customer_phone ? ` · ${escapeHtml(row.customer_phone)}` : ''}</strong>
+        </button>`).join('')
     : '<p class="muted" style="margin:0.5rem 0 0;">Καμία εγγραφή ακόμα.</p>';
   document.getElementById('actDetails').innerHTML = `
     <div>
       <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))} · ${escapeHtml(String(item.start_time || '').slice(0, 5))}</strong></div>
       <div class="detail-row"><span class="detail-k">Πληρότητα</span> <strong class="detail-v">${taken} / ${capacity}</strong></div>
-      <p class="settings-hint" style="margin:0.75rem 0 0.35rem;">Εγγεγραμμένοι</p>
+      <p class="settings-hint" style="margin:0.75rem 0 0.35rem;">Εγγεγραμμένοι — πάτα για έγκριση / ακύρωση / επιστροφή</p>
       ${rows}
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
@@ -5584,13 +5618,23 @@ function openAppointmentDetails(item, opts) {
   hideNoShowChoice();
   // Χρέωση εγγύησης μόνο όταν υπάρχει authorized και δεν δείχνουμε ήδη το «Δεν προσήλθε»
   if (captureBtn) captureBtn.style.display = (!canNoShow && hold === 'authorized') ? 'inline-flex' : 'none';
-  if (refundBtn) refundBtn.style.display = hold === 'captured' ? 'inline-flex' : 'none';
+  if (refundBtn) {
+    refundBtn.style.display = hold === 'captured' ? 'inline-flex' : 'none';
+    if (item.group_session_key && hold === 'captured') {
+      const seatEur = Number(item.seat_cents) > 0
+        ? (Number(item.seat_cents) / 100).toFixed(2)
+        : '';
+      refundBtn.innerHTML = seatEur
+        ? `<i data-lucide="undo-2" size="16"></i> Επιστροφή θέσης · ${seatEur}€`
+        : '<i data-lucide="undo-2" size="16"></i> Μερική επιστροφή θέσης';
+    }
+  }
   const deleteBtn = document.getElementById('btnDeleteAppt');
   deleteBtn.style.display = canDeleteAppointment(item) ? 'inline-flex' : 'none';
   deleteBtn.innerHTML = historyItem
     ? '<i data-lucide="trash-2" size="16"></i> Διαγραφή'
     : '<i data-lucide="trash-2" size="16"></i> Διαγραφή οριστικά';
-  const canReschedule = item.status !== 'BLOCKED' && item.status !== 'NO_SHOW' && !past;
+  const canReschedule = item.status !== 'BLOCKED' && item.status !== 'NO_SHOW' && !past && !item.group_session_key;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');
   if (editGroup) editGroup.style.display = 'none';
@@ -5778,10 +5822,26 @@ function renderHoldRiskBanner() {
 async function settleHold(action) {
   await withLock(async () => {
     try {
+      const item = (allAppointments || []).find((row) => row && row.id === selectedEventId);
+      const body = { id: selectedEventId, action };
+      if (action === 'refund' && item && item.group_session_key) {
+        const suggested = Number(item.seat_cents) > 0
+          ? Number(item.seat_cents)
+          : Number(item.hold_cents) || 0;
+        const euros = suggested > 0 ? (suggested / 100).toFixed(2) : '';
+        const ok = window.confirm(
+          euros
+            ? `Επιστροφή ${euros}€ για αυτή τη θέση group;`
+            : 'Μερική επιστροφή για αυτή τη θέση group;'
+        );
+        if (!ok) return;
+        if (suggested > 0) body.amount_cents = suggested;
+        body.partial = true;
+      }
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/hold`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: selectedEventId, action })
+        body: JSON.stringify(body)
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Η κάρτα δεν ενημερώθηκε.');
@@ -6105,7 +6165,8 @@ async function exportAccountantNote() {
 }
 
 function publicBookingUrl() {
-  return `https://quickbook.gr/?business_code=${encodeURIComponent(currentBusinessCode || '')}`;
+  const code = String(currentBusinessCode || '').trim().toLowerCase();
+  return code ? `https://${encodeURIComponent(code)}.quickbook.gr/` : 'https://quickbook.gr/';
 }
 
 async function copyInstagramPack() {
@@ -7552,7 +7613,7 @@ function filterSettingsNav() {
 function embedSnippetFor(code) {
   const shop = String(code || '').trim();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shop)) return '';
-  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/widget.js?v=20261126f" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
+  return `<div id="quickbook-${shop}"></div>\n<script src="https://quickbook.gr/widget.js?v=20261210f" data-shop="${shop}" data-target="quickbook-${shop}"></script>`;
 }
 
 function fillEmbedSnippet() {
@@ -8889,6 +8950,73 @@ function groupsUnlockedOn() {
   return !!(feats.groups_unlocked || feats.groups_addon);
 }
 
+function defaultGroupUntilIso() {
+  const [y, m, d] = todayISO().split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + 56));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+function addIsoDaysLocal(iso, n) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + n));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
+function paintGroupsExtendBanner(groups) {
+  const banner = document.getElementById('groupsExtendBanner');
+  if (!banner) return;
+  const need = Array.isArray(groups && groups.need_extend) ? groups.need_extend : [];
+  const classes = Array.isArray(groups && groups.classes) ? groups.classes : [];
+  const today = todayISO();
+  const limit = addIsoDaysLocal(today, 21);
+  const falling = need.length
+    ? need
+    : classes.filter((c) => {
+      if (!c || c.active === false || c.repeat === 'once') return false;
+      const until = String(c.until || '').trim();
+      return /^\d{4}-\d{2}-\d{2}$/.test(until) && until >= today && until <= limit;
+    }).map((c) => ({ id: c.id, name: c.name, until: c.until }));
+  if (!falling.length || !groupsUnlockedOn()) {
+    banner.hidden = true;
+    banner.innerHTML = '';
+    return;
+  }
+  banner.hidden = false;
+  banner.innerHTML = falling.map((row) => `
+    <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin:0.35rem 0;">
+      <span><strong>${escapeHtml(row.name || 'Group')}</strong> λήγει ${escapeHtml(row.until || '')}</span>
+      <button type="button" class="btn paused-lock" style="padding:0.3rem 0.55rem; font-size:0.78rem;" onclick="extendGroupUntil('${jsString(row.id)}', 28)">+4 εβδ.</button>
+      <button type="button" class="btn paused-lock" style="padding:0.3rem 0.55rem; font-size:0.78rem;" onclick="extendGroupUntil('${jsString(row.id)}', 56)">+8 εβδ.</button>
+      <button type="button" class="btn btn-danger paused-lock" style="padding:0.3rem 0.55rem; font-size:0.78rem;" onclick="stopGroupUntil('${jsString(row.id)}')">Σταμάτα</button>
+    </div>`).join('');
+}
+
+function extendGroupUntil(classId, days) {
+  const row = [...document.querySelectorAll('#setGroupsList .group-class-row')].find((el) =>
+    (el.querySelector('[data-g-id]')?.value || '') === classId
+  );
+  if (!row) return;
+  const untilEl = row.querySelector('[data-g-until]');
+  if (!untilEl) return;
+  const base = untilEl.value || todayISO();
+  untilEl.value = addIsoDaysLocal(base, days);
+  syncSettingsSaveState();
+  showToast('Πάτα Αποθήκευση για να ισχύσει η παράταση.');
+}
+
+function stopGroupUntil(classId) {
+  const row = [...document.querySelectorAll('#setGroupsList .group-class-row')].find((el) =>
+    (el.querySelector('[data-g-id]')?.value || '') === classId
+  );
+  if (!row) return;
+  const untilEl = row.querySelector('[data-g-until]');
+  if (untilEl) untilEl.value = todayISO();
+  const active = row.querySelector('[data-g-active]');
+  if (active) active.checked = false;
+  syncSettingsSaveState();
+  showToast('Το group θα σταματήσει στο until· αποθήκευσε τις ρυθμίσεις.');
+}
+
 function fillGroupsSettings(groups) {
   const unlocked = groupsUnlockedOn();
   const lockedHint = document.getElementById('groupsLockedHint');
@@ -8933,6 +9061,7 @@ function fillGroupsSettings(groups) {
     classes.forEach((cls) => addGroupClassRow(cls));
   }
   syncGroupClassUi();
+  paintGroupsExtendBanner(groups || {});
 }
 
 function groupClassRowHtml(cls) {
@@ -8949,18 +9078,26 @@ function groupClassRowHtml(cls) {
   const onceDate = item.once && item.once.date ? item.once.date : '';
   const onceTime = item.once && item.once.time ? String(item.once.time).slice(0, 5) : '10:00';
   const price = item.price == null || item.price === '' ? '' : String(item.price);
+  const until = item.until || defaultGroupUntilIso();
+  const skips = Array.isArray(item.skip_dates) ? item.skip_dates.join(', ') : '';
   return `
     <input type="hidden" data-g-id value="${escapeHtml(item.id || '')}">
+    <input type="hidden" data-g-capacity-before value="${escapeHtml(String(item.capacity_before || ''))}">
+    <input type="hidden" data-g-capacity-from value="${escapeHtml(item.capacity_effective_from || '')}">
     <div class="form-grid" style="grid-template-columns: 1.4fr 0.7fr 0.7fr 0.7fr auto; gap:0.45rem; align-items:end;">
       <div class="form-group" style="margin:0;"><label>Όνομα</label><input class="field" data-g-name type="text" value="${escapeHtml(item.name || '')}" maxlength="80"></div>
       <div class="form-group" style="margin:0;"><label>Χωρητ.</label><input class="field" data-g-capacity type="number" min="1" max="200" value="${escapeHtml(String(item.capacity || 10))}"></div>
       <div class="form-group" style="margin:0;"><label>Διάρκεια</label><input class="field" data-g-duration type="number" min="15" max="480" value="${escapeHtml(String(item.duration || 60))}"></div>
       <div class="form-group" style="margin:0;"><label>Τιμή</label><input class="field" data-g-price type="number" min="0" step="any" value="${escapeHtml(price)}"></div>
-      <button type="button" class="btn btn-danger paused-lock" onclick="this.closest('.group-class-row').remove(); syncSettingsSaveState();" style="padding:0.5rem;" aria-label="Διαγραφή"><i data-lucide="trash-2" size="14"></i></button>
+      <button type="button" class="btn btn-danger paused-lock" onclick="removeGroupClassRow(this)" style="padding:0.5rem;" aria-label="Διαγραφή"><i data-lucide="trash-2" size="14"></i></button>
     </div>
-    <div class="form-grid" style="margin-top:0.45rem; grid-template-columns: auto 1fr; gap:0.45rem; align-items:center;">
+    <div class="form-grid" style="margin-top:0.45rem; grid-template-columns: auto 1fr auto; gap:0.45rem; align-items:center;">
       <label>Χρώμα <input type="color" data-g-color value="${escapeHtml(item.color || '#e11d48')}"></label>
-      <label class="remember-me" style="margin:0;"><input type="checkbox" data-g-active ${item.active === false ? '' : 'checked'}> Ενεργό</label>
+      <label class="remember-me" style="margin:0;"><input type="checkbox" data-g-active ${item.active === false ? '' : 'checked'}> Ενεργό (ανενεργό = κρύβεται από φόρμα, πρόγραμμα μένει)</label>
+    </div>
+    <div class="form-grid" style="margin-top:0.45rem; grid-template-columns: 1fr 1.4fr; gap:0.45rem;">
+      <div class="form-group" style="margin:0;"><label>Μέχρι (until)</label><input class="field" type="date" data-g-until value="${escapeHtml(until)}"></div>
+      <div class="form-group" style="margin:0;"><label>Παράλειψη ημερών (YYYY-MM-DD, κόμμα)</label><input class="field" data-g-skips type="text" value="${escapeHtml(skips)}" placeholder="2026-12-25, 2027-01-01"></div>
     </div>
     <div class="form-group" style="margin-top:0.45rem;">
       <label>Επανάληψη</label>
@@ -8980,13 +9117,34 @@ function groupClassRowHtml(cls) {
   `;
 }
 
+function removeGroupClassRow(btn) {
+  const row = btn && btn.closest('.group-class-row');
+  if (!row) return;
+  const name = (row.querySelector('[data-g-name]')?.value || '').trim() || 'αυτό το group';
+  if (!window.confirm(`Διαγραφή «${name}»; Αν υπάρχουν μελλοντικές θέσεις θα ακυρωθούν (με επιβεβαίωση στην αποθήκευση). Για απλό κλείσιμο φόρμας, απενεργοποίησε το «Ενεργό».`)) {
+    return;
+  }
+  row.remove();
+  syncSettingsSaveState();
+}
+
 function addGroupClassRow(cls) {
   if (!groupsUnlockedOn() && !cls) return;
   const list = document.getElementById('setGroupsList');
   if (!list) return;
   const row = document.createElement('div');
   row.className = 'group-class-row';
-  row.innerHTML = groupClassRowHtml(cls || { name: '', capacity: 10, duration: 60, color: '#e11d48', active: true, repeat: 'weekly', slots: [{ weekday: 1, time: '10:00' }] });
+  row.innerHTML = groupClassRowHtml(cls || {
+    name: '',
+    capacity: 10,
+    duration: 60,
+    color: '#e11d48',
+    active: true,
+    repeat: 'weekly',
+    until: defaultGroupUntilIso(),
+    skip_dates: [],
+    slots: [{ weekday: 1, time: '10:00' }]
+  });
   list.appendChild(row);
   row.querySelectorAll('[data-g-day]').forEach((box) => {
     box.addEventListener('change', () => {
@@ -9013,13 +9171,15 @@ function syncGroupClassUi(scope) {
   });
 }
 
-function readGroupsSettings() {
+function readGroupsSettings(confirmFlags) {
   const unlocked = groupsUnlockedOn();
   const classes = [];
   document.querySelectorAll('#setGroupsList .group-class-row').forEach((row) => {
     const name = (row.querySelector('[data-g-name]')?.value || '').trim();
     if (!name) return;
     const repeat = row.querySelector('[data-g-repeat]')?.value === 'once' ? 'once' : 'weekly';
+    const skipsRaw = (row.querySelector('[data-g-skips]')?.value || '');
+    const skip_dates = skipsRaw.split(/[,;\s]+/).map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s));
     const item = {
       id: (row.querySelector('[data-g-id]')?.value || '').trim(),
       name,
@@ -9028,8 +9188,16 @@ function readGroupsSettings() {
       color: row.querySelector('[data-g-color]')?.value || '#e11d48',
       active: !!(row.querySelector('[data-g-active]')?.checked),
       repeat,
+      until: row.querySelector('[data-g-until]')?.value || defaultGroupUntilIso(),
+      skip_dates,
       price: parseOptionalPrice(row.querySelector('[data-g-price]')?.value)
     };
+    const capFrom = (row.querySelector('[data-g-capacity-from]')?.value || '').trim();
+    const capBefore = parseInt(row.querySelector('[data-g-capacity-before]')?.value, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(capFrom)) {
+      item.capacity_effective_from = capFrom;
+      if (Number.isFinite(capBefore) && capBefore >= 1) item.capacity_before = capBefore;
+    }
     if (repeat === 'once') {
       item.once = {
         date: row.querySelector('[data-g-once-date]')?.value || '',
@@ -9046,12 +9214,71 @@ function readGroupsSettings() {
     }
     classes.push(item);
   });
-  return {
+  const out = {
     enabled: unlocked && !!(document.getElementById('featGroupsEnabled')?.checked),
     max_select: Math.min(10, Math.max(1, parseInt(document.getElementById('groupsMaxSelect')?.value, 10) || 3)),
     horizon_days: Math.min(60, Math.max(1, parseInt(document.getElementById('groupsHorizonDays')?.value, 10) || 14)),
     classes: unlocked ? classes : []
   };
+  if (confirmFlags && typeof confirmFlags === 'object') out.confirm = confirmFlags;
+  return out;
+}
+
+function buildGroupsConfirmFlags() {
+  const prev = ((currentTenantData && currentTenantData.groups) || {}).classes || [];
+  const prevById = new Map(prev.map((c) => [c.id, c]));
+  const next = readGroupsSettings().classes || [];
+  const nextIds = new Set(next.map((c) => c.id).filter(Boolean));
+  const confirm = {
+    delete_class_ids: [],
+    schedule_move: false,
+    skip_dates: false,
+    capacity_from: ''
+  };
+  for (const old of prev) {
+    if (old && old.id && !nextIds.has(old.id)) {
+      if (!window.confirm(`Διαγραφή group «${old.name}»; Μελλοντικές θέσεις θα ακυρωθούν και θα ενημερωθούν οι πελάτες.`)) {
+        return null;
+      }
+      confirm.delete_class_ids.push(old.id);
+    }
+  }
+  let scheduleAsk = false;
+  let skipAsk = false;
+  let capacityAsk = null;
+  for (const cls of next) {
+    const old = cls.id ? prevById.get(cls.id) : null;
+    if (!old) continue;
+    const oldSlots = JSON.stringify(old.slots || []) + JSON.stringify(old.once || {}) + String(old.duration || '');
+    const newSlots = JSON.stringify(cls.slots || []) + JSON.stringify(cls.once || {}) + String(cls.duration || '');
+    if (oldSlots !== newSlots) scheduleAsk = true;
+    const oldSkips = new Set(old.skip_dates || []);
+    if ((cls.skip_dates || []).some((d) => !oldSkips.has(d))) skipAsk = true;
+    if ((cls.capacity || 0) > (old.capacity || 0)) capacityAsk = cls;
+  }
+  if (scheduleAsk) {
+    if (!window.confirm('Άλλαξε το πρόγραμμα group. Οι μελλοντικές θέσεις θα μετακινηθούν (ή θα ακυρωθούν αν βγει μέρα). Συνέχεια;')) {
+      return null;
+    }
+    confirm.schedule_move = true;
+  }
+  if (skipAsk) {
+    if (!window.confirm('Προστέθηκαν ημέρες παράλειψης. Θέσεις σε αυτές τις μέρες θα ακυρωθούν. Συνέχεια;')) {
+      return null;
+    }
+    confirm.skip_dates = true;
+  }
+  if (capacityAsk) {
+    if (!window.confirm(
+      `Αύξηση χωρητικότητας στο «${capacityAsk.name}». Θα ισχύσει από σήμερα· οι παλιές εμφανίσεις κρατούν την παλιά χωρητικότητα. Συνέχεια;`
+    )) {
+      return null;
+    }
+    confirm.capacity_from = window.confirm('Να εφαρμοστεί σε όλες τις εμφανίσεις (και παρελθόν/ήδη ανοιχτές); Άκυρο = μόνο από σήμερα.')
+      ? 'all'
+      : 'today';
+  }
+  return confirm;
 }
 
 async function saveSettings(e) {
@@ -9224,12 +9451,21 @@ async function saveSettings(e) {
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
         },
-        groups: readGroupsSettings()
+        groups: (() => {
+          const confirmFlags = buildGroupsConfirmFlags();
+          if (confirmFlags === null) throw new Error('Ακύρωση αποθήκευσης Groups.');
+          return readGroupsSettings(confirmFlags);
+        })()
       })
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Σφάλμα αποθήκευσης ρυθμίσεων');
+    if (!res.ok) {
+      if (data && data.needs_confirm) {
+        throw new Error(data.message || data.error || 'Χρειάζεται επιβεβαίωση για αλλαγές Groups.');
+      }
+      throw new Error(data.error || 'Σφάλμα αποθήκευσης ρυθμίσεων');
+    }
 
     showToast('Οι ρυθμίσεις ενημερώθηκαν με επιτυχία!');
     closeModal('settingsModal');

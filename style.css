@@ -3271,7 +3271,8 @@ body.shop-info-open { overflow: hidden; }
   color: #64748b;
   font-size: 0.92rem;
 }
-.wizard-link-prefix { flex: none; color: #64748b; }
+.wizard-link-prefix,
+.wizard-link-suffix { flex: none; color: #64748b; }
 .wizard-linkbar input {
   flex: 1 1 8rem;
   width: auto !important;

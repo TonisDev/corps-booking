@@ -1,12 +1,46 @@
         // [SECTION: JS-SETUP]
         const API_BASE_URL = "https://corporate-bookings.tonisdevv.workers.dev";
+        const PUBLIC_HOST = 'quickbook.gr';
+        const RESERVED_SHOP_SUBDOMAINS = {
+          www: 1, api: 1, app: 1, admin: 1, manager: 1, super: 1, sa: 1, mail: 1, smtp: 1, ftp: 1,
+          cdn: 1, static: 1, assets: 1, img: 1, images: 1, logos: 1, docs: 1, help: 1, support: 1,
+          status: 1, staging: 1, dev: 1, test: 1, demo: 1, embed: 1, widget: 1, pay: 1, billing: 1,
+          login: 1, signup: 1, auth: 1, secure: 1, account: 1, accounts: 1, dashboard: 1,
+          portal: 1, shop: 1, store: 1, booking: 1, book: 1, quickbook: 1, rhapsodus: 1
+        };
         const CLIENT_THEMES = ['light', 'dark', 'warm', 'ocean', 'blush', 'medical', 'botanical', 'terracotta', 'lavender', 'noir', 'midnight', 'ember', 'custom'];
         const DARK_CLIENT_THEMES = ['dark', 'noir', 'midnight', 'ember'];
         const THEME_TONE_DEFAULT = { bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', field: '#f1f5f9', border: '#e2e8f0' };
         const urlParams = new URLSearchParams(window.location.search);
-        const queryPolluted = ['business_code', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
-        const demoMode = !queryPolluted && urlParams.get('demo') === '1' && !urlParams.get('business_code');
-        const business_code = queryPolluted || demoMode ? null : urlParams.get('business_code');
+        const queryPolluted = ['business_code', 'c', 'demo', 'embed', 'hold', 'apt', 't', 'rebook', 'date', 'mode'].some((name) => urlParams.getAll(name).length > 1);
+
+        function isClientShopCode(code) {
+          return typeof code === 'string' && code.length >= 2 && code.length <= 48
+            && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code)
+            && !RESERVED_SHOP_SUBDOMAINS[code];
+        }
+
+        function shopCodeFromHost() {
+          const host = String(location.hostname || '').toLowerCase();
+          if (!host.endsWith('.' + PUBLIC_HOST)) return '';
+          const sub = host.slice(0, -(PUBLIC_HOST.length + 1));
+          if (!sub || sub.includes('.') || !isClientShopCode(sub)) return '';
+          return sub;
+        }
+
+        function resolveBusinessCode() {
+          if (queryPolluted) return null;
+          const fromHost = shopCodeFromHost();
+          if (fromHost) return fromHost;
+          const host = String(location.hostname || '').toLowerCase();
+          const devHost = host === 'localhost' || host === '127.0.0.1' || /\.github\.io$/i.test(host);
+          if (!devHost) return null;
+          const fromQuery = String(urlParams.get('business_code') || urlParams.get('c') || '').trim().toLowerCase();
+          return isClientShopCode(fromQuery) ? fromQuery : null;
+        }
+
+        const business_code = resolveBusinessCode();
+        const demoMode = !queryPolluted && urlParams.get('demo') === '1' && !business_code;
         const DEMO_SHOP = {
             name: 'Barber Shop Νίκος',
             client_theme: 'warm',
@@ -249,6 +283,8 @@
         let selectedGroup = null;
         let selectedGroupSessions = [];
         let groupSessionsCache = [];
+        let groupSoftHoldToken = '';
+        let groupSoftHoldTimer = 0;
         const BOOK_STEPS = ['service', 'date', 'time', 'details', 'pay'];
         const BOOK_KICKERS = {
             service: 'Διάλεξε υπηρεσία ή group',
@@ -272,6 +308,14 @@
             selectedGroup = null;
             selectedGroupSessions = [];
             groupSessionsCache = [];
+            if (groupSoftHoldToken) {
+                syncGroupSoftHold([]);
+            }
+            groupSoftHoldToken = '';
+            if (groupSoftHoldTimer) {
+                window.clearTimeout(groupSoftHoldTimer);
+                groupSoftHoldTimer = 0;
+            }
             const panel = document.getElementById('groupSessionsPanel');
             const mini = document.getElementById('miniCal');
             if (panel) {
@@ -1344,10 +1388,65 @@
                         selectedGroupSessions.push({ date: session.date, time: session.time });
                     }
                     paintGroupSessionChips();
+                    queueGroupSoftHold();
                 });
                 list.appendChild(btn);
             });
             syncDateNext();
+        }
+
+        function queueGroupSoftHold() {
+            if (groupSoftHoldTimer) window.clearTimeout(groupSoftHoldTimer);
+            groupSoftHoldTimer = window.setTimeout(() => {
+                syncGroupSoftHold(selectedGroupSessions.slice());
+            }, 280);
+        }
+
+        async function syncGroupSoftHold(sessions) {
+            if (!selectedGroup || !selectedGroup.id) return;
+            if (isRequestMode()) {
+                groupSoftHoldToken = '';
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/${encodeURIComponent(business_code)}/groups/soft-hold`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        class_id: selectedGroup.id,
+                        sessions: (sessions || []).map((s) => ({ date: s.date, time: s.time })),
+                        hold_token: groupSoftHoldToken || ''
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.status === 409) {
+                    responseMessage.className = 'text-red-600';
+                    responseMessage.textContent = data.error || 'Η ώρα μόλις γέμισε — ξαναδιάλεξε.';
+                    revealBookingResponse();
+                    selectedGroupSessions = [];
+                    groupSoftHoldToken = '';
+                    groupSessionsCache = [];
+                    renderGroupSessionsStep();
+                    return;
+                }
+                if (!res.ok) return;
+                if (data.hold_token) groupSoftHoldToken = data.hold_token;
+                if (data.expires_at) {
+                    const ms = Date.parse(data.expires_at) - Date.now();
+                    if (Number.isFinite(ms) && ms > 0) {
+                        window.setTimeout(() => {
+                            if (!selectedGroupSessions.length) return;
+                            responseMessage.className = 'text-red-600';
+                            responseMessage.textContent = 'Έληξε η προσωρινή κράτηση θέσης — ξαναδιάλεξε ώρα.';
+                            revealBookingResponse();
+                            selectedGroupSessions = [];
+                            groupSoftHoldToken = '';
+                            paintGroupSessionChips();
+                            syncGroupSoftHold([]);
+                        }, ms + 400);
+                    }
+                }
+            } catch (err) {}
         }
 
         async function renderGroupSessionsStep() {
@@ -2460,7 +2559,8 @@
                 notes: fields.notes === false ? '' : (document.getElementById('notes').value || '').trim(),
                 class_id: selectedGroup.id,
                 sessions: selectedGroupSessions.map((s) => ({ date: s.date, time: s.time })),
-                pay_mode: payMode || ''
+                pay_mode: payMode || '',
+                soft_hold_token: groupSoftHoldToken || ''
             };
         }
 
