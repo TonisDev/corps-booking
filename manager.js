@@ -1382,14 +1382,15 @@ function welcomePushStepDue() {
   if (!currentTenantData || !currentTenantData.push_public_key) return false;
   if (currentTenantData.features && currentTenantData.features.push === false) return false;
   if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return false;
+  // Ήδη επιτρεπόμενες (ή μπλοκαρισμένες) → όχι βήμα «ενεργοποίησε»
+  if (typeof Notification !== 'undefined' && Notification.permission !== 'default') return false;
   if (devicePushLooksOn()) return false;
   return true;
 }
 
 function devicePushLooksOn() {
-  return typeof Notification !== 'undefined'
-    && Notification.permission === 'granted'
-    && pushDeviceOn;
+  // Permission granted = μην ξαναρωτάς· το subscribe γίνεται σιωπηλά από ensureAdminPush
+  return typeof Notification !== 'undefined' && Notification.permission === 'granted';
 }
 
 function scheduleWelcomeTour() {
@@ -2361,10 +2362,10 @@ function contactFieldsHtml(contact) {
   }
   if (email) {
     rows.push(`
-      <a class="contact-field" href="mailto:${escapeHtml(email)}">
+      <button type="button" class="contact-field" data-contact-mail="${escapeHtml(email)}">
         <span class="contact-field-k">Email</span>
         <span class="contact-field-v">${escapeHtml(email)}</span>
-      </a>`);
+      </button>`);
   }
   if (!rows.length) {
     return '<p class="today-empty">Χωρίς τηλέφωνο ή email.</p>';
@@ -2609,7 +2610,12 @@ function renderCustomerDetail(contact) {
   const historyList = document.getElementById('customerHistory');
   if (name) name.textContent = displayName;
   if (avatar) avatar.textContent = contactInitial(displayName);
-  if (fields) fields.innerHTML = contactFieldsHtml(contact);
+  if (fields) {
+    fields.innerHTML = contactFieldsHtml(contact);
+    fields.querySelectorAll('[data-contact-mail]').forEach((btn) => {
+      btn.addEventListener('click', () => openContactMailCompose(contact));
+    });
+  }
   if (last) last.textContent = contactVisitSummary(visits);
   if (upcomingWrap && upcomingList) {
     upcomingWrap.hidden = !upcoming.length;
@@ -2884,6 +2890,66 @@ function openBookingFromCustomer(contact) {
   closeModal('customersModal');
   openBookingModal(null);
   fillBookingContact(contact);
+}
+
+let contactMailTarget = null;
+
+function openContactMailCompose(contact) {
+  if (denyIfPaused()) return;
+  const email = String(contact && contact.email || '').trim();
+  if (!email) {
+    showToast('Η επαφή δεν έχει email.', true);
+    return;
+  }
+  contactMailTarget = {
+    email,
+    name: String(contact && contact.name || '').trim()
+  };
+  const to = document.getElementById('contactMailTo');
+  const body = document.getElementById('contactMailBody');
+  const title = document.getElementById('contactMailTitle');
+  if (to) to.textContent = contactMailTarget.name
+    ? `${contactMailTarget.name} · ${email}`
+    : email;
+  if (title) title.textContent = 'Email μέσω QuickBook';
+  if (body) body.value = '';
+  openModal('contactMailModal');
+  setTimeout(() => body?.focus({ preventScroll: true }), 40);
+}
+
+async function sendContactMail(event) {
+  if (event) event.preventDefault();
+  if (denyIfPaused()) return;
+  const email = String(contactMailTarget && contactMailTarget.email || '').trim();
+  const name = String(contactMailTarget && contactMailTarget.name || '').trim();
+  const body = (document.getElementById('contactMailBody')?.value || '').trim();
+  if (!email) {
+    showToast('Λείπει το email του πελάτη.', true);
+    return;
+  }
+  if (!body) {
+    showToast('Γράψε το μήνυμα.', true);
+    document.getElementById('contactMailBody')?.focus();
+    return;
+  }
+  const btn = document.getElementById('contactMailSend');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/customers/mail`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, name, body })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Το email δεν στάλθηκε.');
+    closeModal('contactMailModal');
+    contactMailTarget = null;
+    showToast('Το email στάλθηκε στον πελάτη.');
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Το email δεν στάλθηκε.', true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function openBookingModal(slot) {
@@ -4776,11 +4842,13 @@ function pushNudgeEligible() {
   if (currentTenantData.features && currentTenantData.features.push === false) return false;
   if (pushNudgeNeverPreferred()) return false;
   if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return false;
+  // Μόνο αν δεν έχει αποφασίσει ακόμα ο browser (`default`)
+  if (Notification.permission !== 'default') return false;
   if (devicePushLooksOn()) return false;
   return true;
 }
 
-function maybeShowPushNudge() {
+async function maybeShowPushNudge() {
   const banner = document.getElementById('pushNudgeBanner');
   if (!banner) return;
   if (welcomeTourOn || welcomeIsDue()) return;
@@ -4793,6 +4861,17 @@ function maybeShowPushNudge() {
   try {
     if (localStorage.getItem(pushNudgeDayKey()) === '1') return;
   } catch (err) {}
+  // Αν είναι ήδη granted, φρέσκαρε subscription και μην δείξεις nudge
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      pushDeviceOn = !!sub;
+      if (!sub) await ensureAdminPush();
+    } catch (err) {}
+    banner.hidden = true;
+    return;
+  }
   if (!pushNudgeEligible()) {
     banner.hidden = true;
     return;
@@ -7848,7 +7927,7 @@ async function refreshPushUi() {
   else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
     status.textContent = 'Ο browser τις έχει μπλοκάρει. Πάτα το κουμπί για τα βήματα.';
   } else status.textContent = on ? 'Ενεργές σε αυτή τη συσκευή.' : 'Κλειστές σε αυτή τη συσκευή.';
-  if (on) hidePushNudge();
+  if (on || (typeof Notification !== 'undefined' && Notification.permission === 'granted')) hidePushNudge();
 }
 
 async function toggleAdminPush() {

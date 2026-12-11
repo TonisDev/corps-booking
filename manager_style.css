@@ -1272,10 +1272,17 @@ body.is-paused .paused-lock {
 .contact-field {
   display: grid;
   gap: 0.15rem;
+  width: 100%;
   padding: 0.75rem 0.9rem;
+  border: 0;
   border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
   color: inherit;
+  text-align: left;
   text-decoration: none;
+  font: inherit;
+  cursor: pointer;
 }
 .contact-field:last-child { border-bottom: 0; }
 .contact-field:hover,
