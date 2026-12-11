@@ -1266,7 +1266,7 @@ async function loadDashboard(code) {
 
   if (!calendar) initCalendar();
   fetchAppointments().then(() => markDashFresh());
-  loadFeedback();
+  loadFeedback({ announce: true });
   startDashAutoRefresh();
   warmManagerWorker().then(() => ensureAdminPush());
   renderAdminQr();
@@ -1674,6 +1674,7 @@ async function refreshDashboard(silent) {
     }
     await fetchAppointments();
     markDashFresh();
+    loadFeedback({ announce: true });
     if (!dashNotedFresh && !silent) showToast('Ενημερώθηκε.');
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast('Η ανανέωση δεν ολοκληρώθηκε.', true);
@@ -2686,6 +2687,7 @@ function syncFeedbackMark() {
       count.textContent = label;
     }
   });
+  syncMobileMoreMarks();
 }
 
 function hideFeedbackNotice() {
@@ -2699,15 +2701,31 @@ function showFeedbackNotice() {
   if (!el || !freshFeedbackIds.length) return;
   if (document.getElementById('feedbackModal')?.style.display === 'flex') return;
   const n = freshFeedbackIds.length;
-  const latest = shopFeedback.find((row) => feedbackIdOf(row) === freshFeedbackIds[0]);
-  const who = latest && latest.customer_name ? String(latest.customer_name).trim() : '';
-  el.textContent = n > 1
-    ? `${n} νέα feedback`
-    : (who ? `Ο/Η ${who} άφησε feedback` : 'Νέο feedback');
-  el.classList.toggle('is-raised', !!document.getElementById('toast')?.classList.contains('show'));
+  el.textContent = n > 1 ? `${n} νέα feedback` : 'Νέο feedback';
+  el.style.position = '';
+  el.style.right = '';
+  el.style.left = '';
+  el.style.bottom = '';
+  el.style.zIndex = '';
+  el.classList.toggle(
+    'is-raised',
+    !!document.getElementById('toast')?.classList.contains('show')
+      || !document.getElementById('newToast')?.hidden
+  );
   el.hidden = false;
   clearTimeout(feedbackNoticeTimer);
-  feedbackNoticeTimer = setTimeout(() => { el.hidden = true; }, 9000);
+  feedbackNoticeTimer = setTimeout(() => { el.hidden = true; }, 8000);
+}
+
+function syncFeedbackToastVisibility() {
+  const el = document.getElementById('feedbackToast');
+  if (!el) return;
+  if (!freshFeedbackIds.length) {
+    el.hidden = true;
+    clearTimeout(feedbackNoticeTimer);
+    return;
+  }
+  if (!el.hidden) showFeedbackNotice();
 }
 
 function noteFreshFeedback(opts = {}) {
@@ -2730,8 +2748,12 @@ function noteFreshFeedback(opts = {}) {
   knownFeedbackIds = new Set(ids);
   freshFeedbackIds = freshFeedbackIds.filter((id) => ids.includes(id));
   syncFeedbackMark();
-  if (opts.announce && arrived.length) showFeedbackNotice();
-  else if (freshFeedbackIds.length && opts.announce) showFeedbackNotice();
+  if (!opts.announce) {
+    syncFeedbackToastVisibility();
+    return;
+  }
+  if (arrived.length || freshFeedbackIds.length) showFeedbackNotice();
+  else syncFeedbackToastVisibility();
 }
 
 function clearFreshFeedback() {
@@ -5914,15 +5936,25 @@ async function refreshQuestionBadge() {
 function syncMobileMoreMarks() {
   const questions = (window.__qbQuestions || []).filter((row) => !row.replied_at).length;
   const support = Number(currentTenantData && currentTenantData.support_unread) || 0;
+  const feedback = Array.isArray(freshFeedbackIds) ? freshFeedbackIds.length : 0;
   const qDot = document.getElementById('mobileQuestionDot');
   const qBtn = document.getElementById('mobileQuestionsBtn');
   if (qDot) qDot.hidden = questions < 1;
   if (qBtn) qBtn.classList.toggle('has-unread', questions > 0);
   const moreDot = document.getElementById('mobileMoreDot');
+  const moreCount = document.getElementById('mobileMoreFeedbackCount');
   const moreBtn = document.getElementById('mobileMoreBtn');
-  const any = questions > 0 || support > 0;
-  if (moreDot) moreDot.hidden = !any;
-  if (moreBtn) moreBtn.classList.toggle('has-unread', any);
+  if (moreCount) {
+    moreCount.hidden = feedback < 1;
+    moreCount.textContent = feedback > 1 ? String(feedback) : (feedback === 1 ? '1' : '');
+  }
+  // Dot για μηνύματα/υποστήριξη· αν έχει νέο feedback φαίνεται το χρυσό count
+  if (moreDot) moreDot.hidden = feedback > 0 || !(questions > 0 || support > 0);
+  const any = questions > 0 || support > 0 || feedback > 0;
+  if (moreBtn) {
+    moreBtn.classList.toggle('has-unread', any);
+    moreBtn.classList.toggle('has-fresh-feedback', feedback > 0);
+  }
 }
 
 function openQuestionsModal(focusId) {

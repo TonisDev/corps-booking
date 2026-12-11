@@ -1870,9 +1870,10 @@ body.is-paused .paused-lock {
   box-shadow: 0 12px 32px rgba(0,0,0,0.28);
 }
 .feedback-toast {
-  background: #ca8a04;
-  color: #fffbeb;
+  background: #f59e0b;
+  color: #422006;
   border: 1px solid #fbbf24;
+  box-shadow: 0 12px 32px rgba(180, 83, 9, 0.35);
 }
 .new-toast[hidden],
 .feedback-toast[hidden] { display: none !important; }
@@ -2490,6 +2491,24 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     background: #f59e0b;
   }
   .mobile-nav-dot[hidden] { display: none !important; }
+  .mobile-nav-count {
+    position: absolute;
+    top: 0.18rem;
+    right: calc(50% - 1.55rem);
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.28rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 0.62rem;
+    box-sizing: border-box;
+  }
+  .mobile-nav-count[hidden] { display: none !important; }
+  .mobile-nav-btn.has-fresh-feedback {
+    color: #92400e;
+  }
   .mobile-more:not([hidden]) { display: block; }
   .mobile-more-backdrop {
     position: fixed;
