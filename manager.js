@@ -2656,6 +2656,13 @@ function feedbackIdOf(row) {
   return String((row && (row.appointment_id || row.submitted_at)) || '');
 }
 
+function feedbackIsRecent(row, days = 14) {
+  const raw = String((row && row.submitted_at) || '').trim();
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t)) return true;
+  return (Date.now() - t) <= days * 864e5;
+}
+
 function readSeenFeedbackIds() {
   try {
     const parsed = JSON.parse(localStorage.getItem(feedbackSeenKey()) || '[]');
@@ -2713,8 +2720,9 @@ function showFeedbackNotice() {
       || !document.getElementById('newToast')?.hidden
   );
   el.hidden = false;
+  // Μένει μέχρι να πατηθεί / ανοίξει το feedback — όχι auto-hide
   clearTimeout(feedbackNoticeTimer);
-  feedbackNoticeTimer = setTimeout(() => { el.hidden = true; }, 8000);
+  feedbackNoticeTimer = 0;
 }
 
 function syncFeedbackToastVisibility() {
@@ -2723,9 +2731,10 @@ function syncFeedbackToastVisibility() {
   if (!freshFeedbackIds.length) {
     el.hidden = true;
     clearTimeout(feedbackNoticeTimer);
+    feedbackNoticeTimer = 0;
     return;
   }
-  if (!el.hidden) showFeedbackNotice();
+  showFeedbackNotice();
 }
 
 function noteFreshFeedback(opts = {}) {
@@ -2741,8 +2750,14 @@ function noteFreshFeedback(opts = {}) {
     if (seen.size) {
       freshFeedbackIds = ids.filter((id) => !seen.has(id));
     } else {
-      writeSeenFeedbackIds(ids);
-      freshFeedbackIds = [];
+      // Πρώτη φορά στο browser: παλιά = διαβασμένα, πρόσφατα (14 μέρες) = νέα → toast
+      const recentIds = shopFeedback
+        .filter((row) => feedbackIsRecent(row, 14))
+        .map(feedbackIdOf)
+        .filter(Boolean);
+      const olderIds = ids.filter((id) => !recentIds.includes(id));
+      writeSeenFeedbackIds(olderIds);
+      freshFeedbackIds = recentIds;
     }
   }
   knownFeedbackIds = new Set(ids);
