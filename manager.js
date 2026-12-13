@@ -4805,7 +4805,7 @@ function pushNudgeDayKey() {
 }
 
 function pushNudgeNeverPreferred() {
-  if (currentTenantData && currentTenantData.features && currentTenantData.features.push_nudge_never) return true;
+  // Μόνο αυτή η συσκευή (localStorage) — όχι λογαριασμός / άλλες συσκευές.
   try {
     return localStorage.getItem(pushNudgeNeverKey()) === '1';
   } catch (err) {
@@ -4818,22 +4818,10 @@ function syncPushNudgeNeverLocal(never) {
     if (never) localStorage.setItem(pushNudgeNeverKey(), '1');
     else localStorage.removeItem(pushNudgeNeverKey());
   } catch (err) {}
-  if (currentTenantData) {
-    if (!currentTenantData.features) currentTenantData.features = {};
-    currentTenantData.features.push_nudge_never = !!never;
-  }
 }
 
-async function persistPushNudgeNever(never) {
+function persistPushNudgeNever(never) {
   syncPushNudgeNeverLocal(never);
-  if (!currentBusinessCode || !never) return;
-  try {
-    await adminFetch(`/api/${currentBusinessCode}/admin/push/nudge-pref`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ never: true })
-    });
-  } catch (err) {}
 }
 
 function pushNudgeEligible() {
@@ -4893,7 +4881,7 @@ async function enablePushFromNudge() {
   try {
     await enableAdminPush();
   } finally {
-    // Μόνο αν τσεκάρισε «καμία συσκευή»· επιτυχής ενεργοποίηση εδώ δεν κρύβει άλλες συσκευές.
+    // Μόνο αν τσεκάρισε «αυτή τη συσκευή»· δεν επηρεάζει άλλες συσκευές.
     hidePushNudge({ never });
   }
 }
@@ -10302,7 +10290,16 @@ function showToast(text, isError = false, undoable = false) {
 
   clearTimeout(toastTimer);
   clearTimeout(toastHideTimer);
-  toastTimer = setTimeout(hideToast, canUndo ? 12000 : 3000);
+  // Errors (ιδίως push): περισσότερος χρόνος για διάβασμα. Undo: 12s. Κανονικά: 3s.
+  let holdMs = 3000;
+  if (canUndo) holdMs = 12000;
+  else if (isError && !isWarn) {
+    const len = String(text || '').length;
+    holdMs = len > 120 ? 14000 : (len > 60 ? 10000 : 7000);
+  } else if (isWarn) {
+    holdMs = 6000;
+  }
+  toastTimer = setTimeout(hideToast, holdMs);
 }
 
 // Εμφάνιση μηνύματος logout (π.χ. λήξη συνεδρίας) μετά από reload, αν υπάρχει.

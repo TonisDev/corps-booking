@@ -295,6 +295,8 @@ a { color: inherit; }
 .mock p { margin: 0; color: #b7b1a6; font-size: 0.8rem; }
 
 .booking-card {
+    display: flex;
+    flex-direction: column;
     padding: 1.7rem 1.45rem 1.4rem;
     background: var(--card-bg);
     color: var(--text-color);
@@ -516,27 +518,35 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.2rem;
   width: 100%;
+  margin: 1.15rem 0 0;
+  padding: 0.85rem 0 0;
   box-sizing: border-box;
-  padding: 0.15rem 0 1rem;
+  text-align: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .qb-credit {
-  margin: 0;
-  padding: 0.55rem 1rem 0.15rem;
+  display: inline-block;
+  margin: 0 auto;
+  padding: 0;
   text-align: center;
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.45;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
   color: #8a847a;
-  opacity: 0.9;
+  opacity: 0.55;
   text-decoration: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  background: transparent !important;
 }
 .qb-credit:hover,
 .qb-credit:focus-visible {
   color: #f4f1ea;
-  opacity: 1;
+  opacity: 0.9;
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
@@ -654,27 +664,29 @@ input:focus, select:focus, textarea:focus, .time-dropdown-btn:focus-visible, .ti
     padding: 1.4rem 1.25rem 5rem;
 }
 .foot > a:last-child { color: #8a847a; font-size: 0.82rem; }
+.powered-by { color: #8a847a; opacity: 0.5; }
 .rhapsodus-stamp {
     position: static;
-    margin: 0;
-    width: 100%;
+    margin: 0 auto;
+    width: auto;
+    max-width: 100%;
     text-align: center;
     color: #8a847a;
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     letter-spacing: 0.04em;
     pointer-events: none;
-    background: transparent;
-    border: 0;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }
-.rhapsodus-stamp strong { color: #f4f1ea; }
+.rhapsodus-stamp strong { font-weight: 650; color: #8a847a; }
 @media (min-width: 641px) {
   .site-credits {
-    padding: 0.5rem 1rem 1.75rem;
-    background: transparent;
-    border: 0;
+    margin-top: 1.35rem;
+    padding-top: 0.95rem;
   }
-  .rhapsodus-stamp { order: 1; padding: 0.25rem 1rem 0; }
-  .qb-credit { order: 2; padding: 0.35rem 1rem 0; }
+  .rhapsodus-stamp { order: 1; }
+  .qb-credit { order: 2; font-size: 0.74rem; }
 }
 
 .shop-info-modal, .success-modal {
@@ -756,12 +768,13 @@ body.shop-info-open { overflow: hidden; }
     #submitBtn { position: sticky; bottom: 0.6rem; z-index: 8; }
     .booking-card.is-answered #submitBtn { position: static; }
     .site-credits {
-      padding: 0.35rem 0 0.85rem;
-      background: transparent;
-      border: 0;
+      margin-top: auto;
+      padding: 1rem 0 0.15rem;
+      background: transparent !important;
+      border: 0 !important;
     }
-    .qb-credit { order: 1; padding: 0.45rem 1rem 0.1rem; }
-    .rhapsodus-stamp { order: 2; padding: 0.15rem 1rem 0.45rem; }
+    .qb-credit { order: 1; }
+    .rhapsodus-stamp { order: 2; }
     .foot { padding-bottom: 1rem; }
 }
 

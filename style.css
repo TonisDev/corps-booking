@@ -57,6 +57,8 @@ h1, h2, h3 {
 }
 
 .booking-card {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 30rem;
   padding: 2.6rem 2.4rem 2.2rem;
@@ -2669,61 +2671,68 @@ select:disabled, .time-dropdown-btn:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.2rem;
   width: 100%;
+  margin: 1.15rem 0 0;
+  padding: 0.85rem 0 0;
   box-sizing: border-box;
+  text-align: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .qb-credit {
-  margin: 0;
-  padding: 1.25rem 1rem 0.35rem;
+  display: inline-block;
+  margin: 0 auto;
+  padding: 0;
   text-align: center;
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.45;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--text-muted);
-  opacity: 0.82;
+  opacity: 0.55;
   text-decoration: none;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  background: transparent !important;
 }
 .qb-credit:hover,
 .qb-credit:focus-visible {
   color: var(--text-color);
-  opacity: 1;
+  opacity: 0.85;
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
-.powered-by { color: var(--text-muted); opacity: 0.75; }
+.powered-by { color: var(--text-muted); opacity: 0.5; }
 .rhapsodus-stamp {
   position: static;
-  margin: 0;
-  width: 100%;
+  margin: 0 auto;
+  width: auto;
+  max-width: 100%;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   letter-spacing: 0.04em;
   pointer-events: none;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 .rhapsodus-stamp strong {
-  font-weight: 700;
-  color: var(--text-color);
+  font-weight: 650;
+  color: var(--text-muted);
 }
-/* Desktop: QuickBook κάτω ως footer · όλα κεντραρισμένα */
+/* Desktop: Rhapsodus πάνω, QuickBook κάτω · κεντραρισμένα, χωρίς φόντο */
 @media (min-width: 641px) {
   .site-credits {
-    padding: 0.5rem 1rem 1.75rem;
-    background: transparent;
-    border: 0;
+    margin-top: 1.35rem;
+    padding-top: 0.95rem;
   }
   .rhapsodus-stamp {
     order: 1;
-    padding: 0.25rem 1rem 0;
   }
   .qb-credit {
     order: 2;
-    padding: 0.35rem 1rem 0;
-    font-size: 0.8rem;
+    font-size: 0.74rem;
   }
 }
 
@@ -3024,19 +3033,18 @@ body.shop-info-open { overflow: hidden; }
   .response-box { scroll-margin-bottom: 5.5rem; }
   #responseMessage:focus { outline: none; }
   .booking-card.is-answered #submitBtn { position: static; }
-  /* Mobile: QuickBook πάνω από Powered by Rhapsodus · χωρίς περίγραμμα */
+  /* Mobile: μέσα στην κάρτα, κάτω · QuickBook πάνω από Rhapsodus */
   .site-credits {
-    background: transparent;
-    border: 0;
-    padding: 0.35rem 0 calc(0.55rem + env(safe-area-inset-bottom));
+    margin-top: auto;
+    padding: 1rem 0 0.15rem;
+    background: transparent !important;
+    border: 0 !important;
   }
   .qb-credit {
     order: 1;
-    padding: 0.45rem 1rem 0.1rem;
   }
   .rhapsodus-stamp {
     order: 2;
-    padding: 0.15rem 1rem 0.45rem;
   }
   .shop-info-modal {
     padding: 0.75rem;
