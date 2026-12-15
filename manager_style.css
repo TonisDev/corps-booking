@@ -2944,9 +2944,9 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     display: flex;
     flex-direction: column;
   }
-  .container > .calendar-card { order: 1; }
-  .container > .stats-grid { order: 2; }
-  .container > .today-card { order: 3; }
+  .container > .stats-grid { order: 1; }
+  .container > .today-card { order: 2; }
+  .container > .calendar-card { order: 3; }
   .card { padding: 1rem; margin-bottom: 0.9rem; border-radius: 0.85rem; }
   .stats-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
