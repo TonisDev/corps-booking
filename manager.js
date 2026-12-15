@@ -9083,6 +9083,18 @@ function syncDepositModeUi() {
   syncPaymentHints();
 }
 
+const DEFAULT_FEEDBACK_ASK_TEXT = 'Γεια σου {{name}}.\n\nΗ συνεδρία στο {{shop_service}} τελείωσε. Ελπίζουμε να είσαι ευχαριστημένος.\n\nΈνα σύντομο feedback θα σου πάρει 30″ και θα μας βοηθήσει να εξελιχτούμε!';
+const DEFAULT_FEEDBACK_THANKS_TEXT = 'Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι.';
+
+function syncFeedbackAskUi() {
+  const on = document.getElementById('featFeedback');
+  const wrap = document.getElementById('feedbackAskTextWrap');
+  const text = document.getElementById('setFeedbackAskText');
+  const enabled = !on || on.checked;
+  if (wrap) wrap.style.opacity = enabled ? '' : '0.55';
+  if (text) text.disabled = !enabled;
+}
+
 function syncFeedbackThanksUi() {
   const on = document.getElementById('featFeedbackThanks');
   const wrap = document.getElementById('feedbackThanksTextWrap');
@@ -9497,11 +9509,17 @@ function openSettingsModal() {
   if (featFeedback) featFeedback.checked = feats.feedback !== false;
   const featFeedbackThanks = document.getElementById('featFeedbackThanks');
   if (featFeedbackThanks) featFeedbackThanks.checked = feats.feedback_thanks !== false;
+  const feedbackAskText = document.getElementById('setFeedbackAskText');
+  if (feedbackAskText) {
+    feedbackAskText.value = String(currentTenantData.feedback_ask_text || '').trim()
+      || DEFAULT_FEEDBACK_ASK_TEXT;
+  }
   const feedbackThanksText = document.getElementById('setFeedbackThanksText');
   if (feedbackThanksText) {
     feedbackThanksText.value = currentTenantData.feedback_thanks_text
-      || 'Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι.';
+      || DEFAULT_FEEDBACK_THANKS_TEXT;
   }
+  syncFeedbackAskUi();
   syncFeedbackThanksUi();
   fillGroupsSettings(currentTenantData.groups || {});
   renderConnectStatus();
@@ -11086,9 +11104,14 @@ async function saveSettings(e) {
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
         },
-        feedback_thanks_text: document.getElementById('setFeedbackThanksText')
-          ? document.getElementById('setFeedbackThanksText').value.trim()
-          : '',
+        feedback_ask_text: (() => {
+          const raw = document.getElementById('setFeedbackAskText')?.value.trim() || '';
+          return raw === DEFAULT_FEEDBACK_ASK_TEXT.trim() ? '' : raw;
+        })(),
+        feedback_thanks_text: (() => {
+          const raw = document.getElementById('setFeedbackThanksText')?.value.trim() || '';
+          return raw === DEFAULT_FEEDBACK_THANKS_TEXT.trim() ? '' : raw;
+        })(),
         groups: (() => {
           const confirmFlags = buildGroupsConfirmFlags();
           if (confirmFlags === null) throw new Error('Ακύρωση αποθήκευσης Groups.');

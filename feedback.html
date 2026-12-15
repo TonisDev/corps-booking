@@ -97,8 +97,8 @@
     <p class="when" id="when" hidden></p>
     <form id="form" hidden>
       <div class="stars" id="stars" role="radiogroup" aria-label="Αστέρια"></div>
-      <label for="comment">Λίγα λόγια, αν θέλεις</label>
-      <textarea id="comment" maxlength="400" placeholder="Πώς πήγε η συνεδρία;"></textarea>
+      <label for="comment" id="commentLabel">Αν σε ρωτούσαν για την εμπειρία στο κατάστημα, τι θα απαντούσες;</label>
+      <textarea id="comment" maxlength="400" placeholder="Γράψε ελεύθερα…"></textarea>
       <p class="error" id="error" hidden></p>
       <button class="send" type="submit" id="send">Αποστολή</button>
     </form>
@@ -164,6 +164,9 @@
 
     function showForm(data) {
       paintTheme(data);
+      const shop = String(data.shop || '').trim() || 'κατάστημα';
+      document.getElementById('commentLabel').textContent =
+        'Αν σε ρωτούσαν για την εμπειρία στο ' + shop + ', τι θα απαντούσες;';
       const when = [data.service_name, data.when].filter(Boolean).join(' · ');
       document.getElementById('lead').textContent = data.customer_name
         ? data.customer_name + ', πες μας πώς πήγε.'
@@ -231,7 +234,7 @@
     async function start() {
       if (preview) {
         showForm({
-          shop: 'Το κατάστημα',
+          shop: 'Revival Massage',
           brand: '#2e5a44',
           bg: '#e4ede7',
           card: '#ffffff',

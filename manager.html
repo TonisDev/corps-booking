@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215bi">
+    <link rel="stylesheet" href="manager_style.css?v=20261215bj">
 </head>
 <body data-theme="light">
 
@@ -433,11 +433,16 @@
               <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας.</span>
             </label>
             <label class="remember-me with-tip" style="margin-top:0.85rem;">
-              <input type="checkbox" id="featFeedback" checked>
+              <input type="checkbox" id="featFeedback" checked onchange="syncFeedbackAskUi()">
               Email αξιολόγησης μετά τη συνεδρία
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Αν είναι κλειστό, δεν φεύγει αίτημα feedback στον πελάτη. Οι κριτικές που έχουν ήδη έρθει μένουν στο «Το feedback μου».</span>
             </label>
+            <div id="feedbackAskTextWrap" style="margin-top:0.55rem;">
+              <label for="setFeedbackAskText">Κείμενο αξιολόγησης</label>
+              <textarea class="field" id="setFeedbackAskText" rows="5" maxlength="800" spellcheck="true"></textarea>
+              <p class="settings-hint" style="margin:0.35rem 0 0;">Χρησιμοποίησε <code>{{name}}</code> και <code>{{shop_service}}</code> για όνομα και κατάστημα (με υπηρεσία).</p>
+            </div>
             <label class="remember-me with-tip" style="margin-top:0.85rem;">
               <input type="checkbox" id="featFeedbackThanks" checked onchange="syncFeedbackThanksUi()">
               Ευχαριστήριο μετά το feedback
@@ -1747,7 +1752,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215bi"></script>
+<script src="manager.js?v=20261215bj"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
