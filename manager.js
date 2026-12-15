@@ -6347,11 +6347,11 @@ function openAppointmentDetails(item, opts) {
   document.getElementById('actDetails').innerHTML = `
     <div>
       <div class="detail-row"><span class="detail-k">Ημερομηνία</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))}</strong></div>
+      <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${escapeHtml(item.start_time || '-')} – ${escapeHtml(item.end_time || '-')}`}</strong></div>
       <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
       <div class="detail-row"><span class="detail-k">Email</span> <strong class="detail-v">${escapeHtml(item.customer_email || '-')}</strong></div>
       ${extraDetailRows(item)}
       <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(item.service_name || '-')}${item.duration ? ` · ${escapeHtml(String(item.duration))} λεπτά` : ''}</strong></div>
-      <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${escapeHtml(item.start_time || '-')} – ${escapeHtml(item.end_time || '-')}`}</strong></div>
       ${notesDetailRow(item)}
       ${item.proposed_date && item.propose_token ? `<div class="detail-row"><span class="detail-k">Πρόταση</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.proposed_date))} · ${escapeHtml((item.proposed_start_time || '').slice(0, 5))} (εκκρεμεί αποδοχή)</strong></div>` : ''}
       <div class="detail-row"><span class="detail-k">Κατάσταση</span> <strong class="detail-v">${escapeHtml(statusLabel(item.status))}</strong></div>
@@ -6462,8 +6462,9 @@ function openAppointmentDetails(item, opts) {
     : (reviveItem
       ? '<i data-lucide="calendar-check" size="16"></i> Νέα ώρα · επανενεργοποίηση'
       : '<i data-lucide="clock" size="16"></i> Αλλαγή ώρας');
-  document.getElementById('reasonGroup').style.display = (actionable || approved) ? 'block' : 'none';
-  document.getElementById('actReason').value = item.status_reason || '';
+  // Μήνυμα προς πελάτη: μόνο σε εκκρεμές (απόρριψη/έγκριση με σχόλιο). Σε εγκεκριμένο δεν χρησιμεύει.
+  document.getElementById('reasonGroup').style.display = actionable ? 'block' : 'none';
+  document.getElementById('actReason').value = actionable ? (item.status_reason || '') : '';
   openModal('actionModal');
   if (!accountPaused() && missingSlot && canReschedule && !(opts && opts.parent)) setRescheduleEditorUi(true);
   applyPausedUi();
