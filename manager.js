@@ -405,9 +405,23 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('blockDate')?.addEventListener('change', () => {
     if (!document.getElementById('blockStartFields')?.hidden) renderBlockClocks();
+    const allDayBtn = document.getElementById('blockAllDayBtn');
+    if (allDayBtn && allDayBtn.classList.contains('is-on') && !document.getElementById('blockAllDayRow')?.hidden) {
+      applyBlockAllDay();
+    }
   });
   document.getElementById('blockOutsideToggle')?.addEventListener('click', () => {
+    document.getElementById('blockAllDayBtn')?.classList.remove('is-on');
     renderBlockClocks({ outside: !blockStartClock.outside });
+  });
+  document.getElementById('blockAllDayBtn')?.addEventListener('click', () => {
+    applyBlockAllDay();
+  });
+  document.getElementById('blockStartPicker')?.addEventListener('click', () => {
+    document.getElementById('blockAllDayBtn')?.classList.remove('is-on');
+  });
+  document.getElementById('blockEndPicker')?.addEventListener('click', () => {
+    document.getElementById('blockAllDayBtn')?.classList.remove('is-on');
   });
   document.getElementById('reminderDate')?.addEventListener('change', () => {
     if (document.getElementById('reminderModal')?.style.display === 'flex') {
@@ -3437,6 +3451,42 @@ function openBookingModal(slot) {
   syncBookSaveState();
 }
 
+function blockDayHourBounds(dateStr) {
+  const shifts = shiftsForDate(dateStr);
+  if (shifts.length) {
+    let min = Infinity;
+    let max = 0;
+    shifts.forEach((sh) => {
+      min = Math.min(min, timeToMinutesLocal(sh.start));
+      max = Math.max(max, timeToMinutesLocal(sh.end));
+    });
+    if (Number.isFinite(min) && max > min) return { start: min, end: max };
+  }
+  const win = shopHourWindow();
+  return { start: win.start, end: win.end };
+}
+
+function applyBlockAllDay() {
+  const dateEl = document.getElementById('blockDate');
+  const date = dateEl && dateEl.value;
+  if (!date) {
+    showToast('Διάλεξε πρώτα ημερομηνία.', true);
+    return;
+  }
+  const { start, end } = blockDayHourBounds(date);
+  if (!(end > start)) {
+    showToast('Δεν βρέθηκε ωράριο για αυτή τη μέρα.', true);
+    return;
+  }
+  blockStartClock.outside = false;
+  blockEndClock.outside = false;
+  applyClockMinutes('blockStartHour', 'blockStartMin', start);
+  applyClockMinutes('blockEndHour', 'blockEndMin', end);
+  renderBlockClocks({ outside: false });
+  const btn = document.getElementById('blockAllDayBtn');
+  if (btn) btn.classList.add('is-on');
+}
+
 function openBlockModal(slot) {
   if (denyIfPaused()) return;
   const form = document.querySelector('#blockModal form');
@@ -3448,13 +3498,17 @@ function openBlockModal(slot) {
   document.getElementById('blockEndAt').hidden = !fromSlot;
   document.getElementById('blockEndClocks').hidden = fromSlot;
   document.getElementById('blockSpanChoices').hidden = !fromSlot;
+  const allDayRow = document.getElementById('blockAllDayRow');
+  if (allDayRow) allDayRow.hidden = fromSlot;
+  const allDayBtn = document.getElementById('blockAllDayBtn');
+  if (allDayBtn) allDayBtn.classList.remove('is-on');
   if (slot) {
     document.getElementById('blockDate').value = slot.date;
     if (fromSlot) {
       setSelectValue('blockStartHour', slot.hour);
       setSelectValue('blockStartMin', slot.minute);
       document.getElementById('blockLead').textContent = `Από ${slot.hour}:${slot.minute}. Διάλεξε μέχρι πότε μένουν κλειστές.`;
-      if (!fillBlockEndChoices(slot.hour, slot.minute)) {
+      if (!fillBlockEndChoices(slot.hour, slot.minute, slot.date)) {
         showToast('Αυτή είναι η τελευταία ώρα της μέρας.', true);
         return;
       }
@@ -3468,10 +3522,14 @@ function openBlockModal(slot) {
   if (!fromSlot) renderBlockClocks({ outside: false });
 }
 
-function fillBlockEndChoices(hour, minute) {
+function fillBlockEndChoices(hour, minute, dateStr) {
   const start = parseInt(hour, 10) * 60 + parseInt(minute, 10);
+  const dayEnd = blockDayHourBounds(dateStr || document.getElementById('blockDate')?.value).end;
+  const last = Math.max(dayEnd, start + 30);
   const ends = [];
-  for (let mins = start + 30; mins <= 22 * 60; mins += 30) ends.push(mins);
+  for (let mins = start + 30; mins <= last; mins += 30) ends.push(mins);
+  if (!ends.includes(dayEnd) && dayEnd > start) ends.push(dayEnd);
+  ends.sort((a, b) => a - b);
   const select = document.getElementById('blockEndAt');
   const choices = document.getElementById('blockSpanChoices');
   select.innerHTML = '';
@@ -3482,23 +3540,44 @@ function fillBlockEndChoices(hour, minute) {
     opt.textContent = clockLabel(mins);
     select.appendChild(opt);
   });
+  const dayStart = blockDayHourBounds(dateStr || document.getElementById('blockDate')?.value).start;
   const presets = [
     { label: '30 λεπτά', mins: start + 30 },
     { label: '1 ώρα', mins: start + 60 },
     { label: '2 ώρες', mins: start + 120 },
-    { label: 'Μέχρι τις 22:00', mins: 22 * 60 }
-  ].filter((preset, index, all) => ends.includes(preset.mins) && all.findIndex((item) => item.mins === preset.mins) === index);
-  choices.innerHTML = presets.map((preset) => `<button type="button" class="btn btn-outline span-btn" data-end="${preset.mins}">${preset.label}</button>`).join('');
-  const apply = (mins) => {
-    select.value = String(mins);
-    applyBlockEndMinutes(mins);
-    choices.querySelectorAll('button').forEach((btn) => btn.classList.toggle('is-on', btn.getAttribute('data-end') === String(mins)));
+    { label: 'Όλη μέρα', mins: dayEnd, allDay: true }
+  ].filter((preset, index, all) => (
+    (preset.allDay ? dayEnd > dayStart : ends.includes(preset.mins))
+    && all.findIndex((item) => item.label === preset.label) === index
+  ));
+  choices.innerHTML = presets.map((preset) => {
+    const attrs = preset.allDay ? ` data-end="${preset.mins}" data-all-day="1"` : ` data-end="${preset.mins}"`;
+    return `<button type="button" class="btn btn-outline span-btn"${attrs}>${preset.label}</button>`;
+  }).join('');
+  const apply = (mins, allDay) => {
+    if (allDay) {
+      applyClockMinutes('blockStartHour', 'blockStartMin', dayStart);
+      applyBlockEndMinutes(dayEnd);
+      select.value = String(dayEnd);
+    } else {
+      applyBlockEndMinutes(mins);
+      select.value = String(mins);
+    }
+    choices.querySelectorAll('button').forEach((btn) => {
+      const on = allDay
+        ? btn.getAttribute('data-all-day') === '1'
+        : btn.getAttribute('data-end') === String(mins) && btn.getAttribute('data-all-day') !== '1';
+      btn.classList.toggle('is-on', on);
+    });
   };
   choices.querySelectorAll('button').forEach((btn) => {
-    btn.addEventListener('click', () => apply(parseInt(btn.getAttribute('data-end'), 10)));
+    btn.addEventListener('click', () => apply(
+      parseInt(btn.getAttribute('data-end'), 10),
+      btn.getAttribute('data-all-day') === '1'
+    ));
   });
-  select.onchange = () => apply(parseInt(select.value, 10));
-  apply(ends[0]);
+  select.onchange = () => apply(parseInt(select.value, 10), false);
+  apply(ends[0], false);
   return true;
 }
 
