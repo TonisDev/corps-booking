@@ -2307,7 +2307,9 @@ let feedbackLoaded = false;
 let openContactKey = '';
 let knownFeedbackIds = null;
 let freshFeedbackIds = [];
+let feedbackSeenAt = '';
 let feedbackNoticeTimer = 0;
+let feedbackSeenSaveTimer = 0;
 
 function hideContactSuggest() {
   const box = document.getElementById('contactSuggest');
@@ -2915,6 +2917,7 @@ function findFeedbackById(id) {
 function openFeedbackDetail(row) {
   if (!row) return;
   selectedFeedbackId = feedbackIdOf(row);
+  markFeedbackRowSeen(row);
   const title = document.getElementById('feedbackDetailTitle');
   const body = document.getElementById('feedbackDetailBody');
   const contactBtn = document.getElementById('feedbackDetailContact');
@@ -2995,14 +2998,22 @@ function feedbackSeenKey() {
   return `qb_feedback_seen_${currentBusinessCode || ''}`;
 }
 
+function feedbackSeenAtKey() {
+  return `qb_feedback_seen_at_${currentBusinessCode || ''}`;
+}
+
 function feedbackIdOf(row) {
   return String((row && (row.appointment_id || row.submitted_at)) || '');
 }
 
+function feedbackSubmittedMs(row) {
+  const t = Date.parse(String((row && row.submitted_at) || '').trim());
+  return Number.isFinite(t) ? t : 0;
+}
+
 function feedbackIsRecent(row, days = 14) {
-  const raw = String((row && row.submitted_at) || '').trim();
-  const t = Date.parse(raw);
-  if (!Number.isFinite(t)) return true;
+  const t = feedbackSubmittedMs(row);
+  if (!t) return true;
   return (Date.now() - t) <= days * 864e5;
 }
 
@@ -3018,6 +3029,76 @@ function readSeenFeedbackIds() {
 function writeSeenFeedbackIds(ids) {
   try {
     localStorage.setItem(feedbackSeenKey(), JSON.stringify([...ids]));
+  } catch (err) {}
+}
+
+function readLocalFeedbackSeenAt() {
+  try {
+    return String(localStorage.getItem(feedbackSeenAtKey()) || '').trim();
+  } catch (err) {
+    return '';
+  }
+}
+
+function writeLocalFeedbackSeenAt(iso) {
+  try {
+    if (iso) localStorage.setItem(feedbackSeenAtKey(), String(iso));
+  } catch (err) {}
+}
+
+function mergeFeedbackSeenAt(...candidates) {
+  let best = 0;
+  let bestIso = '';
+  candidates.forEach((raw) => {
+    const iso = String(raw || '').trim();
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return;
+    if (ms >= best) {
+      best = ms;
+      bestIso = new Date(ms).toISOString();
+    }
+  });
+  return bestIso;
+}
+
+function syncLocalSeenIdsFromCutoff(cutoffIso) {
+  const cutoffMs = Date.parse(String(cutoffIso || '').trim()) || 0;
+  const ids = shopFeedback
+    .filter((row) => feedbackSubmittedMs(row) && feedbackSubmittedMs(row) <= cutoffMs)
+    .map(feedbackIdOf)
+    .filter(Boolean);
+  writeSeenFeedbackIds(ids);
+}
+
+function schedulePersistFeedbackSeen(iso) {
+  const next = mergeFeedbackSeenAt(feedbackSeenAt, iso);
+  if (!next) return;
+  feedbackSeenAt = next;
+  writeLocalFeedbackSeenAt(next);
+  syncLocalSeenIdsFromCutoff(next);
+  clearTimeout(feedbackSeenSaveTimer);
+  feedbackSeenSaveTimer = setTimeout(() => {
+    persistFeedbackSeen(next);
+  }, 120);
+}
+
+async function persistFeedbackSeen(iso) {
+  const next = mergeFeedbackSeenAt(feedbackSeenAt, iso);
+  if (!next || !currentBusinessCode || !currentSessionToken) return;
+  feedbackSeenAt = next;
+  writeLocalFeedbackSeenAt(next);
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/feedback-seen`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seen_at: next })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data && data.seen_at) {
+      feedbackSeenAt = mergeFeedbackSeenAt(feedbackSeenAt, data.seen_at);
+      writeLocalFeedbackSeenAt(feedbackSeenAt);
+      syncLocalSeenIdsFromCutoff(feedbackSeenAt);
+    }
   } catch (err) {}
 }
 
@@ -3083,17 +3164,31 @@ function syncFeedbackToastVisibility() {
 function noteFreshFeedback(opts = {}) {
   const ids = shopFeedback.map(feedbackIdOf).filter(Boolean);
   let arrived = [];
+  const cutoffMs = Date.parse(String(feedbackSeenAt || '').trim()) || 0;
   if (knownFeedbackIds) {
     arrived = ids.filter((id) => !knownFeedbackIds.has(id));
     arrived.forEach((id) => {
       if (!freshFeedbackIds.includes(id)) freshFeedbackIds.push(id);
     });
+  } else if (cutoffMs) {
+    freshFeedbackIds = shopFeedback
+      .filter((row) => feedbackSubmittedMs(row) > cutoffMs)
+      .map(feedbackIdOf)
+      .filter(Boolean);
+    syncLocalSeenIdsFromCutoff(feedbackSeenAt);
   } else {
     const seen = readSeenFeedbackIds();
     if (seen.size) {
       freshFeedbackIds = ids.filter((id) => !seen.has(id));
+      // Μερική τοπική λίστα δεν ανεβάζει cutoff (θα «έκλεινε» παλιότερα μη διαβασμένα αλλού).
+      if (!freshFeedbackIds.length) {
+        const maxSeen = shopFeedback
+          .filter((row) => seen.has(feedbackIdOf(row)))
+          .reduce((m, row) => Math.max(m, feedbackSubmittedMs(row)), 0);
+        if (maxSeen) schedulePersistFeedbackSeen(new Date(maxSeen).toISOString());
+      }
     } else {
-      // Πρώτη φορά στο browser: παλιά = διαβασμένα, πρόσφατα (14 μέρες) = νέα → toast
+      // Πρώτη φορά: παλιά = διαβασμένα, πρόσφατα (14 μέρες) = νέα → toast
       const recentIds = shopFeedback
         .filter((row) => feedbackIsRecent(row, 14))
         .map(feedbackIdOf)
@@ -3101,10 +3196,18 @@ function noteFreshFeedback(opts = {}) {
       const olderIds = ids.filter((id) => !recentIds.includes(id));
       writeSeenFeedbackIds(olderIds);
       freshFeedbackIds = recentIds;
+      const cutoff = new Date(Date.now() - 14 * 864e5).toISOString();
+      schedulePersistFeedbackSeen(cutoff);
     }
   }
   knownFeedbackIds = new Set(ids);
   freshFeedbackIds = freshFeedbackIds.filter((id) => ids.includes(id));
+  if (cutoffMs) {
+    freshFeedbackIds = freshFeedbackIds.filter((id) => {
+      const row = shopFeedback.find((item) => feedbackIdOf(item) === id);
+      return row ? feedbackSubmittedMs(row) > cutoffMs : true;
+    });
+  }
   syncFeedbackMark();
   if (!opts.announce) {
     syncFeedbackToastVisibility();
@@ -3116,9 +3219,29 @@ function noteFreshFeedback(opts = {}) {
 
 function clearFreshFeedback() {
   freshFeedbackIds = [];
+  const maxSub = shopFeedback.reduce((m, row) => Math.max(m, feedbackSubmittedMs(row)), 0);
+  const iso = new Date(Math.max(Date.now(), maxSub || 0)).toISOString();
   writeSeenFeedbackIds(shopFeedback.map(feedbackIdOf).filter(Boolean));
+  schedulePersistFeedbackSeen(iso);
   syncFeedbackMark();
   hideFeedbackNotice();
+}
+
+function markFeedbackRowSeen(row) {
+  const id = feedbackIdOf(row);
+  if (!id) return;
+  freshFeedbackIds = freshFeedbackIds.filter((item) => item !== id);
+  const local = readSeenFeedbackIds();
+  local.add(id);
+  writeSeenFeedbackIds([...local]);
+  // Ένα άνοιγμα δεν «διαβάζει» νεότερα· συγχρονισμός λογαριασμού όταν δεν μένει τίποτα νέο
+  // ή όταν άνοιξε η λίστα (clearFreshFeedback).
+  if (!freshFeedbackIds.length) {
+    const maxSub = shopFeedback.reduce((m, item) => Math.max(m, feedbackSubmittedMs(item)), 0);
+    schedulePersistFeedbackSeen(new Date(Math.max(Date.now(), maxSub || 0)).toISOString());
+  }
+  syncFeedbackMark();
+  syncFeedbackToastVisibility();
 }
 
 async function loadFeedback(opts = {}) {
@@ -3128,6 +3251,8 @@ async function loadFeedback(opts = {}) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) return;
     shopFeedback = Array.isArray(data.feedback) ? data.feedback : [];
+    feedbackSeenAt = mergeFeedbackSeenAt(data.seen_at, readLocalFeedbackSeenAt(), feedbackSeenAt);
+    writeLocalFeedbackSeenAt(feedbackSeenAt);
     feedbackLoaded = true;
     noteFreshFeedback({ announce: !!opts.announce });
     if (document.getElementById('feedbackModal')?.style.display === 'flex') renderFeedbackList();
@@ -4153,6 +4278,7 @@ function syncPhoneWeekBoard() {
   board.innerHTML = rows.join('');
   board.querySelectorAll('.week-line').forEach((line) => {
     line.addEventListener('click', (event) => {
+      if (calendarClickIgnored()) return;
       if (event.target.closest('.week-chip')) return;
       const btn = line.querySelector('.week-line-label');
       const [y, m, d] = String(btn && btn.getAttribute('data-date') || '').split('-').map(Number);
@@ -4163,6 +4289,7 @@ function syncPhoneWeekBoard() {
   board.querySelectorAll('.week-chip').forEach((btn) => {
     btn.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (calendarClickIgnored()) return;
       const found = (allAppointments || []).find((a) => a.id === btn.getAttribute('data-id'));
       if (found) openAppointmentDetails(Object.assign({}, found, { occurrence_date: btn.getAttribute('data-date') || found.date }));
     });
@@ -4499,8 +4626,24 @@ function applyCalendarEventTitles() {
 let calendarTouch = null;
 let calendarIgnoreClickUntil = 0;
 
+function markCalendarGestureIgnore(ms = 1000) {
+  calendarIgnoreClickUntil = Math.max(calendarIgnoreClickUntil, Date.now() + ms);
+}
+
 function bindCalendarSwipe(calendarEl) {
+  // Pinch/zoom = multi-touch· χωρίς ignore ανοίγει ραντεβού από ghost click και «κολλάει» το zoom.
+  const noteMultiTouch = (event) => {
+    if (!managerIsPhone()) return false;
+    if (event.touches && event.touches.length > 1) {
+      calendarTouch = null;
+      markCalendarGestureIgnore(1100);
+      return true;
+    }
+    return false;
+  };
+
   calendarEl.addEventListener('touchstart', (event) => {
+    if (noteMultiTouch(event)) return;
     if (!managerIsPhone() || !event.touches || event.touches.length !== 1) {
       calendarTouch = null;
       return;
@@ -4509,7 +4652,22 @@ function bindCalendarSwipe(calendarEl) {
     calendarTouch = { x: touch.clientX, y: touch.clientY };
   }, { passive: true });
 
+  calendarEl.addEventListener('touchmove', (event) => {
+    noteMultiTouch(event);
+  }, { passive: true });
+
   calendarEl.addEventListener('touchend', (event) => {
+    if (noteMultiTouch(event)) return;
+    // Ένα δάχτυλο σηκώθηκε αλλά μένει ακόμα άλλο → συνέχεια pinch.
+    if (event.touches && event.touches.length > 0) {
+      calendarTouch = null;
+      markCalendarGestureIgnore(1100);
+      return;
+    }
+    if (calendarClickIgnored()) {
+      calendarTouch = null;
+      return;
+    }
     const start = calendarTouch;
     calendarTouch = null;
     if (!start || !calendar || !managerIsPhone()) return;
@@ -4518,7 +4676,7 @@ function bindCalendarSwipe(calendarEl) {
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy)) return;
-    calendarIgnoreClickUntil = Date.now() + 500;
+    markCalendarGestureIgnore(500);
     if (dx < 0) calendar.next();
     else calendar.prev();
   }, { passive: true });
@@ -4560,9 +4718,12 @@ function initCalendar() {
     slotMaxTime: bounds.slotMaxTime,
     scrollTime: calendarScrollTime(),
     stickyHeaderDates: true,
-    editable: true,
-    eventStartEditable: true,
+    // Στο κινητό το drag συγκρούεται με pinch/zoom και ανοίγει κατά λάθος λεπτομέρειες.
+    editable: !phone,
+    eventStartEditable: !phone,
     eventDurationEditable: false,
+    eventLongPressDelay: 650,
+    selectLongPressDelay: 650,
     eventAllow: (dropInfo, dragged) => {
       if (accountPaused()) return false;
       const s = dragged && dragged.extendedProps && dragged.extendedProps.status;

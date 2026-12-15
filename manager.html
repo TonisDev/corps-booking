@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215w">
+    <link rel="stylesheet" href="manager_style.css?v=20261215ab">
 </head>
 <body data-theme="light">
 
@@ -167,8 +167,8 @@
       </div>
       <div class="header-actions">
         <button class="btn header-desk-only paused-lock" id="tourNewBooking" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
-        <button class="btn header-desk-only" id="tourSettings" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
-        <button type="button" class="btn btn-outline btn-icon-square header-phone-only" id="tourSettingsPhone" onclick="openSettingsModal()" title="Ρυθμίσεις" aria-label="Ρυθμίσεις"><i data-lucide="settings" size="16"></i></button>
+        <button class="btn btn-settings header-desk-only" id="tourSettings" onclick="openSettingsModal()"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
+        <button type="button" class="btn btn-settings btn-icon-square header-phone-only" id="tourSettingsPhone" onclick="openSettingsModal()" title="Ρυθμίσεις" aria-label="Ρυθμίσεις"><i data-lucide="settings" size="16"></i></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
       </div>
       <button type="button" class="btn btn-danger btn-logout" onclick="handleLogout()" title="Αποσύνδεση" aria-label="Αποσύνδεση"><i data-lucide="log-out"></i></button>
@@ -247,20 +247,22 @@
       <!-- Ημερολόγιο -->
       <div class="card calendar-card" id="tourCalendar">
         <div class="calendar-head">
-          <div class="calendar-title-row">
-            <h3><i data-lucide="calendar" size="18"></i> Ημερολόγιο ραντεβού</h3>
-            <div class="calendar-refresh">
-              <span id="dashFresh" class="dash-fresh"></span>
-              <button type="button" class="btn btn-outline btn-icon-square" id="refreshDashBtn" onclick="refreshDashboard()" title="Ανανέωση — φέρνει τα νέα αιτήματα" aria-label="Ανανέωση"><i data-lucide="refresh-cw" size="16"></i></button>
+          <div class="calendar-top">
+            <div class="calendar-title-row">
+              <h3><i data-lucide="calendar" size="18"></i> Ημερολόγιο ραντεβού</h3>
             </div>
-          </div>
-          <div class="calendar-controls" id="calendarControls" aria-label="Έλεγχος ημερολογίου">
-            <button type="button" class="calendar-ctrl-btn" data-cal-action="today">Σήμερα</button>
-            <div class="calendar-view-btns" role="group" aria-label="Προβολή">
-              <button type="button" class="calendar-ctrl-btn" data-cal-view="dayGridMonth">Μήνας</button>
-              <button type="button" class="calendar-ctrl-btn" data-cal-view="timeGridWeek" data-cal-desk="1">Εβδομάδα</button>
-              <button type="button" class="calendar-ctrl-btn" data-cal-view="listWeek" data-cal-phone="1">Εβδ.</button>
-              <button type="button" class="calendar-ctrl-btn" data-cal-view="timeGridDay">Ημέρα</button>
+            <div class="calendar-controls" id="calendarControls" aria-label="Έλεγχος ημερολογίου">
+              <button type="button" class="calendar-ctrl-btn" data-cal-action="today">Σήμερα</button>
+              <div class="calendar-view-btns" role="group" aria-label="Προβολή">
+                <button type="button" class="calendar-ctrl-btn" data-cal-view="dayGridMonth">Μήνας</button>
+                <button type="button" class="calendar-ctrl-btn" data-cal-view="timeGridWeek" data-cal-desk="1">Εβδομάδα</button>
+                <button type="button" class="calendar-ctrl-btn" data-cal-view="listWeek" data-cal-phone="1">Εβδ.</button>
+                <button type="button" class="calendar-ctrl-btn" data-cal-view="timeGridDay">Ημέρα</button>
+              </div>
+              <div class="calendar-refresh">
+                <span id="dashFresh" class="dash-fresh"></span>
+                <button type="button" class="btn btn-outline btn-icon-square" id="refreshDashBtn" onclick="refreshDashboard()" title="Ανανέωση — φέρνει τα νέα αιτήματα" aria-label="Ανανέωση"><i data-lucide="refresh-cw" size="16"></i></button>
+              </div>
             </div>
           </div>
         </div>
@@ -1706,7 +1708,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215w"></script>
+<script src="manager.js?v=20261215ab"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

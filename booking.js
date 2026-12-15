@@ -259,7 +259,7 @@
         let groupSoftHoldTimer = 0;
         const BOOK_STEPS = ['service', 'date', 'time', 'details', 'pay'];
         const BOOK_KICKERS = {
-            service: 'Διάλεξε υπηρεσία ή group',
+            service: 'Διάλεξε υπηρεσία',
             date: 'Διάλεξε ημέρα',
             time: 'Διαθέσιμες ώρες',
             details: 'Τα στοιχεία σου',
