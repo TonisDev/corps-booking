@@ -2073,7 +2073,6 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .shift-foul[hidden] { display: none !important; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 #blockLead { color: var(--text-muted); margin: 0 0 0.85rem; font-size: 0.9rem; }
-#blockTimeGrid.is-from-slot { grid-template-columns: 1fr; }
 #blockStartFields[hidden],
 #blockEndClocks[hidden],
 #blockEndAt[hidden],
@@ -2325,23 +2324,41 @@ body[data-theme="dark"] .block-day-chip.is-on {
   border-color: #4f46e5;
   color: #fff;
 }
-/* Βέλη ημερομηνίας στα άκρα· διαχωρισμός από το ευαίσθητο grid */
+/* Βέλη ημερομηνίας στα άκρα· σφιχτά στο grid (χωρίς μεγάλο κενό κάτω από τον τίτλο) */
 .fc .fc-toolbar {
   display: grid !important;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  margin: 0 0 0.45rem !important;
-  padding: 0.1rem 0.1rem 0.15rem;
+  margin: 0 0 0.15rem !important;
+  padding: 0.05rem 0.1rem 0;
   border-bottom: 0;
 }
-/* Ημερήσιο: ο τίτλος έχει ήδη «Πέμπτη 17 Δεκεμβρίου» — όχι δεύτερη γραμμή weekday */
-.fc-timeGridDay-view .fc-scrollgrid-section-header {
+/* Εβδομάδα: λεπτή γραμμή ημερών — χωρίς «κενό» ανάμεσα σε τίτλο και slots */
+.fc-timeGridWeek-view .fc-col-header-cell-cushion {
+  padding-top: 0.2rem !important;
+  padding-bottom: 0.2rem !important;
+  line-height: 1.15;
+}
+.fc-timeGridWeek-view .fc-scrollgrid-section-header > * {
+  border-bottom-width: 1px;
+}
+/* Ημερήσιο: χωρίς δεύτερη γραμμή weekday (ο τίτλος είναι ήδη «Τρίτη 15 Δεκεμβρίου») */
+.fc-timeGridDay-view .fc-scrollgrid-section-header,
+.fc-timeGridDay-view .fc-scrollgrid-section-header > table,
+.fc-timeGridDay-view .fc-col-header {
   display: none !important;
+  height: 0 !important;
+  max-height: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  line-height: 0 !important;
 }
 .fc .fc-toolbar-chunk {
   display: flex;
@@ -3774,7 +3791,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.2rem;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.15rem;
     padding: 0.15rem 0.05rem 0.45rem;
   }
   .fc .fc-toolbar-chunk { display: flex; justify-content: center; min-width: 0; }

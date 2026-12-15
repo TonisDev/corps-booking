@@ -3619,17 +3619,17 @@ function openBlockModal(slot, existing) {
   const dateEnd = document.getElementById('blockDateEnd');
   if (dateEnd) dateEnd.value = '';
   const fromSlot = !editing && !!(slot && slot.hasTime);
+  // is-from-slot: κρύβει μόνο το εύρος ημερών· Από/Έως ώρα μένουν επεξεργάσιμα.
   document.getElementById('blockTimeGrid').classList.toggle('is-from-slot', fromSlot);
-  document.getElementById('blockStartFields').hidden = fromSlot;
-  document.getElementById('blockLead').hidden = !fromSlot;
-  document.getElementById('blockEndAt').hidden = !fromSlot;
-  document.getElementById('blockEndClocks').hidden = fromSlot;
-  document.getElementById('blockSpanChoices').hidden = !fromSlot;
+  document.getElementById('blockStartFields').hidden = false;
+  document.getElementById('blockLead').hidden = true;
+  document.getElementById('blockEndAt').hidden = true;
+  document.getElementById('blockEndClocks').hidden = false;
+  document.getElementById('blockSpanChoices').hidden = true;
   const allDayRow = document.getElementById('blockAllDayRow');
-  if (allDayRow) allDayRow.hidden = fromSlot;
+  if (allDayRow) allDayRow.hidden = false;
   const allDayBtn = document.getElementById('blockAllDayBtn');
   if (allDayBtn) allDayBtn.classList.remove('is-on');
-  // Εύρος ημερών μόνο από το κουμπί «Κλείδωσε ώρες» — όχι από κλικ σε συγκεκριμένο slot.
   const endFields = document.getElementById('blockDateEndFields');
   const workWrap = document.getElementById('blockWorkdaysWrap');
   if (endFields) endFields.hidden = editing || fromSlot;
@@ -3646,18 +3646,18 @@ function openBlockModal(slot, existing) {
   } else if (slot) {
     document.getElementById('blockDate').value = slot.date;
     if (fromSlot) {
-      setSelectValue('blockStartHour', slot.hour);
-      setSelectValue('blockStartMin', slot.minute);
-      document.getElementById('blockLead').textContent = `Από ${slot.hour}:${slot.minute}. Διάλεξε μέχρι πότε μένουν κλειστές.`;
-      if (!fillBlockEndChoices(slot.hour, slot.minute, slot.date)) {
-        showToast('Αυτή είναι η τελευταία ώρα της μέρας.', true);
-        return;
-      }
+      const startMins = (parseInt(slot.hour, 10) || 0) * 60 + (parseInt(slot.minute, 10) || 0);
+      const dayEnd = blockDayHourBounds(slot.date).end;
+      let endMins = startMins + 30;
+      if (dayEnd > startMins) endMins = Math.min(dayEnd, endMins);
+      if (!(endMins > startMins)) endMins = startMins + 30;
+      applyClockMinutes('blockStartHour', 'blockStartMin', startMins);
+      applyClockMinutes('blockEndHour', 'blockEndMin', endMins);
     }
   }
   syncBlockRangePreview();
   openModal('blockModal');
-  if (!fromSlot) renderBlockClocks();
+  renderBlockClocks();
 }
 
 function fillBlockEndChoices(hour, minute, dateStr) {
@@ -4637,7 +4637,15 @@ function syncCalendarControls() {
   });
 }
 
-/** Τίτλοι toolbar: ημέρα = «Πέμπτη 24 Δεκεμβρίου» · εβδομάδα = «7 – 13 Δεκεμβρίου 2026». */
+function calendarDayTitle(date) {
+  if (!date) return '';
+  const weekday = date.toLocaleDateString('el-GR', { weekday: 'long' });
+  const month = date.toLocaleDateString('el-GR', { month: 'long' });
+  // Χωρίς έτος / κόμματα — μόνο «Τρίτη 15 Δεκεμβρίου».
+  return `${weekday} ${date.getDate()} ${month}`;
+}
+
+/** Τίτλοι toolbar: ημέρα = «Τρίτη 15 Δεκεμβρίου» · εβδομάδα = «7 – 13 Δεκεμβρίου 2026». */
 function paintCalendarToolbarTitle() {
   if (!calendar || !calendar.view) return;
   const el = document.querySelector('#calendar .fc-toolbar-title');
@@ -4646,36 +4654,39 @@ function paintCalendarToolbarTitle() {
   const start = calendar.view.currentStart || calendar.view.activeStart;
   if (!start) return;
 
-  // Ημέρα: μόνο weekday + μέρα + μήνας — καθάρισε τυχόν υπόλοιπο εύρους εβδομάδας.
+  let title = '';
   if (type === 'timeGridDay') {
-    el.textContent = start.toLocaleDateString('el-GR', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long'
-    });
+    title = calendarDayTitle(start);
+  } else if (type === 'dayGridMonth') {
+    title = start.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' });
+  } else if (type === 'timeGridWeek' || type === 'listWeek' || type === 'dayGridWeek') {
+    const endExclusive = calendar.view.currentEnd || calendar.view.activeEnd;
+    if (!endExclusive) return;
+    const end = new Date(endExclusive.getTime() - 12 * 60 * 60 * 1000);
+    const d1 = start.getDate();
+    const d2 = end.getDate();
+    const m1 = start.toLocaleDateString('el-GR', { month: 'long' });
+    const m2 = end.toLocaleDateString('el-GR', { month: 'long' });
+    const y1 = start.getFullYear();
+    const y2 = end.getFullYear();
+    if (y1 === y2 && m1 === m2) title = `${d1} – ${d2} ${m1} ${y1}`;
+    else if (y1 === y2) title = `${d1} ${m1} – ${d2} ${m2} ${y1}`;
+    else title = `${d1} ${m1} ${y1} – ${d2} ${m2} ${y2}`;
+  } else {
     return;
   }
+  if (el.textContent !== title) el.textContent = title;
+}
 
-  if (type === 'dayGridMonth') {
-    el.textContent = start.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' });
-    return;
-  }
-
-  if (type !== 'timeGridWeek' && type !== 'listWeek' && type !== 'dayGridWeek') return;
-  const endExclusive = calendar.view.currentEnd || calendar.view.activeEnd;
-  if (!endExclusive) return;
-  const end = new Date(endExclusive.getTime() - 12 * 60 * 60 * 1000);
-  const d1 = start.getDate();
-  const d2 = end.getDate();
-  const m1 = start.toLocaleDateString('el-GR', { month: 'long' });
-  const m2 = end.toLocaleDateString('el-GR', { month: 'long' });
-  const y1 = start.getFullYear();
-  const y2 = end.getFullYear();
-  let title;
-  if (y1 === y2 && m1 === m2) title = `${d1} – ${d2} ${m1} ${y1}`;
-  else if (y1 === y2) title = `${d1} ${m1} – ${d2} ${m2} ${y1}`;
-  else title = `${d1} ${m1} ${y1} – ${d2} ${m2} ${y2}`;
-  el.textContent = title;
+function schedulePaintCalendarToolbarTitle() {
+  paintCalendarToolbarTitle();
+  requestAnimationFrame(() => {
+    paintCalendarToolbarTitle();
+    requestAnimationFrame(() => paintCalendarToolbarTitle());
+  });
+  // Το FC ξαναγράφει τον τίτλο μετά το updateSize — ξαναβάλε το σύντομο.
+  window.setTimeout(paintCalendarToolbarTitle, 0);
+  window.setTimeout(paintCalendarToolbarTitle, 60);
 }
 
 function bindCalendarControls() {
@@ -4695,7 +4706,7 @@ function bindCalendarControls() {
     if (view) {
       calendar.changeView(view);
       syncCalendarControls();
-      paintCalendarToolbarTitle();
+      schedulePaintCalendarToolbarTitle();
       // Μετά την αλλαγή προβολής: φέρε την κάρτα στο οπτικό πεδίο και χώρε ολόκληρο το ωράριο.
       // Εβδομάδα: force scroll μετά το layout (το ύψος μεγαλώνει αργότερα).
       const weekish = view === 'timeGridWeek' || view === 'listWeek' || view === 'dayGridWeek';
@@ -4816,6 +4827,7 @@ function fitTimedGridToViewport() {
     root.style.removeProperty('--day-slot-h');
     if (calendar.getOption('height') !== 'auto') calendar.setOption('height', 'auto');
     calendar.updateSize();
+    schedulePaintCalendarToolbarTitle();
     return;
   }
   if (type !== 'timeGridDay') {
@@ -4851,6 +4863,7 @@ function fitTimedGridToViewport() {
     scrollers.forEach((el) => { el.scrollTop = 0; });
   } catch (err) {}
   calendar.updateSize();
+  schedulePaintCalendarToolbarTitle();
 }
 
 function fitDaySlotHeight() {
@@ -4875,6 +4888,7 @@ function applyCalendarLayout() {
     }),
     timeGridDay: Object.assign({}, views.timeGridDay, {
       titleFormat: { weekday: 'long', day: 'numeric', month: 'long' },
+      dayHeaderFormat: { weekday: 'short', day: 'numeric' },
       displayEventTime: false
     }),
     dayGridMonth: Object.assign({}, views.dayGridMonth, {
@@ -4897,7 +4911,7 @@ function applyCalendarLayout() {
   bindCalendarControls();
   syncCalendarControls();
   applyCalendarEventTitles();
-  paintCalendarToolbarTitle();
+  schedulePaintCalendarToolbarTitle();
   paintMonthDayCounts();
   syncPhoneWeekBoard();
 }
@@ -5131,7 +5145,9 @@ function initCalendar() {
         displayEventTime: false
       },
       timeGridDay: {
+        // Το πραγματικό κείμενο το βάζει schedulePaintCalendarToolbarTitle («Τρίτη 15 Δεκεμβρίου»).
         titleFormat: { weekday: 'long', day: 'numeric', month: 'long' },
+        dayHeaderFormat: { weekday: 'short', day: 'numeric' },
         displayEventTime: false,
         eventMinHeight: 52,
         eventShortHeight: 20
@@ -5194,7 +5210,7 @@ function initCalendar() {
       paintOutsideDayMarks();
       paintMiddayGaps();
       applyCalendarEventTitles();
-      paintCalendarToolbarTitle();
+      schedulePaintCalendarToolbarTitle();
       syncPhoneWeekBoard();
       syncCalendarControls();
     },
