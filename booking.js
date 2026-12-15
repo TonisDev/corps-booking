@@ -1887,7 +1887,7 @@
                     maxH: 480
                 },
                 {
-                    src: 'landing/slide-calendar.png?v=20261208e',
+                    src: 'landing/slide-calendar.png?v=20261215ae',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
                     caption: 'Και το βλέπεις στο πρόγραμμα.',
                     w: 678,

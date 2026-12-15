@@ -201,6 +201,9 @@
   }
 
   async function confirmCancel() {
+    if (!window.confirm('Οριστική ακύρωση της κράτησης; Αυτή η ενέργεια δεν αναιρείται από εδώ.')) {
+      return;
+    }
     const btn = document.getElementById('go');
     if (btn) btn.disabled = true;
     try {
