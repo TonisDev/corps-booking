@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="form-preview.css?v=20261213a">
+    <link rel="stylesheet" href="form-preview.css?v=20261215ah">
 </head>
 <body>
     <div class="glow" aria-hidden="true"></div>
@@ -56,7 +56,10 @@
                         <img id="businessLogo" class="business-logo" src="logos/quickbook_cropped.png" alt="Λογότυπο επιχείρησης" referrerpolicy="no-referrer">
                         <h2 id="businessName"></h2>
                         <p id="businessSubtitle">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
-                        <button type="button" id="shopInfoBtn">Πληροφορίες καταστήματος</button>
+                        <div class="brand-actions">
+                            <button type="button" id="shopInfoBtn">Πληροφορίες καταστήματος</button>
+                            <button type="button" id="shopReviewsBtn" class="hidden" hidden>Δες αξιολογήσεις</button>
+                        </div>
                     </div>
 
                     <p id="welcomeText" class="welcome-text hidden"></p>
@@ -228,9 +231,20 @@
             <div id="clientQr"></div>
         </div>
     </div>
+    <div id="shopReviewsModal" class="shop-info-modal hidden">
+        <div class="shop-info-card shop-reviews-card" role="dialog" aria-modal="true" aria-labelledby="shopReviewsTitle">
+            <div class="shop-info-head">
+                <h2 id="shopReviewsTitle">Αξιολογήσεις</h2>
+                <button type="button" class="icon-close shop-reviews-close" aria-label="Κλείσιμο">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+            <div id="shopReviewsList" class="shop-reviews-list"></div>
+        </div>
+    </div>
     <script src="booking-boot.js?v=20261210i"></script>
     <script src="shop-url.js?v=20261210i"></script>
     <script src="form-preview.js?v=20261210i"></script>
-    <script src="booking.js?v=20261215ae"></script>
+    <script src="booking.js?v=20261215ah"></script>
 </body>
 </html>

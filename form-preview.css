@@ -332,22 +332,59 @@ a { color: inherit; }
     line-height: 1.5;
 }
 .welcome-text { text-align: center; font-style: italic; }
-#shopInfoBtn, #successOk, #waitlistBtn {
+.brand-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+#shopInfoBtn, #shopReviewsBtn, #successOk, #waitlistBtn {
     border: 0;
     cursor: pointer;
     font-weight: 700;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-#shopInfoBtn {
-    margin-top: 0.85rem;
+#shopInfoBtn, #shopReviewsBtn {
+    margin-top: 0;
     padding: 0.45rem 0.95rem;
     border-radius: 999px;
     background: var(--brand-color);
     color: var(--on-brand, #fff);
 }
-#shopInfoBtn:hover, #submitBtn:hover, #waitlistBtn:hover, #successOk:hover {
+#shopReviewsBtn {
+    background: transparent;
+    border: 1.5px solid var(--brand-color);
+    color: var(--brand-color);
+}
+#shopInfoBtn:hover, #shopReviewsBtn:hover, #submitBtn:hover, #waitlistBtn:hover, #successOk:hover {
     transform: scale(1.02);
 }
+.shop-reviews-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: min(60vh, 28rem);
+    overflow-y: auto;
+}
+.shop-review-card {
+    padding: 0.85rem 0.9rem;
+    border-radius: 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--text-color) 10%, transparent);
+    background: color-mix(in srgb, var(--text-color) 3%, transparent);
+}
+.shop-review-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+.shop-review-stars { letter-spacing: 0.06em; color: #d97706; }
+.shop-review-service { margin: 0; font-size: 0.78rem; color: var(--text-muted); }
+.shop-review-comment { margin: 0; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
+.shop-review-empty { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
 
 .booking-fields { display: flex; flex-direction: column; gap: 0.95rem; }
 .field-label {

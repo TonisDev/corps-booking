@@ -2498,17 +2498,48 @@ function phoneConflictHtml(item) {
   const id = jsString(item.id || '');
   return `
     <div class="phone-conflict-box" id="phoneConflictBox">
-      <p class="phone-conflict-lead">Ο πελάτης έδωσε διαφορετικό αρ. τηλεφώνου από τον καταχωρημένο. Ενέργειες:</p>
+      <p class="phone-conflict-lead">Ο πελάτης έδωσε διαφορετικό αρ. τηλεφώνου από τον καταχωρημένο στην επαφή. Τι να μείνει στην επαφή;</p>
       <p class="phone-conflict-nums">
-        <span>Κράτηση: <strong>${escapeHtml(conflict.booking)}</strong></span>
-        <span>Καταχωρημένο: <strong>${escapeHtml(conflict.stored)}</strong></span>
+        <span>Σε αυτή την κράτηση: <strong>${escapeHtml(conflict.booking)}</strong></span>
+        <span>Στην επαφή τώρα: <strong>${escapeHtml(conflict.stored)}</strong></span>
       </p>
       <div class="phone-conflict-actions">
-        <button type="button" class="btn" onclick="resolvePhoneConflict('new', '${id}')">Κράτα το νέο</button>
-        <button type="button" class="btn btn-outline" onclick="resolvePhoneConflict('old', '${id}')">Κράτα το παλιό</button>
+        <button type="button" class="btn" onclick="resolvePhoneConflict('new', '${id}')">Βάλε της κράτησης</button>
+        <button type="button" class="btn btn-outline" onclick="resolvePhoneConflict('old', '${id}')">Άφησε της επαφής</button>
         <button type="button" class="btn btn-outline" onclick="resolvePhoneConflict('both', '${id}')">Και τα δύο</button>
       </div>
     </div>`;
+}
+
+function applyCustomerPhoneChoiceLocal(customer) {
+  if (!customer || !customer.contact_key) return;
+  const next = {
+    contact_key: customer.contact_key,
+    name: customer.name || '',
+    email: customer.email || '',
+    phone: customer.phone || '',
+    phone_alt: customer.phone_alt || '',
+    phone_acks: Array.isArray(customer.phone_acks) ? customer.phone_acks : []
+  };
+  const idx = shopCustomers.findIndex((row) => row.contact_key === next.contact_key);
+  if (idx >= 0) {
+    shopCustomers[idx] = { ...shopCustomers[idx], ...next };
+  } else {
+    shopCustomers.push(next);
+  }
+  // Πέτα orphan p: επαφές για κύριο/2ο/acked νούμερα (ίδια λογική με worker).
+  const drop = new Set(
+    [next.phone, next.phone_alt, ...(next.phone_acks || [])]
+      .map((value) => phoneDigitsLocal(value))
+      .filter((digits) => digits.length >= 8)
+      .map((digits) => `p:${digits}`)
+  );
+  if (drop.size) {
+    shopCustomers = shopCustomers.filter((row) => !drop.has(String(row.contact_key || '')));
+  }
+  if (document.getElementById('customersModal')?.style.display === 'flex') {
+    renderCustomerList();
+  }
 }
 
 async function resolvePhoneConflict(choice, appointmentId) {
@@ -2534,12 +2565,13 @@ async function resolvePhoneConflict(choice, appointmentId) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Η αποθήκευση δεν ολοκληρώθηκε.');
+    if (data.customer) applyCustomerPhoneChoiceLocal(data.customer);
     await loadCustomers();
     const msg = choice === 'new'
-      ? 'Κρατήθηκε το νέο τηλέφωνο στην επαφή.'
+      ? 'Η επαφή ενημερώθηκε με το τηλέφωνο της κράτησης.'
       : (choice === 'both'
         ? 'Κρατήθηκαν και τα δύο τηλέφωνα στην επαφή.'
-        : 'Κρατήθηκε το παλιό τηλέφωνο στην επαφή.');
+        : 'Έμεινε το τηλέφωνο της επαφής· αγνοήθηκε αυτό της κράτησης.');
     showToast(msg);
     openAppointmentDetails(item);
     if (openContactKey) refreshOpenCustomer();
@@ -2588,16 +2620,23 @@ function visitAgo(dateStr) {
 
 function contactAppointments(contact) {
   const email = String(contact && contact.email || '').trim().toLowerCase();
-  const digits = String(contact && contact.phone || '').replace(/\D/g, '');
+  const digits = phoneDigitsLocal(contact && contact.phone);
+  const altDigits = phoneDigitsLocal(contact && contact.phone_alt);
+  const acks = Array.isArray(contact && contact.phone_acks) ? contact.phone_acks : [];
   return allAppointments.filter((item) => {
     if (!item || item.status === 'BLOCKED' || item.status === 'REMINDER') return false;
     const mail = String(item.customer_email || '').trim().toLowerCase();
-    const phone = String(item.customer_phone || '').replace(/\D/g, '');
+    const phone = phoneDigitsLocal(item.customer_phone);
     if (email) {
       if (mail === email) return true;
-      return !mail && digits.length >= 8 && phone === digits;
+      if (mail) return false;
+      if (!phone || phone.length < 8) return false;
+      return phonesMatchLocal(phone, digits)
+        || phonesMatchLocal(phone, altDigits)
+        || acks.some((ack) => phonesMatchLocal(ack, phone));
     }
-    return digits.length >= 8 && phone === digits && !mail;
+    if (!phone || phone.length < 8 || mail) return false;
+    return phonesMatchLocal(phone, digits) || phonesMatchLocal(phone, altDigits);
   }).sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
 }
 
@@ -2981,10 +3020,47 @@ function openFeedbackDetail(row) {
       openCustomerDetail(contact);
     };
   }
+  const featureBox = document.getElementById('feedbackDetailFeature');
+  const featureWrap = document.getElementById('feedbackDetailFeatureWrap');
+  if (featureBox) {
+    featureBox.checked = Number(row.featured) === 1;
+    featureBox.onchange = () => toggleFeedbackFeatured(row, featureBox.checked);
+  }
+  if (featureWrap) featureWrap.hidden = false;
   if (deleteBtn) {
     deleteBtn.onclick = () => deleteSelectedFeedback();
   }
   openModal('feedbackDetailModal');
+}
+
+async function toggleFeedbackFeatured(row, on) {
+  if (denyIfPaused() || denyIfOffline()) return;
+  const appointmentId = String((row && row.appointment_id) || '').trim();
+  const box = document.getElementById('feedbackDetailFeature');
+  if (!appointmentId) {
+    if (box) box.checked = !on;
+    return;
+  }
+  if (box) box.disabled = true;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/feedback-feature`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appointment_id: appointmentId, featured: !!on })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Δεν αποθηκεύτηκε.');
+    const found = shopFeedback.find((item) => String(item.appointment_id || '') === appointmentId);
+    if (found) found.featured = on ? 1 : 0;
+    renderFeedbackList();
+    refreshOpenContactFeedbackList();
+    showToast(on ? 'Θα φαίνεται στη φόρμα πελάτη.' : 'Βγήκε από τη φόρμα πελάτη.');
+  } catch (err) {
+    if (box) box.checked = !on;
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Δεν αποθηκεύτηκε.', true);
+  } finally {
+    if (box) box.disabled = false;
+  }
 }
 
 async function deleteSelectedFeedback() {
@@ -3299,11 +3375,12 @@ function renderFeedbackList() {
     const isNew = freshFeedbackIds.includes(feedbackIdOf(row));
     const preview = String(row.comment || '').trim();
     const short = preview.length > 110 ? `${preview.slice(0, 110).trim()}…` : preview;
+    const featured = Number(row.featured) === 1;
     return `
     <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
       <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
         <div>
-          <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}</div>
+          <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}${featured ? '<span class="feedback-row-badge">Στη φόρμα</span>' : ''}</div>
           <div class="feedback-stars">${feedbackStars(row.stars)}</div>
           <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
           ${short ? `<div>${escapeHtml(short)}</div>` : ''}
@@ -6132,7 +6209,7 @@ function renderAppointmentList() {
                 ? `<span>${escapeHtml(blockedLabel(item))}</span>`
                 : (item.status === 'REMINDER'
                   ? `<span>${escapeHtml(reminderTitle(item))}</span>`
-                  : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`)}
+                  : `<span class="client-name-btn" data-phone="${escapeHtml(item.customer_phone || '')}" data-email="${escapeHtml(item.customer_email || '')}">${escapeHtml(item.customer_name || 'Χωρίς όνομα')}</span>`)}
             </div>
             ${blocked || item.status === 'REMINDER' ? (item.status === 'REMINDER' ? '<div class="apt-row-meta">Συμβάν</div>' : '') : `<div class="apt-row-meta">${escapeHtml(item.service_name || '-')}${item.customer_phone ? ' · ' + escapeHtml(item.customer_phone) : ''}</div>`}
           </button>
@@ -6155,7 +6232,8 @@ function renderAppointmentList() {
       }
       if (e.target.closest('.client-name-btn') && !bucketList) {
         e.stopPropagation();
-        openClientDrawer(e.target.getAttribute('data-phone'), e.target.textContent);
+        const btn = e.target.closest('.client-name-btn');
+        openClientDrawer(btn.getAttribute('data-phone'), btn.textContent, btn.getAttribute('data-email'));
         return;
       }
       const found = allAppointments.find(a => a.id === row.getAttribute('data-id'));
@@ -6698,12 +6776,23 @@ function openAppointmentDetails(item, opts) {
 
   document.getElementById('actTitle').innerHTML = item.status === 'BLOCKED'
     ? escapeHtml(blockedLabel(item))
-    : `<button type="button" class="client-name-btn" onclick="openClientDrawer('${jsString(item.customer_phone || '')}', '${jsString(item.customer_name || '')}')">${escapeHtml(item.customer_name || 'Ραντεβού')}</button>`;
+    : `<button type="button" class="client-name-btn" onclick="openClientDrawer('${jsString(item.customer_phone || '')}', '${jsString(item.customer_name || '')}', '${jsString(item.customer_email || '')}')">${escapeHtml(item.customer_name || 'Ραντεβού')}</button>`;
+  const contactForPhone = findContactForAppointment(item);
+  const contactPhoneLine = contactForPhone
+    ? [contactForPhone.phone, contactForPhone.phone_alt].map((v) => String(v || '').trim()).filter(Boolean).join(' · ')
+    : '';
+  const bookingPhone = String(item.customer_phone || '').trim();
+  const phoneDetail = contactPhoneLine || bookingPhone || '-';
+  const phoneDetailNote = (contactPhoneLine && bookingPhone && !phonesMatchLocal(contactForPhone.phone, bookingPhone)
+    && !phonesMatchLocal(contactForPhone.phone_alt, bookingPhone))
+    ? `<div class="detail-row"><span class="detail-k">Σε αυτή την κράτηση</span> <strong class="detail-v">${escapeHtml(bookingPhone)}</strong></div>`
+    : '';
   document.getElementById('actDetails').innerHTML = `
     <div>
       <div class="detail-row"><span class="detail-k">Ημερομηνία</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.date))}</strong></div>
       <div class="detail-row"><span class="detail-k">Ώρα</span> <strong class="detail-v">${waitlistNeedsTime(item) ? 'χωρίς συγκεκριμένη ώρα' : `${escapeHtml(item.start_time || '-')} – ${escapeHtml(item.end_time || '-')}`}</strong></div>
-      <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(item.customer_phone || '-')}</strong></div>
+      <div class="detail-row"><span class="detail-k">Τηλέφωνο</span> <strong class="detail-v">${escapeHtml(phoneDetail)}</strong></div>
+      ${phoneDetailNote}
       <div class="detail-row"><span class="detail-k">Email</span> <strong class="detail-v">${escapeHtml(item.customer_email || '-')}</strong></div>
       ${extraDetailRows(item)}
       <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(item.service_name || '-')}${item.duration ? ` · ${escapeHtml(String(item.duration))} λεπτά` : ''}</strong></div>
@@ -11062,14 +11151,24 @@ function clientMatches(item, phone, name) {
   return foldSearch(item.customer_name) === foldSearch(name);
 }
 
-function openClientDrawer(phone, name) {
-  const visits = allAppointments.filter((item) => item.status !== 'BLOCKED' && item.status !== 'REMINDER' && clientMatches(item, phone, name))
-    .sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
+function openClientDrawer(phone, name, email) {
+  const mail = String(email || '').trim().toLowerCase();
+  const contact = (mail && mail.includes('@'))
+    ? (shopCustomers.find((row) => String(row.email || '').trim().toLowerCase() === mail
+      || row.contact_key === `e:${mail}`) || null)
+    : (findContactForAppointment({ customer_phone: phone, customer_email: '' }) || null);
+  const visits = contact
+    ? contactAppointments(contact)
+    : allAppointments.filter((item) => item.status !== 'BLOCKED' && item.status !== 'REMINDER' && clientMatches(item, phone, name))
+      .sort((a, b) => `${b.date || ''}T${b.start_time || ''}`.localeCompare(`${a.date || ''}T${a.start_time || ''}`));
+  const displayPhone = String((contact && contact.phone) || phone || '').trim();
+  const displayAlt = String((contact && contact.phone_alt) || '').trim();
+  const phoneLine = [displayPhone, displayAlt].filter(Boolean).join(' · ') || '—';
   const notes = visits.map((item) => appointmentOwnNotes(item)).filter(Boolean);
-  document.getElementById('clientDrawerTitle').textContent = name || 'Πελάτης';
+  document.getElementById('clientDrawerTitle').textContent = (contact && contact.name) || name || 'Πελάτης';
   document.getElementById('clientDrawerBody').innerHTML = `
     <p>${escapeHtml(contactVisitSummary(visits))}</p>
-    <p><strong>Τηλέφωνο:</strong> ${escapeHtml(phone || '—')}</p>
+    <p><strong>Τηλέφωνο:</strong> ${escapeHtml(phoneLine)}</p>
     <div class="customer-list" style="margin-top:0.85rem;">${visitRowsHtml(visits)}</div>
     <h4 style="margin:1rem 0 0.4rem;">Σημειώσεις</h4>
     ${notes.length ? notes.slice(0, 8).map((n) => `<p style="color:var(--text-muted); font-size:0.85rem;">${escapeHtml(n)}</p>`).join('') : '<p style="color:var(--text-muted);">Δεν υπάρχουν σημειώσεις.</p>'}

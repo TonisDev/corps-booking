@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700&family=IBM+Plex+Serif:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261215ae">
+    <link rel="stylesheet" href="style.css?v=20261215ah">
     <style>
         /* [SECTION: THEME-CSS] — επιφανειακά θέματα. Το brand_color του tenant βάφει κουμπί/focus. */
         :root {
@@ -428,6 +428,7 @@
             <p id="businessSubtitle">Κλείστε το ραντεβού σας εύκολα και γρήγορα</p>
             <div class="brand-actions">
                 <button type="button" id="shopInfoBtn">Πληροφορίες καταστήματος</button>
+                <button type="button" id="shopReviewsBtn" class="hidden" hidden>Δες αξιολογήσεις</button>
                 <button type="button" id="sharePageBtn" aria-label="Κοινοποίηση" title="Κοινοποίηση">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
                 </button>
@@ -654,6 +655,17 @@
             <div id="clientQr"></div>
         </div>
     </div>
-    <script src="booking.js?v=20261215ae"></script>
+    <div id="shopReviewsModal" class="shop-info-modal hidden">
+        <div class="shop-info-card shop-reviews-card" role="dialog" aria-modal="true" aria-labelledby="shopReviewsTitle">
+            <div class="shop-info-head">
+                <h2 id="shopReviewsTitle">Αξιολογήσεις</h2>
+                <button type="button" class="icon-close shop-reviews-close" aria-label="Κλείσιμο">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+            <div id="shopReviewsList" class="shop-reviews-list"></div>
+        </div>
+    </div>
+    <script src="booking.js?v=20261215ah"></script>
 </body>
 </html>

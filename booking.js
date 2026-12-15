@@ -32,7 +32,12 @@
             buffer_minutes: 0,
             questions_enabled: false,
             waitlist_enabled: 0,
-            success_message: 'Σε πραγματικό κατάστημα αυτό το αίτημα θα έφτανε για έγκριση. Εδώ δεν καταχωρήθηκε τίποτα.'
+            success_message: 'Σε πραγματικό κατάστημα αυτό το αίτημα θα έφτανε για έγκριση. Εδώ δεν καταχωρήθηκε τίποτα.',
+            public_reviews: [
+                { stars: 5, comment: 'Πολύ προσεκτικοί και στην ώρα τους.', service_name: 'Κούρεμα' },
+                { stars: 5, comment: 'Άψογο fade, θα ξανάρθω.', service_name: 'Fade' },
+                { stars: 4, comment: 'Ωραία ατμόσφαιρα και καθαριότητα.', service_name: 'Κούρεμα + περιποίηση' }
+            ]
         };
 
         if (!business_code && !demoMode && urlParams.get('embed') !== '1') {
@@ -706,6 +711,57 @@
         function closeShopInfo() {
             document.getElementById('shopInfoModal').classList.add('hidden');
             document.body.classList.remove('shop-info-open');
+        }
+
+        function publicReviews() {
+            const rows = businessData && Array.isArray(businessData.public_reviews)
+                ? businessData.public_reviews
+                : [];
+            return rows.filter((row) => row && Number(row.stars) >= 1).slice(0, 6);
+        }
+
+        function reviewStarsHtml(stars) {
+            const n = Math.min(5, Math.max(0, Number(stars) || 0));
+            return '★'.repeat(n) + '☆'.repeat(5 - n);
+        }
+
+        function syncPublicReviewsBtn() {
+            const btn = document.getElementById('shopReviewsBtn');
+            if (!btn) return;
+            const rows = publicReviews();
+            const show = rows.length > 0;
+            btn.hidden = !show;
+            btn.classList.toggle('hidden', !show);
+        }
+
+        function openShopReviews() {
+            const rows = publicReviews();
+            const modal = document.getElementById('shopReviewsModal');
+            const list = document.getElementById('shopReviewsList');
+            if (!modal || !list || !rows.length) return;
+            list.innerHTML = rows.map((row) => {
+                const comment = String(row.comment || '').trim();
+                const service = String(row.service_name || '').trim();
+                return `
+                  <article class="shop-review-card">
+                    <div class="shop-review-top">
+                      <span class="shop-review-stars" aria-label="${Number(row.stars) || 0} από 5">${reviewStarsHtml(row.stars)}</span>
+                      ${service ? `<span class="shop-review-service">${escapeHtml(service)}</span>` : ''}
+                    </div>
+                    ${comment
+                      ? `<p class="shop-review-comment">${escapeHtml(comment)}</p>`
+                      : '<p class="shop-review-empty">Χωρίς σχόλιο — μόνο βαθμολογία.</p>'}
+                  </article>`;
+            }).join('');
+            modal.classList.remove('hidden');
+            document.body.classList.add('shop-info-open');
+        }
+
+        function closeShopReviews() {
+            document.getElementById('shopReviewsModal')?.classList.add('hidden');
+            if (document.getElementById('shopInfoModal')?.classList.contains('hidden')) {
+                document.body.classList.remove('shop-info-open');
+            }
         }
 
         async function shareBookingPage() {
@@ -2081,6 +2137,7 @@
                     welcomeText.classList.add('hidden');
                 }
                 renderBookingPolicyNote();
+                syncPublicReviewsBtn();
 
                 document.getElementById('shopInfoTitle').textContent = businessData.name || 'Πληροφορίες';
                 if (businessData.address) {
@@ -2740,10 +2797,22 @@ document.getElementById('businessLogoBtn')?.addEventListener('click', openLogoPr
 document.getElementById('logoModalClose')?.addEventListener('click', closeLogoPreview);
 document.getElementById('logoModalBackdrop')?.addEventListener('click', closeLogoPreview);
 document.addEventListener('keydown', (event) => {
-    const modal = document.getElementById('logoModal');
-    if (event.key === 'Escape' && modal && !modal.classList.contains('hidden')) closeLogoPreview();
+    if (event.key !== 'Escape') return;
+    const logo = document.getElementById('logoModal');
+    if (logo && !logo.classList.contains('hidden')) {
+        closeLogoPreview();
+        return;
+    }
+    const reviews = document.getElementById('shopReviewsModal');
+    if (reviews && !reviews.classList.contains('hidden')) {
+        closeShopReviews();
+        return;
+    }
+    const info = document.getElementById('shopInfoModal');
+    if (info && !info.classList.contains('hidden')) closeShopInfo();
 });
 document.getElementById('shopInfoBtn')?.addEventListener('click', openShopInfo);
+document.getElementById('shopReviewsBtn')?.addEventListener('click', openShopReviews);
 document.getElementById('sharePageBtn')?.addEventListener('click', shareBookingPage);
 document.getElementById('successOk')?.addEventListener('click', closeSuccessDialog);
 document.getElementById('bookAgainBtn')?.addEventListener('click', startAnotherBooking);
@@ -2751,5 +2820,9 @@ document.getElementById('shopInfoModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'shopInfoModal') closeShopInfo();
 });
 document.querySelector('.shop-info-close')?.addEventListener('click', closeShopInfo);
+document.getElementById('shopReviewsModal')?.addEventListener('click', (event) => {
+    if (event.target.id === 'shopReviewsModal') closeShopReviews();
+});
+document.querySelector('.shop-reviews-close')?.addEventListener('click', closeShopReviews);
 
 initPage();
