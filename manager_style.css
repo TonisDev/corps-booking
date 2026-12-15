@@ -520,6 +520,41 @@ body[data-theme="dark"] .home-guide-android h3 { color: #6ee7b7; }
   color: #fff;
   stroke: currentColor;
 }
+html[data-theme="dark"] .btn.btn-settings,
+html[data-theme="dark"] #tourSettings,
+html[data-theme="dark"] #tourSettingsPhone,
+body[data-theme="dark"] .btn.btn-settings,
+body[data-theme="dark"] #tourSettings,
+body[data-theme="dark"] #tourSettingsPhone {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #f8fafc !important;
+}
+html[data-theme="dark"] .btn.btn-settings:hover,
+html[data-theme="dark"] .btn.btn-settings:focus-visible,
+html[data-theme="dark"] #tourSettings:hover,
+html[data-theme="dark"] #tourSettings:focus-visible,
+html[data-theme="dark"] #tourSettingsPhone:hover,
+html[data-theme="dark"] #tourSettingsPhone:focus-visible,
+body[data-theme="dark"] .btn.btn-settings:hover,
+body[data-theme="dark"] .btn.btn-settings:focus-visible,
+body[data-theme="dark"] #tourSettings:hover,
+body[data-theme="dark"] #tourSettings:focus-visible,
+body[data-theme="dark"] #tourSettingsPhone:hover,
+body[data-theme="dark"] #tourSettingsPhone:focus-visible {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .btn.btn-settings svg,
+html[data-theme="dark"] #tourSettings svg,
+html[data-theme="dark"] #tourSettingsPhone svg,
+body[data-theme="dark"] .btn.btn-settings svg,
+body[data-theme="dark"] #tourSettings svg,
+body[data-theme="dark"] #tourSettingsPhone svg {
+  color: #0f172a;
+  stroke: currentColor;
+}
 .btn[hidden] { display: none !important; }
 .btn:disabled { opacity: 0.38; cursor: not-allowed; }
 .btn:hover { background: #4338ca; }
