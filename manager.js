@@ -4485,6 +4485,24 @@ function calendarSlotMinutes() {
   return mins > 0 ? mins : 30;
 }
 
+function syncAllDaySlotVisibility() {
+  if (!calendar || !calendar.view) return;
+  const type = calendar.view.type;
+  if (type !== 'timeGridDay' && type !== 'timeGridWeek') return;
+  const start = calendar.view.activeStart;
+  const end = calendar.view.activeEnd;
+  const hasQueue = calendar.getEvents().some((ev) => {
+    if (!ev.allDay) return false;
+    const at = ev.start;
+    if (!at) return false;
+    if (start && at < start) return false;
+    if (end && at >= end) return false;
+    return true;
+  });
+  if (calendar.getOption('allDaySlot') === hasQueue) return;
+  calendar.setOption('allDaySlot', hasQueue);
+}
+
 function fitDaySlotHeight() {
   const root = document.getElementById('calendar');
   if (!root || !calendar) return;
@@ -4529,14 +4547,22 @@ function applyCalendarLayout() {
   calendar.setOption('displayEventTime', false);
   const views = calendar.getOption('views') || {};
   calendar.setOption('views', Object.assign({}, views, {
-    timeGridWeek: Object.assign({}, views.timeGridWeek, { displayEventTime: false }),
-    timeGridDay: Object.assign({}, views.timeGridDay, { displayEventTime: false }),
+    timeGridWeek: Object.assign({}, views.timeGridWeek, {
+      titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
+      displayEventTime: false
+    }),
+    timeGridDay: Object.assign({}, views.timeGridDay, {
+      titleFormat: { weekday: 'long', day: 'numeric', month: 'long' },
+      displayEventTime: false
+    }),
     dayGridMonth: Object.assign({}, views.dayGridMonth, {
+      titleFormat: { month: 'long', year: 'numeric' },
       displayEventTime: false,
       dayMaxEventRows: phone ? false : 4
     }),
     listWeek: Object.assign({}, views.listWeek, {
       buttonText: 'Εβδ.',
+      titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
       displayEventTime: false
     })
   }));
@@ -4778,27 +4804,29 @@ function initCalendar() {
     buttonText: calendarButtonText(),
     views: {
       timeGridWeek: {
+        titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
         displayEventTime: false
       },
       timeGridDay: {
-        titleFormat: { weekday: 'short', day: 'numeric', month: 'short' },
+        titleFormat: { weekday: 'long', day: 'numeric', month: 'long' },
         displayEventTime: false,
         eventMinHeight: 52,
         eventShortHeight: 20
       },
       dayGridWeek: {
-        titleFormat: { month: 'short', year: 'numeric' },
+        titleFormat: { month: 'long', year: 'numeric' },
         dayHeaderFormat: { weekday: 'short', day: 'numeric' },
         displayEventTime: false,
         dayMaxEventRows: 8
       },
       dayGridMonth: {
-        titleFormat: { month: 'short', year: 'numeric' },
+        titleFormat: { month: 'long', year: 'numeric' },
         displayEventTime: false,
         dayMaxEventRows: phone ? false : 4
       },
       listWeek: {
         buttonText: 'Εβδ.',
+        titleFormat: { year: 'numeric', month: 'long', day: 'numeric' },
         displayEventTime: false,
         listDayFormat: { weekday: 'short', day: 'numeric' },
         listDaySideFormat: false,
@@ -4825,6 +4853,7 @@ function initCalendar() {
         calendar.setOption('height', nextHeight);
       }
       applyVisibleSlotBounds();
+      syncAllDaySlotVisibility();
       fitDaySlotHeight();
       paintMonthDayCounts();
       paintOutsideDayMarks();
@@ -4832,6 +4861,9 @@ function initCalendar() {
       applyCalendarEventTitles();
       syncPhoneWeekBoard();
       syncCalendarControls();
+    },
+    eventsSet: () => {
+      syncAllDaySlotVisibility();
     },
     windowResize: applyCalendarLayout
   });
