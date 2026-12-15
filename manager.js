@@ -4440,6 +4440,8 @@ function bindCalendarControls() {
     if (view) {
       calendar.changeView(view);
       syncCalendarControls();
+      // Μετά την αλλαγή προβολής: φέρε την κάρτα στο οπτικό πεδίο και χώρε ολόκληρο το ωράριο.
+      scheduleFitTimedGrid();
     }
   });
 }
@@ -4462,10 +4464,22 @@ function calendarPhoneHeight() {
   return Math.round(Math.max(440, Math.min(window.innerHeight * 0.7, 640)));
 }
 
+function timedGridViewportHeight() {
+  const root = document.getElementById('calendar');
+  const bottomPad = managerIsPhone() ? 100 : 28;
+  if (!root) return Math.round(Math.max(320, window.innerHeight - bottomPad - 120));
+  const rect = root.getBoundingClientRect();
+  const top = Math.max(0, Math.min(rect.top, window.innerHeight * 0.45));
+  return Math.round(Math.max(280, window.innerHeight - top - bottomPad));
+}
+
 function calendarHeight() {
-  if (!managerIsPhone()) return 'auto';
   const viewType = calendar && calendar.view && calendar.view.type;
-  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek' || viewType === 'timeGridDay') {
+  if (viewType === 'timeGridDay' || viewType === 'timeGridWeek') {
+    return timedGridViewportHeight();
+  }
+  if (!managerIsPhone()) return 'auto';
+  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek') {
     return 'auto';
   }
   return calendarPhoneHeight();
@@ -4503,36 +4517,74 @@ function syncAllDaySlotVisibility() {
   calendar.setOption('allDaySlot', hasQueue);
 }
 
-function fitDaySlotHeight() {
+let timedGridFitTimer = 0;
+
+function scheduleFitTimedGrid() {
+  clearTimeout(timedGridFitTimer);
+  timedGridFitTimer = window.setTimeout(() => {
+    revealCalendarBoard();
+    fitTimedGridToViewport();
+    requestAnimationFrame(() => {
+      fitTimedGridToViewport();
+      requestAnimationFrame(() => fitTimedGridToViewport());
+    });
+  }, 40);
+}
+
+function revealCalendarBoard() {
+  const card = document.getElementById('tourCalendar') || document.getElementById('calendar');
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  if (rect.top < 12 || rect.bottom > window.innerHeight - 12) {
+    card.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+
+/** Χώρα ολόκληρο το ωράριο (Εβδομάδα/Ημέρα) στο ορατό ύψος — χωρίς εσωτερικό σκρολ. */
+function fitTimedGridToViewport() {
   const root = document.getElementById('calendar');
-  if (!root || !calendar) return;
-  if (!calendar.view || calendar.view.type !== 'timeGridDay') {
+  if (!root || !calendar || !calendar.view) return;
+  const type = calendar.view.type;
+  if (type !== 'timeGridDay' && type !== 'timeGridWeek') {
+    root.style.removeProperty('--timed-slot-h');
     root.style.removeProperty('--day-slot-h');
     return;
   }
   const bounds = calendarSlotBounds();
-  const span = Math.max(calendarSlotMinutes(), timeToMinutesLocal(bounds.slotMaxTime) - timeToMinutesLocal(bounds.slotMinTime));
+  const span = Math.max(
+    calendarSlotMinutes(),
+    timeToMinutesLocal(bounds.slotMaxTime) - timeToMinutesLocal(bounds.slotMinTime)
+  );
   const slots = Math.max(1, Math.round(span / calendarSlotMinutes()));
+  const nextHeight = timedGridViewportHeight();
+  if (calendar.getOption('height') !== nextHeight) {
+    calendar.setOption('height', nextHeight);
+  }
   const toolbar = root.querySelector('.fc-header-toolbar');
   const dayHead = root.querySelector('.fc-scrollgrid-section-header');
   const allDay = root.querySelector('.fc-daygrid-body');
   const chrome = (toolbar ? toolbar.offsetHeight : 44)
-    + (dayHead ? dayHead.offsetHeight : 32)
+    + (dayHead && getComputedStyle(dayHead).display !== 'none' ? dayHead.offsetHeight : 0)
     + (allDay ? allDay.offsetHeight : 0);
-  const topBar = managerIsPhone() ? 64 : 84;
-  const bottom = managerIsPhone() ? 92 : 16;
-  const available = Math.max(180, window.innerHeight - topBar - chrome - bottom);
-  const minPx = 28;
-  const maxPx = 40;
+  const available = Math.max(160, nextHeight - chrome - 8);
+  const minPx = type === 'timeGridWeek' ? 16 : 22;
+  const maxPx = type === 'timeGridWeek' ? 34 : 44;
   const px = Math.max(minPx, Math.min(maxPx, Math.floor(available / slots)));
   const next = `${px}px`;
-  if (root.style.getPropertyValue('--day-slot-h') === next) return;
-  root.style.setProperty('--day-slot-h', next);
-  if (calendar.getOption('height') === 'auto') {
-    requestAnimationFrame(() => {
-      if (calendar) calendar.updateSize();
-    });
+  if (root.style.getPropertyValue('--timed-slot-h') !== next) {
+    root.style.setProperty('--timed-slot-h', next);
+    root.style.setProperty('--day-slot-h', next);
   }
+  // Από την αρχή του ωραρίου — φαίνεται όλη η μέρα/εβδομάδα.
+  try {
+    const scrollers = root.querySelectorAll('.fc-timegrid-body .fc-scroller, .fc-scroller-liquid-absolute');
+    scrollers.forEach((el) => { el.scrollTop = 0; });
+  } catch (err) {}
+  calendar.updateSize();
+}
+
+function fitDaySlotHeight() {
+  fitTimedGridToViewport();
 }
 
 function applyCalendarLayout() {
@@ -4848,13 +4900,22 @@ function initCalendar() {
     },
     datesSet: () => {
       if (!calendar) return;
-      const nextHeight = calendarHeight();
-      if (calendar.getOption('height') !== nextHeight) {
-        calendar.setOption('height', nextHeight);
+      const type = calendar.view && calendar.view.type;
+      if (type === 'timeGridDay' || type === 'timeGridWeek') {
+        scheduleFitTimedGrid();
+      } else {
+        const nextHeight = calendarHeight();
+        if (calendar.getOption('height') !== nextHeight) {
+          calendar.setOption('height', nextHeight);
+        }
+        const root = document.getElementById('calendar');
+        if (root) {
+          root.style.removeProperty('--timed-slot-h');
+          root.style.removeProperty('--day-slot-h');
+        }
       }
       applyVisibleSlotBounds();
       syncAllDaySlotVisibility();
-      fitDaySlotHeight();
       paintMonthDayCounts();
       paintOutsideDayMarks();
       paintMiddayGaps();
