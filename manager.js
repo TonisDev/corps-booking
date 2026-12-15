@@ -4423,6 +4423,30 @@ function syncCalendarControls() {
   });
 }
 
+/** Εβδομάδα: μία γραμμή τίτλου όπως μέρα/μήνας — «7 – 13 Δεκεμβρίου 2026» (χωρίς διπλό μήνα / κενό). */
+function paintCalendarToolbarTitle() {
+  if (!calendar || !calendar.view) return;
+  const type = calendar.view.type;
+  if (type !== 'timeGridWeek' && type !== 'listWeek' && type !== 'dayGridWeek') return;
+  const el = document.querySelector('#calendar .fc-toolbar-title');
+  if (!el) return;
+  const start = calendar.view.currentStart || calendar.view.activeStart;
+  const endExclusive = calendar.view.currentEnd || calendar.view.activeEnd;
+  if (!start || !endExclusive) return;
+  const end = new Date(endExclusive.getTime() - 12 * 60 * 60 * 1000);
+  const d1 = start.getDate();
+  const d2 = end.getDate();
+  const m1 = start.toLocaleDateString('el-GR', { month: 'long' });
+  const m2 = end.toLocaleDateString('el-GR', { month: 'long' });
+  const y1 = start.getFullYear();
+  const y2 = end.getFullYear();
+  let title;
+  if (y1 === y2 && m1 === m2) title = `${d1} – ${d2} ${m1} ${y1}`;
+  else if (y1 === y2) title = `${d1} ${m1} – ${d2} ${m2} ${y1}`;
+  else title = `${d1} ${m1} ${y1} – ${d2} ${m2} ${y2}`;
+  el.textContent = title;
+}
+
 function bindCalendarControls() {
   const bar = document.getElementById('calendarControls');
   if (!bar || bar.dataset.bound === '1') return;
@@ -4440,6 +4464,7 @@ function bindCalendarControls() {
     if (view) {
       calendar.changeView(view);
       syncCalendarControls();
+      paintCalendarToolbarTitle();
       // Μετά την αλλαγή προβολής: φέρε την κάρτα στο οπτικό πεδίο και χώρε ολόκληρο το ωράριο.
       scheduleFitTimedGrid();
     }
@@ -4630,6 +4655,7 @@ function applyCalendarLayout() {
   bindCalendarControls();
   syncCalendarControls();
   applyCalendarEventTitles();
+  paintCalendarToolbarTitle();
   paintMonthDayCounts();
   syncPhoneWeekBoard();
 }
@@ -4926,6 +4952,7 @@ function initCalendar() {
       paintOutsideDayMarks();
       paintMiddayGaps();
       applyCalendarEventTitles();
+      paintCalendarToolbarTitle();
       syncPhoneWeekBoard();
       syncCalendarControls();
     },
