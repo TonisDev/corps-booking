@@ -1,4 +1,4 @@
-const QB_CACHE = 'qb-manager-v20261210k';
+const QB_CACHE = 'qb-manager-v20261215i';
 const QB_SHELL = [
   './manager.html',
   './manager.js',
@@ -38,13 +38,65 @@ function isWorkerApi(url) {
     || /\/api\//.test(url.pathname);
 }
 
-function isStaticAsset(url) {
-  if (url.origin !== self.location.origin) return false;
-  if (isWorkerApi(url)) return false;
+function isSameOrigin(url) {
+  return url.origin === self.location.origin;
+}
+
+function isCodeAsset(url) {
+  if (!isSameOrigin(url) || isWorkerApi(url)) return false;
   const path = url.pathname || '';
-  return /\.(?:html|js|css|webmanifest|png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(path)
+  return /\.(?:html|js|css|webmanifest)$/i.test(path)
     || /manager\.html$/i.test(path)
     || path.endsWith('/');
+}
+
+function isMediaAsset(url) {
+  if (!isSameOrigin(url) || isWorkerApi(url)) return false;
+  return /\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$/i.test(url.pathname || '');
+}
+
+async function cachePut(cache, req, res) {
+  if (!res || !res.ok) return;
+  try {
+    await cache.put(req, res.clone());
+  } catch (err) {}
+}
+
+async function matchCached(cache, req) {
+  // Πρώτα ακριβές URL (τιμάει ?v=). Offline fallback αγνοεί query.
+  return (await cache.match(req))
+    || (await cache.match(req, { ignoreSearch: true }));
+}
+
+async function networkFirst(req, cache) {
+  try {
+    const fresh = await fetch(req);
+    await cachePut(cache, req, fresh);
+    return fresh;
+  } catch (err) {
+    const cached = await matchCached(cache, req);
+    if (cached) return cached;
+    if (req.mode === 'navigate') {
+      const shell = await matchCached(cache, new Request('./manager.html'));
+      if (shell) return shell;
+    }
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  }
+}
+
+async function cacheFirst(req, cache) {
+  const cached = await matchCached(cache, req);
+  if (cached) {
+    fetch(req).then((res) => cachePut(cache, req, res)).catch(() => {});
+    return cached;
+  }
+  try {
+    const fresh = await fetch(req);
+    await cachePut(cache, req, fresh);
+    return fresh;
+  } catch (err) {
+    return new Response('Offline', { status: 503, statusText: 'Offline' });
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -57,29 +109,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (isWorkerApi(url)) return;
-  if (!isStaticAsset(url)) return;
 
-  event.respondWith((async () => {
-    const cache = await caches.open(QB_CACHE);
-    const cached = await cache.match(req, { ignoreSearch: true });
-    const network = fetch(req).then((res) => {
-      if (res && res.ok) {
-        cache.put(req, res.clone()).catch(() => {});
-      }
-      return res;
-    }).catch(() => null);
-    if (cached) {
-      network.catch(() => {});
-      return cached;
-    }
-    const fresh = await network;
-    if (fresh) return fresh;
-    if (req.mode === 'navigate') {
-      const shell = await cache.match('./manager.html', { ignoreSearch: true });
-      if (shell) return shell;
-    }
-    return new Response('Offline', { status: 503, statusText: 'Offline' });
-  })());
+  if (isCodeAsset(url)) {
+    // html/js/css: πάντα δίκτυο πρώτα, cache μόνο για offline
+    event.respondWith((async () => {
+      const cache = await caches.open(QB_CACHE);
+      return networkFirst(req, cache);
+    })());
+    return;
+  }
+
+  if (isMediaAsset(url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(QB_CACHE);
+      return cacheFirst(req, cache);
+    })());
+  }
 });
 
 function managerHref(open) {

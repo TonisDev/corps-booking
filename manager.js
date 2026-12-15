@@ -2355,30 +2355,41 @@ function contactIndexLetter(name) {
   return /[A-ZΑ-Ω]/.test(ch) ? ch : '#';
 }
 
+function canDialContactPhone() {
+  try {
+    if (window.matchMedia('(pointer: coarse) and (hover: none)').matches) return true;
+  } catch (err) {}
+  return managerIsPhone();
+}
+
+function contactPhoneFieldHtml(label, phone) {
+  const value = String(phone || '').trim();
+  if (!value) return '';
+  const tel = value.replace(/[^\d+]/g, '');
+  if (canDialContactPhone()) {
+    return `
+      <a class="contact-field" href="tel:${escapeHtml(tel || value)}" aria-label="Κλήση ${escapeHtml(value)}">
+        <span class="contact-field-k">${escapeHtml(label)}</span>
+        <span class="contact-field-v">${escapeHtml(value)}</span>
+      </a>`;
+  }
+  return `
+    <button type="button" class="contact-field" data-contact-copy="${escapeHtml(value)}" aria-label="Αντιγραφή ${escapeHtml(value)}">
+      <span class="contact-field-k">${escapeHtml(label)}</span>
+      <span class="contact-field-v">${escapeHtml(value)}</span>
+    </button>`;
+}
+
 function contactFieldsHtml(contact) {
   const phone = String(contact && contact.phone || '').trim();
   const phoneAlt = String(contact && contact.phone_alt || '').trim();
   const email = String(contact && contact.email || '').trim();
   const rows = [];
-  if (phone) {
-    const tel = phone.replace(/[^\d+]/g, '');
-    rows.push(`
-      <a class="contact-field" href="tel:${escapeHtml(tel || phone)}">
-        <span class="contact-field-k">Κινητό</span>
-        <span class="contact-field-v">${escapeHtml(phone)}</span>
-      </a>`);
-  }
-  if (phoneAlt) {
-    const tel = phoneAlt.replace(/[^\d+]/g, '');
-    rows.push(`
-      <a class="contact-field" href="tel:${escapeHtml(tel || phoneAlt)}">
-        <span class="contact-field-k">2ο τηλέφωνο</span>
-        <span class="contact-field-v">${escapeHtml(phoneAlt)}</span>
-      </a>`);
-  }
+  if (phone) rows.push(contactPhoneFieldHtml('Κινητό', phone));
+  if (phoneAlt) rows.push(contactPhoneFieldHtml('2ο τηλέφωνο', phoneAlt));
   if (email) {
     rows.push(`
-      <button type="button" class="contact-field" data-contact-mail="${escapeHtml(email)}">
+      <button type="button" class="contact-field" data-contact-mail="${escapeHtml(email)}" aria-label="Email μέσω QuickBook">
         <span class="contact-field-k">Email</span>
         <span class="contact-field-v">${escapeHtml(email)}</span>
       </button>`);
@@ -2387,6 +2398,17 @@ function contactFieldsHtml(contact) {
     return '<p class="today-empty">Χωρίς τηλέφωνο ή email.</p>';
   }
   return rows.join('');
+}
+
+async function copyContactValue(value, okMsg) {
+  const text = String(value || '').trim();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(okMsg || 'Αντιγράφηκε.');
+  } catch (err) {
+    window.prompt('Αντιγραφή:', text);
+  }
 }
 
 function phoneDigitsLocal(value) {
@@ -2733,6 +2755,11 @@ function renderCustomerDetail(contact) {
     fields.innerHTML = contactFieldsHtml(contact);
     fields.querySelectorAll('[data-contact-mail]').forEach((btn) => {
       btn.addEventListener('click', () => openContactMailCompose(contact));
+    });
+    fields.querySelectorAll('[data-contact-copy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        copyContactValue(btn.getAttribute('data-contact-copy'), 'Το τηλέφωνο αντιγράφηκε.');
+      });
     });
   }
   if (last) last.textContent = contactVisitSummary(visits);
@@ -8191,11 +8218,23 @@ function setPushOptOut(code, off) {
   else localStorage.removeItem(key);
 }
 
+const MANAGER_SW_URL = 'manager-sw.js?v=20261215i';
+
 async function warmManagerWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
-    await navigator.serviceWorker.register('manager-sw.js');
+    await navigator.serviceWorker.register(MANAGER_SW_URL);
   } catch (err) {}
+}
+
+// Νέο SW → ένα reload για να πάρει φρέσκο html/js/css (όχι loop).
+if ('serviceWorker' in navigator) {
+  let swRefreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swRefreshing) return;
+    swRefreshing = true;
+    window.location.reload();
+  });
 }
 
 async function ensureAdminPush() {
@@ -8239,7 +8278,7 @@ async function subscribeAdminPush(options = {}) {
     if (toast) explainPushBlocked();
     return false;
   }
-  const reg = await navigator.serviceWorker.register('manager-sw.js');
+  const reg = await navigator.serviceWorker.register(MANAGER_SW_URL);
   await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
   const created = !sub;

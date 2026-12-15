@@ -2940,6 +2940,32 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
   }
+  /* Επαφές: το fullscreen modal έχει overflow:hidden — browse/detail πρέπει να σκρολάρουν */
+  #customersModal #customerBrowse,
+  #customersModal #customerDetail,
+  #feedbackModal #feedbackList {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  #customersModal #customerBrowse {
+    display: flex;
+    flex-direction: column;
+  }
+  #customersModal #customerList {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  #customersModal #customerUpcomingWrap .customer-list,
+  #customersModal #customerHistory.customer-list,
+  #feedbackModal #feedbackList {
+    max-height: none;
+  }
   .sheet-close-desktop { display: inline-flex !important; }
   .sheet-close-mobile { display: none !important; }
   .slot-choice-actions,
