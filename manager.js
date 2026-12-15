@@ -2693,6 +2693,9 @@ function contactVisitSummary(items) {
   return `Έχει έρθει ${times}. Τελευταία ${visitAgo(last.date)}, στις ${formatGreekDate(last.date)}.`;
 }
 
+let bookingPickedContact = null;
+let bookingPhoneChoiceResolver = null;
+
 function fillBookingContact(contact) {
   const name = document.getElementById('custName');
   const phone = document.getElementById('custPhone');
@@ -2700,8 +2703,56 @@ function fillBookingContact(contact) {
   if (name) name.value = contact.name || '';
   if (phone) phone.value = contact.phone || '';
   if (email) email.value = contact.email || '';
+  bookingPickedContact = contact || null;
   hideContactSuggest();
   syncBookSaveState();
+}
+
+function bookingPhoneConflict() {
+  const contact = bookingPickedContact;
+  if (!contact) return null;
+  const email = String(contact.email || bookingEmailValue() || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return null;
+  const booking = String(document.getElementById('custPhone')?.value || '').trim();
+  if (phoneDigitsLocal(booking).length < 8) return null;
+  const stored = String(contact.phone || '').trim();
+  if (!stored) return null;
+  if (phonesMatchLocal(stored, booking)) return null;
+  if (phonesMatchLocal(contact.phone_alt, booking)) return null;
+  return { contact, booking, stored, email };
+}
+
+function closeBookingPhoneModal(choice) {
+  const resolve = bookingPhoneChoiceResolver;
+  bookingPhoneChoiceResolver = null;
+  closeModal('bookingPhoneModal');
+  if (resolve) resolve(choice || null);
+}
+
+function askBookingPhoneUpdate() {
+  const conflict = bookingPhoneConflict();
+  if (!conflict) return Promise.resolve(null);
+  const nums = document.getElementById('bookingPhoneNums');
+  if (nums) {
+    nums.innerHTML = `
+      <span>Κράτηση: <strong>${escapeHtml(conflict.booking)}</strong></span>
+      <span>Επαφή: <strong>${escapeHtml(conflict.stored)}</strong></span>`;
+  }
+  return new Promise((resolve) => {
+    bookingPhoneChoiceResolver = resolve;
+    openModal('bookingPhoneModal');
+  });
+}
+
+async function bookingPhonePayloadExtra() {
+  const conflict = bookingPhoneConflict();
+  if (!conflict) return {};
+  const choice = await askBookingPhoneUpdate();
+  if (!choice) return { aborted: true };
+  return {
+    phone_choice: choice,
+    contact_key: conflict.contact.contact_key || ''
+  };
 }
 
 function renderContactSuggest() {
@@ -3443,6 +3494,14 @@ document.getElementById('feedbackModal')?.querySelectorAll('[data-feedback-tab]'
   btn.addEventListener('click', () => setFeedbackListTab(btn.getAttribute('data-feedback-tab')));
 });
 
+document.getElementById('bookingPhoneClose')?.addEventListener('click', () => closeBookingPhoneModal(null));
+document.getElementById('bookingPhoneModal')?.addEventListener('click', (event) => {
+  if (event.target.id === 'bookingPhoneModal') closeBookingPhoneModal(null);
+});
+document.querySelectorAll('[data-booking-phone]').forEach((btn) => {
+  btn.addEventListener('click', () => closeBookingPhoneModal(btn.getAttribute('data-booking-phone')));
+});
+
 function openCustomerDetail(contact) {
   if (!contact) return;
   openContactKey = contact.contact_key || '';
@@ -3564,6 +3623,7 @@ function openBookingModal(slot) {
   if (denyIfPaused()) return;
   const form = document.querySelector('#bookingModal form');
   if (form) form.reset();
+  bookingPickedContact = null;
   populateServicesDropdown();
   const title = document.getElementById('bookingModalTitle');
   if (title) title.textContent = 'Νέο Ραντεβού';
@@ -8526,6 +8586,8 @@ async function saveBookingToBucket() {
     showToast('Η διάρκεια είναι από 15 έως 480 λεπτά.', true);
     return;
   }
+  const phoneExtra = await bookingPhonePayloadExtra();
+  if (phoneExtra.aborted) return;
   try {
     const ok = await postManualBooking({
       name,
@@ -8536,13 +8598,16 @@ async function saveBookingToBucket() {
       bucket: true,
       unscheduled: true,
       date: optionalBookDate(),
-      time: ''
+      time: '',
+      ...phoneExtra
     });
     if (!ok) return;
+    bookingPickedContact = null;
     closeModal('bookingModal');
     closeModal('slotChoiceModal');
     showToast('Μπήκε στη Bucket List.');
     fetchAppointments();
+    loadCustomers();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
   }
@@ -8572,6 +8637,9 @@ async function handleManualBooking(e) {
     if (!confirm(`Η ώρα ${time} είναι εκτός ωραρίου λειτουργίας. Να αποθηκευτεί ως εξαίρεση;`)) return;
   }
 
+  const phoneExtra = await bookingPhonePayloadExtra();
+  if (phoneExtra.aborted) return;
+
   try {
     const ok = await postManualBooking({
       name: document.getElementById('custName').value.trim(),
@@ -8582,10 +8650,12 @@ async function handleManualBooking(e) {
       bucket: false,
       unscheduled: false,
       date,
-      time
+      time,
+      ...phoneExtra
     });
     if (!ok) return;
     const emailed = bookingEmailValue();
+    bookingPickedContact = null;
     closeModal('bookingModal');
     closeModal('slotChoiceModal');
     e.target.reset();
@@ -8602,6 +8672,7 @@ async function handleManualBooking(e) {
       showToast(baseMsg);
     }
     fetchAppointments();
+    loadCustomers();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
   }
