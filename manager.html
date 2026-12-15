@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215m">
+    <link rel="stylesheet" href="manager_style.css?v=20261215o">
 </head>
 <body data-theme="light">
 
@@ -1024,6 +1024,25 @@
     </div>
   </div>
 
+  <div class="modal feedback-detail-modal" id="feedbackContactReviewsModal">
+    <div class="modal-content feedback-detail-card">
+      <div class="modal-head feedback-detail-head">
+        <div>
+          <p class="feedback-detail-kicker">Κριτικές</p>
+          <h3 id="feedbackContactReviewsTitle" style="margin:0;">Όλες οι κριτικές</h3>
+          <p id="feedbackContactReviewsSub" class="settings-hint" style="margin:0.3rem 0 0;"></p>
+        </div>
+        <button type="button" class="icon-close" onclick="closeModal('feedbackContactReviewsModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="modal-scroll feedback-detail-body" id="feedbackContactReviewsBody"></div>
+      <div class="sheet-actions feedback-detail-actions">
+        <button type="button" class="btn" onclick="closeModal('feedbackContactReviewsModal')">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal feedback-detail-modal" id="feedbackDetailModal">
     <div class="modal-content feedback-detail-card">
       <div class="modal-head feedback-detail-head">
@@ -1676,7 +1695,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215m"></script>
+<script src="manager.js?v=20261215o"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

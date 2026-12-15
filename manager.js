@@ -2779,31 +2779,108 @@ function renderCustomerDetail(contact) {
   }
   const reviews = document.getElementById('customerDetailReviews');
   if (reviews) {
-    const mine = shopFeedback.filter((row) => row.contact_key && row.contact_key === contact.contact_key);
+    const mine = feedbackForContact(contact);
     reviews.hidden = !mine.length;
-    reviews.innerHTML = mine.length
-      ? `<h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>${mine.map((row, index) => {
-        const preview = String(row.comment || '').trim();
-        const short = preview.length > 90 ? `${preview.slice(0, 90).trim()}…` : preview;
-        return `
-      <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
-        <div class="apt-row">
-          <div>
-            <div class="feedback-stars">${feedbackStars(row.stars)}</div>
-            <div class="apt-row-meta">${escapeHtml([row.service_name, feedbackWhen(row)].filter(Boolean).join(' · '))}</div>
-            ${short ? `<div>${escapeHtml(short)}</div>` : ''}
-          </div>
-        </div>
-      </button>`;
-      }).join('')}`
-      : '';
-    reviews.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const row = mine[Number(button.getAttribute('data-review-index'))];
-        if (row) openFeedbackDetail(row);
+    if (!mine.length) {
+      reviews.innerHTML = '';
+    } else {
+      const previewLimit = 2;
+      const preview = mine.slice(0, previewLimit);
+      const extra = Math.max(0, mine.length - preview.length);
+      reviews.innerHTML = `
+        <h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>
+        ${preview.map((row, index) => feedbackRowButtonHtml(row, index, 90)).join('')}
+        ${extra ? `
+          <div class="contact-reviews-more">
+            <span class="contact-reviews-extra" aria-label="${extra} ακόμα">+${extra}</span>
+            <button type="button" class="btn btn-outline" id="contactReviewsMoreBtn">Δες περισσότερες κριτικές</button>
+          </div>` : ''}`;
+      reviews.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const row = preview[Number(button.getAttribute('data-review-index'))];
+          if (row) openFeedbackDetail(row);
+        });
       });
-    });
+      reviews.querySelector('#contactReviewsMoreBtn')?.addEventListener('click', () => {
+        openContactFeedbackList(contact);
+      });
+    }
   }
+}
+
+function feedbackForContact(contact) {
+  const key = contact && contact.contact_key;
+  if (!key) return [];
+  return shopFeedback.filter((row) => row.contact_key && row.contact_key === key);
+}
+
+function feedbackRowButtonHtml(row, index, previewLen = 110) {
+  const preview = String(row.comment || '').trim();
+  const max = Number(previewLen) || 110;
+  const short = preview.length > max ? `${preview.slice(0, max).trim()}…` : preview;
+  const when = [row.service_name, feedbackWhen(row)].filter(Boolean).join(' · ');
+  return `
+    <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
+      <div class="apt-row">
+        <div>
+          <div class="feedback-stars">${feedbackStars(row.stars)}</div>
+          <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
+          ${short ? `<div>${escapeHtml(short)}</div>` : ''}
+        </div>
+      </div>
+    </button>`;
+}
+
+let selectedFeedbackContactKey = '';
+
+function openContactFeedbackList(contact) {
+  const mine = feedbackForContact(contact);
+  if (!mine.length) {
+    showToast('Δεν υπάρχουν κριτικές για αυτή την επαφή.', true);
+    return;
+  }
+  selectedFeedbackContactKey = contact.contact_key || '';
+  const title = document.getElementById('feedbackContactReviewsTitle');
+  const sub = document.getElementById('feedbackContactReviewsSub');
+  const body = document.getElementById('feedbackContactReviewsBody');
+  const name = String(contact.name || '').trim() || 'Χωρίς όνομα';
+  if (title) title.textContent = name;
+  if (sub) sub.textContent = mine.length === 1 ? '1 κριτική' : `${mine.length} κριτικές`;
+  renderContactFeedbackListBody(mine);
+  openModal('feedbackContactReviewsModal');
+}
+
+function renderContactFeedbackListBody(rows) {
+  const body = document.getElementById('feedbackContactReviewsBody');
+  if (!body) return;
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) {
+    body.innerHTML = '<p class="feedback-detail-empty">Δεν υπάρχουν κριτικές.</p>';
+    return;
+  }
+  body.innerHTML = list.map((row, index) => feedbackRowButtonHtml(row, index, 140)).join('');
+  body.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const row = list[Number(button.getAttribute('data-review-index'))];
+      if (row) openFeedbackDetail(row);
+    });
+  });
+}
+
+function refreshOpenContactFeedbackList() {
+  const modal = document.getElementById('feedbackContactReviewsModal');
+  if (!modal || modal.style.display !== 'flex' || !selectedFeedbackContactKey) return;
+  const contact = shopCustomers.find((row) => row.contact_key === selectedFeedbackContactKey)
+    || { contact_key: selectedFeedbackContactKey, name: document.getElementById('feedbackContactReviewsTitle')?.textContent || '' };
+  const mine = feedbackForContact(contact);
+  const sub = document.getElementById('feedbackContactReviewsSub');
+  if (sub) sub.textContent = mine.length === 1 ? '1 κριτική' : `${mine.length} κριτικές`;
+  if (!mine.length) {
+    closeModal('feedbackContactReviewsModal');
+    selectedFeedbackContactKey = '';
+    return;
+  }
+  renderContactFeedbackListBody(mine);
 }
 
 function feedbackStars(count) {
@@ -2868,10 +2945,12 @@ function openFeedbackDetail(row) {
     `;
   }
   if (contactBtn) {
-    contactBtn.hidden = !contact;
+    const fromContact = !!(openContactKey && contact && contact.contact_key === openContactKey);
+    contactBtn.hidden = !contact || fromContact;
     contactBtn.onclick = () => {
       if (!contact) return;
       closeModal('feedbackDetailModal');
+      closeModal('feedbackContactReviewsModal');
       closeModal('feedbackModal');
       openCustomers();
       openCustomerDetail(contact);
@@ -2906,6 +2985,7 @@ async function deleteSelectedFeedback() {
     selectedFeedbackId = '';
     closeModal('feedbackDetailModal');
     renderFeedbackList();
+    refreshOpenContactFeedbackList();
     if (openContactKey) refreshOpenCustomer();
     noteFreshFeedback({ announce: false });
     showToast('Η κριτική διαγράφηκε.');
@@ -3073,7 +3153,7 @@ function renderFeedbackList() {
     const preview = String(row.comment || '').trim();
     const short = preview.length > 110 ? `${preview.slice(0, 110).trim()}…` : preview;
     return `
-    <button type="button" class="feedback-row" data-index="${index}" aria-label="Άνοιγμα κριτικής">
+    <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
       <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
         <div>
           <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}</div>
@@ -3084,9 +3164,9 @@ function renderFeedbackList() {
       </div>
     </button>`;
   }).join('');
-  list.querySelectorAll('button.feedback-row[data-index]').forEach((button) => {
+  list.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
     button.addEventListener('click', () => {
-      const row = shopFeedback[Number(button.getAttribute('data-index'))];
+      const row = shopFeedback[Number(button.getAttribute('data-review-index'))];
       if (row) openFeedbackDetail(row);
     });
   });
@@ -4285,9 +4365,12 @@ function applyCalendarLayout() {
   calendar.setOption('height', calendarHeight());
   calendar.setOption('expandRows', !phone);
   fitDaySlotHeight();
-  calendar.setOption('displayEventTime', !phone);
+  // Ώρα φαίνεται από τη θέση στη στήλη· ξεχωριστό fc-event-time τρώει χώρο και κόβει όνομα/τίτλο.
+  calendar.setOption('displayEventTime', false);
   const views = calendar.getOption('views') || {};
   calendar.setOption('views', Object.assign({}, views, {
+    timeGridWeek: Object.assign({}, views.timeGridWeek, { displayEventTime: false }),
+    timeGridDay: Object.assign({}, views.timeGridDay, { displayEventTime: false }),
     dayGridMonth: Object.assign({}, views.dayGridMonth, {
       displayEventTime: false,
       dayMaxEventRows: phone ? false : 4
@@ -4325,36 +4408,48 @@ function blockedLabel(item) {
 }
 
 function calendarEventTitle(item, viewType) {
+  const dayGrid = viewType === 'dayGridMonth' || viewType === 'dayGridWeek';
+  const timedWeek = viewType === 'timeGridWeek';
+  const timedDay = viewType === 'timeGridDay';
+  const time = item && item.start_time ? String(item.start_time).slice(0, 5) : '';
+
   if (item && item.status === 'REMINDER') {
     const text = reminderTitle(item);
-    const time = item.start_time ? String(item.start_time).slice(0, 5) : '';
-    if (viewType === 'listWeek' || viewType === 'dayGridMonth' || viewType === 'dayGridWeek') {
-      return time ? `${time} ${text}` : text;
-    }
+    // list / month / week-grid: ώρα μέσα στον τίτλο. timeGrid: μόνο κείμενο (ώρα = θέση).
+    if (viewType === 'listWeek' || dayGrid) return time ? `${time} ${text}` : text;
     return text;
   }
   if (item && item.status === 'BLOCKED') {
     const label = blockedLabel(item);
-    if (viewType === 'listWeek' && item.start_time) return `${String(item.start_time).slice(0, 5)} ${label}`;
+    if (viewType === 'listWeek' && time) return `${time} ${label}`;
+    if (dayGrid && time) return `${time} ${label}`;
     return label;
   }
-  const dayGrid = viewType === 'dayGridMonth' || viewType === 'dayGridWeek';
-  const name = (dayGrid || viewType === 'timeGridWeek' || viewType === 'listWeek')
-    ? customerFirstName(item && item.customer_name)
-    : ((item && item.customer_name) || 'Χωρίς όνομα');
+
+  const compactName = customerFirstName(item && item.customer_name);
+  const fullName = String((item && item.customer_name) || '').trim() || 'Χωρίς όνομα';
   if (viewType === 'listWeek') {
-    const time = item && item.start_time ? String(item.start_time).slice(0, 5) : '';
-    if (waitlistNeedsTime(item)) return `Ουρά · ${name}`;
-    return time ? `${time} ${name}` : name;
+    if (waitlistNeedsTime(item)) return `Ουρά · ${compactName}`;
+    return time ? `${time} ${compactName}` : compactName;
   }
   if (dayGrid) {
-    const time = item && item.start_time ? String(item.start_time).slice(0, 5) : '';
-    if (waitlistNeedsTime(item)) return time ? `${time} Ουρά` : `Ουρά · ${name}`;
-    return time ? `${time} ${name}` : name;
+    if (waitlistNeedsTime(item)) return time ? `${time} Ουρά` : `Ουρά · ${compactName}`;
+    return time ? `${time} ${compactName}` : compactName;
   }
-  if (waitlistNeedsTime(item)) return `Ουρά · ${name}`;
-  const service = (item && item.service_name) || '';
-  return service ? `${name} · ${service}` : name;
+  // timeGridWeek: όσο πιο κοντός τίτλος, ώστε να φαίνεται το όνομα στη στενή στήλη.
+  if (timedWeek) {
+    if (waitlistNeedsTime(item)) return `Ουρά · ${compactName}`;
+    return compactName;
+  }
+  // timeGridDay: περισσότερο χώρος — πλήρες όνομα · υπηρεσία.
+  if (timedDay) {
+    if (waitlistNeedsTime(item)) return `Ουρά · ${fullName}`;
+    const service = String((item && item.service_name) || '').trim();
+    return service ? `${fullName} · ${service}` : fullName;
+  }
+  if (waitlistNeedsTime(item)) return `Ουρά · ${fullName}`;
+  const service = String((item && item.service_name) || '').trim();
+  return service ? `${fullName} · ${service}` : fullName;
 }
 
 function applyCalendarEventTitles() {
@@ -4416,7 +4511,7 @@ function initCalendar() {
     fixedWeekCount: false,
     navLinks: false,
     allDayText: 'Ουρά',
-    displayEventTime: !phone,
+    displayEventTime: false,
     moreLinkText: (n) => `+${n}`,
     moreLinkClick: (arg) => {
       openSlotChoice({ date: arg.date, view: { type: arg.view.type } });
@@ -4486,8 +4581,12 @@ function initCalendar() {
     headerToolbar: calendarToolbar(),
     buttonText: calendarButtonText(),
     views: {
+      timeGridWeek: {
+        displayEventTime: false
+      },
       timeGridDay: {
         titleFormat: { weekday: 'short', day: 'numeric', month: 'short' },
+        displayEventTime: false,
         eventMinHeight: 52,
         eventShortHeight: 20
       },

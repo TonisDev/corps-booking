@@ -267,6 +267,31 @@ button, input, select, textarea { font-family: inherit; }
   padding-top: 0.35rem;
   gap: 0.55rem;
 }
+.contact-reviews-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-top: 0.15rem;
+}
+.contact-reviews-extra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #d97706 14%, var(--field-bg));
+  color: #b45309;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+.contact-reviews-more .btn {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+}
 .manager-side-btn[hidden],
 .mobile-more-action[hidden] { display: none !important; }
 .side-public-share {
@@ -2606,18 +2631,25 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
 
 @media (min-width: 761px) {
   .fc-timeGridDay-view .fc-timegrid-slot { height: var(--day-slot-h, 1.85rem); }
+  .fc-timeGridWeek-view .fc-timegrid-event,
   .fc-timeGridDay-view .fc-timegrid-event {
     font-size: 0.82rem;
     line-height: 1.25;
   }
+  .fc-timeGridWeek-view .fc-event-main,
   .fc-timeGridDay-view .fc-event-main { padding: 3px 5px 4px; }
+  .fc-timeGridWeek-view .fc-event-title,
   .fc-timeGridDay-view .fc-event-title {
     white-space: normal;
-    overflow: visible;
-    font-weight: 600;
+    overflow: hidden;
+    font-weight: 650;
     word-break: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
-  .fc-timeGridDay-view .fc-event-time { display: none; }
+  .fc-timeGridWeek-view .fc-event-time,
+  .fc-timeGridDay-view .fc-event-time { display: none !important; }
 }
 
 /* [SECTION: CSS-MOBILE] */
@@ -2988,14 +3020,16 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   }
   /* Ημερήσια σύνοψη / κριτική μένουν κάρτα και στο κινητό */
   #dayBriefModal.day-brief-modal,
-  #feedbackDetailModal.feedback-detail-modal {
+  #feedbackDetailModal.feedback-detail-modal,
+  #feedbackContactReviewsModal.feedback-detail-modal {
     padding: 1.1rem 0.85rem;
     align-items: center;
     justify-content: center;
     background: rgba(15, 23, 42, 0.58);
   }
   #dayBriefModal .day-brief-card,
-  #feedbackDetailModal .feedback-detail-card {
+  #feedbackDetailModal .feedback-detail-card,
+  #feedbackContactReviewsModal .feedback-detail-card {
     width: min(26rem, calc(100vw - 1.7rem)) !important;
     max-width: min(26rem, calc(100vw - 1.7rem)) !important;
     max-height: min(76dvh, 36rem) !important;
