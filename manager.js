@@ -6307,10 +6307,9 @@ function reminderWhenLabel(item) {
 }
 
 function reminderTitle(item) {
+  // Μόνο το κείμενο — η ώρα φαίνεται ήδη στη στήλη / στη θέση του event (όχι «… στις 11:00 11:00»).
   const line = stripReminderTitleTime(String((item && item.notes) || '').trim().split('\n')[0] || '');
-  const time = String(item && item.start_time || '').slice(0, 5);
-  if (!line) return time ? `Συμβάν -- στις ${time}` : 'Συμβάν';
-  return time ? `${line} -- στις ${time}` : line;
+  return line || 'Συμβάν';
 }
 
 function reminderDisplayEnd(item) {
