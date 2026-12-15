@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215am">
+    <link rel="stylesheet" href="manager_style.css?v=20261215ao">
 </head>
 <body data-theme="light">
 
@@ -275,13 +275,13 @@
           </aside>
         </div>
         <div class="cal-legend" aria-label="Χρώματα καταστάσεων">
-          <span><i style="background:#059669;"></i> Εγκεκριμένο</span>
-          <span><i style="background:#d97706;"></i> Εκκρεμές</span>
-          <span><i style="background:#7c3aed;"></i> Ουρά</span>
-          <span><i style="background:#64748b;"></i> Κλειστό</span>
-          <span><i style="background:#ef4444;"></i> Απορρίφθηκε</span>
-          <span><i style="background:#facc15;"></i> Ακυρώθηκε</span>
-          <span><i style="background:#ea580c;"></i> Δεν προσήλθε</span>
+          <span><i style="background:#059669;"></i><b class="cal-leg-full">Εγκεκριμένο</b><b class="cal-leg-short">Εγκρ.</b></span>
+          <span><i style="background:#d97706;"></i><b class="cal-leg-full">Εκκρεμές</b><b class="cal-leg-short">Εκκρ.</b></span>
+          <span><i style="background:#7c3aed;"></i><b class="cal-leg-full">Ουρά</b><b class="cal-leg-short">Ουρά</b></span>
+          <span><i style="background:#64748b;"></i><b class="cal-leg-full">Κλειστό</b><b class="cal-leg-short">Κλειστό</b></span>
+          <span><i style="background:#ef4444;"></i><b class="cal-leg-full">Απορρίφθηκε</b><b class="cal-leg-short">Απορρ.</b></span>
+          <span><i style="background:#facc15;"></i><b class="cal-leg-full">Ακυρώθηκε</b><b class="cal-leg-short">Ακυρ.</b></span>
+          <span><i style="background:#ea580c;"></i><b class="cal-leg-full">Δεν προσήλθε</b><b class="cal-leg-short">Απών</b></span>
         </div>
       </div>
     </div><!-- /.container -->
@@ -1708,7 +1708,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215am"></script>
+<script src="manager.js?v=20261215ao"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
