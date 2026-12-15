@@ -4466,7 +4466,9 @@ function bindCalendarControls() {
       syncCalendarControls();
       paintCalendarToolbarTitle();
       // Μετά την αλλαγή προβολής: φέρε την κάρτα στο οπτικό πεδίο και χώρε ολόκληρο το ωράριο.
-      scheduleFitTimedGrid();
+      // Εβδομάδα: force scroll μετά το layout (το ύψος μεγαλώνει αργότερα).
+      const weekish = view === 'timeGridWeek' || view === 'listWeek' || view === 'dayGridWeek';
+      scheduleFitTimedGrid({ forceReveal: weekish || view === 'timeGridDay' });
     }
   });
 }
@@ -4543,23 +4545,30 @@ function syncAllDaySlotVisibility() {
 
 let timedGridFitTimer = 0;
 
-function scheduleFitTimedGrid() {
+function scheduleFitTimedGrid(opts) {
+  const forceReveal = !!(opts && opts.forceReveal);
   clearTimeout(timedGridFitTimer);
   timedGridFitTimer = window.setTimeout(() => {
-    revealCalendarBoard();
     fitTimedGridToViewport();
+    revealCalendarBoard({ force: forceReveal });
     requestAnimationFrame(() => {
       fitTimedGridToViewport();
-      requestAnimationFrame(() => fitTimedGridToViewport());
+      revealCalendarBoard({ force: forceReveal });
+      requestAnimationFrame(() => {
+        fitTimedGridToViewport();
+        revealCalendarBoard({ force: forceReveal });
+      });
     });
   }, 40);
 }
 
-function revealCalendarBoard() {
+function revealCalendarBoard(opts) {
   const card = document.getElementById('tourCalendar') || document.getElementById('calendar');
   if (!card) return;
+  const force = !!(opts && opts.force);
   const rect = card.getBoundingClientRect();
-  if (rect.top < 12 || rect.bottom > window.innerHeight - 12) {
+  // force: μετά από κλικ Εβδομάδα/Ημέρα — φέρε την κάρτα στην κορυφή αφού μεγαλώσει το layout.
+  if (force || rect.top < 12 || rect.bottom > window.innerHeight - 12) {
     card.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 }

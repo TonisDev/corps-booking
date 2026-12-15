@@ -2958,8 +2958,12 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   }
   #calendar .fc,
   #calendar .fc .fc-view-harness,
+  #calendar .fc .fc-view-harness-active,
   #calendar .fc .fc-scrollgrid,
-  #calendar .fc .fc-scrollgrid-section > table {
+  #calendar .fc .fc-scrollgrid-section > table,
+  #calendar .fc-dayGridMonth-view,
+  #calendar .fc-timeGridWeek-view,
+  #calendar .fc-timeGridDay-view {
     width: 100% !important;
     max-width: 100%;
     box-sizing: border-box;
@@ -2967,6 +2971,12 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #calendar .fc .fc-scroller,
   #calendar .fc .fc-scroller-liquid,
   #calendar .fc .fc-scroller-liquid-absolute {
+    scrollbar-gutter: stable;
+  }
+  /* Ημέρα: πάντα ίδιο gutter με εβδομάδα — αλλιώς το fit-height στενεύει το grid */
+  #calendar .fc-timeGridDay-view .fc-timegrid-body .fc-scroller,
+  #calendar .fc-timeGridDay-view .fc-scroller-liquid-absolute {
+    overflow-y: scroll !important;
     scrollbar-gutter: stable;
   }
   #calendar .fc .fc-timegrid-axis,
@@ -3690,15 +3700,15 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   }
   .cal-legend {
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: flex-start;
     margin-top: 0.7rem;
     padding-top: 0.55rem;
     font-size: 0.58rem;
-    gap: 0.12rem 0.28rem;
+    gap: 0.08rem 0.32rem;
     opacity: 0.9;
     white-space: nowrap;
   }
-  .cal-legend span { gap: 0.18rem; min-width: 0; }
+  .cal-legend span { gap: 0.12rem; min-width: 0; }
   .cal-legend i { width: 6px; height: 6px; }
   .cal-leg-full { display: none; }
   .cal-leg-short { display: inline; }
