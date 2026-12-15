@@ -2784,25 +2784,20 @@ function renderCustomerDetail(contact) {
     if (!mine.length) {
       reviews.innerHTML = '';
     } else {
-      const previewLimit = 2;
-      const preview = mine.slice(0, previewLimit);
-      const extra = Math.max(0, mine.length - preview.length);
+      // Σύνοψη μία γραμμή — δεν τρώει χώρο από email/τηλέφωνο· το πλήρες άνοιγμα είναι στην κάρτα.
+      const latest = mine[0];
+      const label = mine.length === 1 ? '1 κριτική' : `${mine.length} κριτικές`;
       reviews.innerHTML = `
-        <h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>
-        ${preview.map((row, index) => feedbackRowButtonHtml(row, index, 90)).join('')}
-        ${extra ? `
-          <div class="contact-reviews-more">
-            <span class="contact-reviews-extra" aria-label="${extra} ακόμα">+${extra}</span>
-            <button type="button" class="btn btn-outline" id="contactReviewsMoreBtn">Δες περισσότερες κριτικές</button>
-          </div>` : ''}`;
-      reviews.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
-        button.addEventListener('click', () => {
-          const row = preview[Number(button.getAttribute('data-review-index'))];
-          if (row) openFeedbackDetail(row);
-        });
-      });
-      reviews.querySelector('#contactReviewsMoreBtn')?.addEventListener('click', () => {
-        openContactFeedbackList(contact);
+        <button type="button" class="contact-reviews-summary" id="contactReviewsOpenBtn" aria-label="Άνοιγμα κριτικών">
+          <span class="feedback-stars" aria-hidden="true">${feedbackStars(latest && latest.stars)}</span>
+          <span class="contact-reviews-summary-copy">
+            <strong>Κριτικές</strong>
+            <span>${escapeHtml(label)} · πάτα για λεπτομέρειες</span>
+          </span>
+        </button>`;
+      reviews.querySelector('#contactReviewsOpenBtn')?.addEventListener('click', () => {
+        if (mine.length === 1) openFeedbackDetail(mine[0]);
+        else openContactFeedbackList(contact);
       });
     }
   }
@@ -3187,8 +3182,13 @@ function openCustomerDetail(contact) {
   const browse = document.getElementById('customerBrowse');
   const detail = document.getElementById('customerDetail');
   if (browse) browse.hidden = true;
-  if (detail) detail.hidden = false;
+  if (detail) {
+    detail.hidden = false;
+    detail.scrollTop = 0;
+  }
   renderCustomerDetail(contact);
+  // Μετά το render — email/τηλέφωνο πάντα στην κορυφή του ορατού.
+  if (detail) detail.scrollTop = 0;
 }
 
 function renderCustomerList() {
@@ -4279,9 +4279,42 @@ function isPhoneDayGrid(viewType) {
 }
 
 function calendarToolbar() {
-  return managerIsPhone()
-    ? { left: 'prev,next', center: 'title', right: 'listWeek,timeGridDay,dayGridMonth' }
-    : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' };
+  // Βέλη στα άκρα· προβολές/Σήμερα στη μπάρα .calendar-controls (έξω από το grid).
+  return { left: 'prev', center: 'title', right: 'next' };
+}
+
+function syncCalendarControls() {
+  const bar = document.getElementById('calendarControls');
+  if (!bar) return;
+  const phone = managerIsPhone();
+  const viewType = calendar && calendar.view ? calendar.view.type : '';
+  bar.querySelectorAll('[data-cal-desk]').forEach((el) => { el.hidden = phone; });
+  bar.querySelectorAll('[data-cal-phone]').forEach((el) => { el.hidden = !phone; });
+  bar.querySelectorAll('[data-cal-view]').forEach((btn) => {
+    const view = btn.getAttribute('data-cal-view');
+    btn.classList.toggle('is-on', !!view && view === viewType);
+  });
+}
+
+function bindCalendarControls() {
+  const bar = document.getElementById('calendarControls');
+  if (!bar || bar.dataset.bound === '1') return;
+  bar.dataset.bound = '1';
+  bar.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-cal-action], [data-cal-view]');
+    if (!btn || !calendar) return;
+    const action = btn.getAttribute('data-cal-action');
+    if (action === 'today') {
+      calendar.today();
+      syncCalendarControls();
+      return;
+    }
+    const view = btn.getAttribute('data-cal-view');
+    if (view) {
+      calendar.changeView(view);
+      syncCalendarControls();
+    }
+  });
 }
 
 function calendarButtonText() {
@@ -4386,6 +4419,8 @@ function applyCalendarLayout() {
   if (!phone && calendar.view.type === 'listWeek') {
     calendar.changeView('timeGridWeek');
   }
+  bindCalendarControls();
+  syncCalendarControls();
   applyCalendarEventTitles();
   paintMonthDayCounts();
   syncPhoneWeekBoard();
@@ -4635,10 +4670,13 @@ function initCalendar() {
       paintMiddayGaps();
       applyCalendarEventTitles();
       syncPhoneWeekBoard();
+      syncCalendarControls();
     },
     windowResize: applyCalendarLayout
   });
   calendar.render();
+  bindCalendarControls();
+  syncCalendarControls();
   bindCalendarSwipe(calendarEl);
   const weekBoard = document.getElementById('phoneWeekBoard');
   if (weekBoard) bindCalendarSwipe(weekBoard);
@@ -6466,17 +6504,16 @@ async function refreshQuestionBadge() {
 function syncMobileMoreMarks() {
   const questions = (window.__qbQuestions || []).filter((row) => !row.replied_at).length;
   const support = Number(currentTenantData && currentTenantData.support_unread) || 0;
-  const feedback = Array.isArray(freshFeedbackIds) ? freshFeedbackIds.length : 0;
   const qDot = document.getElementById('mobileQuestionDot');
   const qBtn = document.getElementById('mobileQuestionsBtn');
   if (qDot) qDot.hidden = questions < 1;
   if (qBtn) qBtn.classList.toggle('has-unread', questions > 0);
   const moreDot = document.getElementById('mobileMoreDot');
   const moreBtn = document.getElementById('mobileMoreBtn');
-  // Το Περισσότερα δείχνει μόνο εκκρεμή υποστήριξης (μηνύματα/feedback είναι στο dock).
-  if (moreDot) moreDot.hidden = support < 1;
+  // Dot στο Περισσότερα για μηνύματα / υποστήριξη (το feedback έχει δικό του κουμπί στο dock).
+  if (moreDot) moreDot.hidden = !(questions > 0 || support > 0);
   if (moreBtn) {
-    moreBtn.classList.toggle('has-unread', support > 0);
+    moreBtn.classList.toggle('has-unread', questions > 0 || support > 0);
     moreBtn.classList.toggle('has-fresh-feedback', false);
   }
 }
