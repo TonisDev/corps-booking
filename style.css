@@ -410,20 +410,11 @@ html[data-mode="home"] .page-bg::before {
   line-height: 1.7;
   max-width: 38rem;
 }
-.home-hero .home-free {
-  margin: 1.15rem 0 0;
-  padding: 0.9rem 1rem;
-  border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--brand-color) 12%, #fff);
-  color: #0f172a;
-  font-weight: 700;
-  line-height: 1.45;
-}
 .home-hero-note {
-  margin: 0.7rem 0 0 !important;
-  color: #475569 !important;
-  font-size: 0.88rem !important;
-  font-weight: 650;
+  margin: 0.65rem 0 0 !important;
+  color: #64748b !important;
+  font-size: 0.82rem !important;
+  font-weight: 500;
   line-height: 1.4 !important;
 }
 .home-hero .home-create-link { margin-top: 1.2rem; }
