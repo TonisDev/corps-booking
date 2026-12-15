@@ -1925,31 +1925,31 @@
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const slides = [
                 {
-                    src: 'landing/slide-form.png?v=20261208e',
+                    src: 'landing/slide-form.png?v=20261215aj',
                     alt: 'Η φόρμα του πελάτη με επιλογή υπηρεσίας',
                     caption: 'Ο πελάτης στέλνει την κράτηση από τον σύνδεσμό σου.',
-                    w: 390,
-                    h: 628,
-                    maxW: 400,
-                    maxH: 620
+                    w: 1170,
+                    h: 2496,
+                    maxW: 420,
+                    maxH: 640
                 },
                 {
-                    src: 'landing/slide-approve.png?v=20261208e',
+                    src: 'landing/slide-approve.png?v=20261215aj',
                     alt: 'Ο διαχειριστής εγκρίνει το αίτημα',
                     caption: 'Εσύ το εγκρίνεις, το απορρίπτεις ή αλλάζεις ώρα.',
-                    w: 520,
-                    h: 510,
-                    maxW: 520,
-                    maxH: 480
+                    w: 1680,
+                    h: 1428,
+                    maxW: 560,
+                    maxH: 500
                 },
                 {
-                    src: 'landing/slide-calendar.png?v=20261215ae',
+                    src: 'landing/slide-calendar.png?v=20261215aj',
                     alt: 'Το εβδομαδιαίο πρόγραμμα του καταστήματος',
                     caption: 'Και το βλέπεις στο πρόγραμμα.',
-                    w: 678,
-                    h: 482,
-                    maxW: 600,
-                    maxH: 420
+                    w: 2460,
+                    h: 1260,
+                    maxW: 680,
+                    maxH: 360
                 }
             ];
             let index = 0;

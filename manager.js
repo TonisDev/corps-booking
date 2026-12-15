@@ -3363,24 +3363,57 @@ async function loadFeedback(opts = {}) {
   } catch (err) {}
 }
 
+let feedbackListTab = 'all';
+
+function featuredFeedbackRows() {
+  return shopFeedback.filter((row) => Number(row.featured) === 1);
+}
+
+function syncFeedbackTabs() {
+  const featuredN = featuredFeedbackRows().length;
+  const countEl = document.getElementById('feedbackFormTabCount');
+  if (countEl) {
+    countEl.hidden = featuredN < 1;
+    countEl.textContent = featuredN ? String(featuredN) : '';
+  }
+  document.querySelectorAll('[data-feedback-tab]').forEach((btn) => {
+    const on = btn.getAttribute('data-feedback-tab') === feedbackListTab;
+    btn.classList.toggle('is-on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+}
+
+function setFeedbackListTab(tab) {
+  feedbackListTab = tab === 'featured' ? 'featured' : 'all';
+  syncFeedbackTabs();
+  renderFeedbackList();
+}
+
 function renderFeedbackList() {
   const list = document.getElementById('feedbackList');
   if (!list) return;
+  syncFeedbackTabs();
+  const rows = feedbackListTab === 'featured' ? featuredFeedbackRows() : shopFeedback;
   if (!shopFeedback.length) {
     list.innerHTML = '<p class="today-empty">Δεν υπάρχουν κριτικές ακόμα.</p>';
     return;
   }
-  list.innerHTML = shopFeedback.map((row, index) => {
+  if (feedbackListTab === 'featured' && !rows.length) {
+    list.innerHTML = '<p class="today-empty">Καμία κριτική στη φόρμα ακόμα. Άνοιξε μία και ενεργοποίησε «Εμφάνιση στη φόρμα πελάτη».</p>';
+    return;
+  }
+  list.innerHTML = rows.map((row) => {
     const when = [row.service_name, feedbackWhen(row)].filter(Boolean).join(' · ');
     const isNew = freshFeedbackIds.includes(feedbackIdOf(row));
     const preview = String(row.comment || '').trim();
     const short = preview.length > 110 ? `${preview.slice(0, 110).trim()}…` : preview;
     const featured = Number(row.featured) === 1;
+    const id = escapeHtml(feedbackIdOf(row));
     return `
-    <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
+    <button type="button" class="feedback-row" data-review-id="${id}" aria-label="Άνοιγμα κριτικής">
       <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
         <div>
-          <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}${featured ? '<span class="feedback-row-badge">Στη φόρμα</span>' : ''}</div>
+          <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}${featured && feedbackListTab === 'all' ? '<span class="feedback-row-badge">Στη φόρμα</span>' : ''}</div>
           <div class="feedback-stars">${feedbackStars(row.stars)}</div>
           <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
           ${short ? `<div>${escapeHtml(short)}</div>` : ''}
@@ -3388,9 +3421,9 @@ function renderFeedbackList() {
       </div>
     </button>`;
   }).join('');
-  list.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
+  list.querySelectorAll('button.feedback-row[data-review-id]').forEach((button) => {
     button.addEventListener('click', () => {
-      const row = shopFeedback[Number(button.getAttribute('data-review-index'))];
+      const row = findFeedbackById(button.getAttribute('data-review-id'));
       if (row) openFeedbackDetail(row);
     });
   });
@@ -3398,11 +3431,17 @@ function renderFeedbackList() {
 
 function openFeedback() {
   clearFreshFeedback();
+  feedbackListTab = 'all';
   openModal('feedbackModal');
+  syncFeedbackTabs();
   renderFeedbackList();
   if (!shopCustomers.length) loadCustomers();
   loadFeedback();
 }
+
+document.getElementById('feedbackModal')?.querySelectorAll('[data-feedback-tab]').forEach((btn) => {
+  btn.addEventListener('click', () => setFeedbackListTab(btn.getAttribute('data-feedback-tab')));
+});
 
 function openCustomerDetail(contact) {
   if (!contact) return;
@@ -4929,7 +4968,7 @@ function fitTimedGridToViewport() {
     + (dayHead && getComputedStyle(dayHead).display !== 'none' ? dayHead.offsetHeight : 0)
     + (allDay ? allDay.offsetHeight : 0);
   const available = Math.max(160, nextHeight - chrome - 8);
-  const px = Math.max(22, Math.min(44, Math.floor(available / slots)));
+  const px = Math.max(14, Math.min(28, Math.floor(available / slots)));
   const next = `${px}px`;
   if (root.style.getPropertyValue('--timed-slot-h') !== next) {
     root.style.setProperty('--timed-slot-h', next);
@@ -5149,8 +5188,8 @@ function initCalendar() {
     moreLinkClick: (arg) => {
       openSlotChoice({ date: arg.date, view: { type: arg.view.type } });
     },
-    eventShortHeight: 22,
-    eventMinHeight: 28,
+    eventShortHeight: 16,
+    eventMinHeight: 22,
     slotEventOverlap: false,
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
@@ -5226,8 +5265,8 @@ function initCalendar() {
         titleFormat: { weekday: 'long', day: 'numeric', month: 'long' },
         dayHeaderFormat: { weekday: 'short', day: 'numeric' },
         displayEventTime: false,
-        eventMinHeight: 52,
-        eventShortHeight: 20
+        eventMinHeight: 28,
+        eventShortHeight: 18
       },
       dayGridWeek: {
         titleFormat: { month: 'long', year: 'numeric' },

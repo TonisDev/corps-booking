@@ -195,6 +195,52 @@ button, input, select, textarea { font-family: inherit; }
 }
 .customer-reviews { margin: 0.15rem 0 0.1rem; display: grid; gap: 0.35rem; }
 .customer-reviews[hidden] { display: none; }
+.feedback-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  padding: 0.2rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--text-color) 5%, var(--card-bg));
+}
+.feedback-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.15rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.feedback-tab.is-on {
+  background: var(--card-bg);
+  color: var(--text-color);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.feedback-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #4f46e5 16%, transparent);
+  color: #4338ca;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+html[data-theme="dark"] .feedback-tab-count,
+body[data-theme="dark"] .feedback-tab-count {
+  color: #c7d2fe;
+}
 .feedback-row {
   width: 100%;
   text-align: left;
@@ -3095,7 +3141,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   }
   .fc-timeGridWeek-view .fc-timegrid-slot,
   .fc-timeGridDay-view .fc-timegrid-slot {
-    height: 1.85rem;
+    height: 0.95rem;
   }
   .fc-timeGridWeek-view .fc-timegrid-event,
   .fc-timeGridDay-view .fc-timegrid-event {
@@ -3853,10 +3899,10 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     font-size: 0.68rem;
     padding: 0 3px 0 0;
   }
-  .fc .fc-timegrid-slot { height: 1.7rem; }
-  .fc-timeGridWeek-view .fc-timegrid-slot { height: 1.7rem; }
+  .fc .fc-timegrid-slot { height: 0.9rem; }
+  .fc-timeGridWeek-view .fc-timegrid-slot { height: 0.9rem; }
   .fc-timeGridDay-view .fc-timegrid-slot {
-    height: var(--timed-slot-h, var(--day-slot-h, 1.75rem));
+    height: var(--timed-slot-h, var(--day-slot-h, 0.9rem));
   }
   .fc .fc-timegrid-event { font-size: 0.72rem; line-height: 1.2; border-radius: 4px; }
   .fc .fc-event-main { padding: 1px 3px; }

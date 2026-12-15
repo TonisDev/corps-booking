@@ -246,32 +246,34 @@ html[data-mode="home"] .page-bg::before {
   max-width: 100%;
   object-fit: contain;
   object-position: center;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
   transform-origin: center center;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  image-rendering: auto;
   border-radius: 0.85rem;
   box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
 }
-.home-show-reel img.is-on { transform: translate(-50%, -50%); }
+.home-show-reel img.is-on { transform: translate3d(-50%, -50%, 0); }
 .home-show-reel img.is-leave-next { animation: car-out-next 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
 .home-show-reel img.is-enter-next { animation: car-in-next 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
 .home-show-reel img.is-leave-prev { animation: car-out-prev 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
 .home-show-reel img.is-enter-prev { animation: car-in-prev 0.62s cubic-bezier(0.4, 0.05, 0.2, 1) forwards; }
 @keyframes car-out-next {
-  from { transform: translate(-50%, -50%) rotateY(0deg); }
-  to { transform: translate(calc(-50% - var(--slide-shift)), -50%) rotateY(46deg); opacity: 0; }
+  from { transform: translate3d(-50%, -50%, 0) rotateY(0deg); }
+  to { transform: translate3d(calc(-50% - var(--slide-shift)), -50%, 0) rotateY(28deg); opacity: 0; }
 }
 @keyframes car-in-next {
-  from { transform: translate(calc(-50% + var(--slide-shift)), -50%) rotateY(-46deg); opacity: 0; }
-  to { transform: translate(-50%, -50%) rotateY(0deg); opacity: 1; }
+  from { transform: translate3d(calc(-50% + var(--slide-shift)), -50%, 0) rotateY(-28deg); opacity: 0; }
+  to { transform: translate3d(-50%, -50%, 0) rotateY(0deg); opacity: 1; }
 }
 @keyframes car-out-prev {
-  from { transform: translate(-50%, -50%) rotateY(0deg); }
-  to { transform: translate(calc(-50% + var(--slide-shift)), -50%) rotateY(-46deg); opacity: 0; }
+  from { transform: translate3d(-50%, -50%, 0) rotateY(0deg); }
+  to { transform: translate3d(calc(-50% + var(--slide-shift)), -50%, 0) rotateY(-28deg); opacity: 0; }
 }
 @keyframes car-in-prev {
-  from { transform: translate(calc(-50% - var(--slide-shift)), -50%) rotateY(46deg); opacity: 0; }
-  to { transform: translate(-50%, -50%) rotateY(0deg); opacity: 1; }
+  from { transform: translate3d(calc(-50% - var(--slide-shift)), -50%, 0) rotateY(28deg); opacity: 0; }
+  to { transform: translate3d(-50%, -50%, 0) rotateY(0deg); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .home-show-stage { transition: none; }
