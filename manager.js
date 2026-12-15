@@ -403,7 +403,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderBlockClocks({ outside: !blockStartClock.outside });
   });
   document.getElementById('reminderDate')?.addEventListener('change', () => {
-    if (document.getElementById('reminderModal')?.style.display === 'flex') renderReminderTimePicker();
+    if (document.getElementById('reminderModal')?.style.display === 'flex') {
+      renderReminderTimePicker();
+      syncReminderRepeatNote();
+    }
   });
   bindToastSwipe();
   const settingsForm = document.getElementById('settingsForm');
@@ -5376,8 +5379,10 @@ function reminderRepeat(item) {
 }
 
 function reminderRepeatLabel(item) {
-  if (reminderRepeat(item) === 'daily') return 'Κάθε μέρα';
-  if (reminderRepeat(item) === 'weekly') return 'Κάθε εβδομάδα';
+  const until = String(item && item.reminder_until || '').trim();
+  const untilBit = /^\d{4}-\d{2}-\d{2}$/.test(until) ? ` μέχρι ${formatGreekDate(until)}` : '';
+  if (reminderRepeat(item) === 'daily') return `Κάθε μέρα${untilBit}`;
+  if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα${untilBit}`;
   return '';
 }
 
@@ -5418,7 +5423,8 @@ function reminderOccursOn(item, dateStr) {
   const repeat = reminderRepeat(item);
   if (!repeat) return anchor === dateStr && !done && !skips.includes(dateStr);
   if (dateStr < anchor || done === dateStr || skips.includes(dateStr)) return false;
-  if (until && /^\d{4}-\d{2}-\d{2}$/.test(until) && dateStr >= until) return false;
+  // reminder_until = inclusive τελευταία μέρα
+  if (until && /^\d{4}-\d{2}-\d{2}$/.test(until) && dateStr > until) return false;
   if (repeat === 'daily') return true;
   return isoWeekday(anchor) === isoWeekday(dateStr);
 }
@@ -5427,7 +5433,9 @@ function reminderDates(item) {
   const anchor = String(item && item.date || '');
   if (!reminderRepeat(item)) return reminderOccursOn(item, anchor) ? [anchor] : [];
   const start = anchor > addIsoDaysClient(todayISO(), -45) ? anchor : addIsoDaysClient(todayISO(), -45);
-  const end = addIsoDaysClient(todayISO(), 120);
+  const until = String(item && item.reminder_until || '').trim();
+  let end = addIsoDaysClient(todayISO(), 120);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(until) && until < end) end = until;
   const dates = [];
   for (let day = start; day <= end; day = addIsoDaysClient(day, 1)) {
     if (reminderOccursOn(item, day)) dates.push(day);
@@ -5457,8 +5465,10 @@ function greekWeekday(iso) {
 function reminderWhenLabel(item) {
   const eventTime = String(item && item.start_time || '').slice(0, 5);
   const alertBit = ` · ${reminderAlertLabel(reminderAlertBeforeMinsOf(item))}`;
-  if (reminderRepeat(item) === 'daily') return `Κάθε μέρα · ${eventTime}${alertBit}`;
-  if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα · ${greekWeekday(item.date)} · ${eventTime}${alertBit}`;
+  const until = String(item && item.reminder_until || '').trim();
+  const untilBit = /^\d{4}-\d{2}-\d{2}$/.test(until) ? ` · μέχρι ${formatGreekDate(until)}` : '';
+  if (reminderRepeat(item) === 'daily') return `Κάθε μέρα · ${eventTime}${alertBit}${untilBit}`;
+  if (reminderRepeat(item) === 'weekly') return `Κάθε εβδομάδα · ${greekWeekday(item.date)} · ${eventTime}${alertBit}${untilBit}`;
   return `${formatGreekDate(item.occurrence_date || item.date)} · ${eventTime}${alertBit}`;
 }
 
@@ -5481,12 +5491,20 @@ function syncReminderRepeatNote() {
   const repeat = document.getElementById('reminderRepeat')?.value || '';
   const label = document.getElementById('reminderDateLabel');
   const note = document.getElementById('reminderRepeatNote');
+  const untilWrap = document.getElementById('reminderUntilWrap');
+  const untilEl = document.getElementById('reminderUntil');
+  const startEl = document.getElementById('reminderDate');
   if (label) label.textContent = repeat ? 'Από' : 'Ημέρα';
+  if (untilWrap) untilWrap.hidden = !repeat;
+  if (!repeat && untilEl) untilEl.value = '';
+  if (repeat && untilEl && startEl && untilEl.value && untilEl.value < startEl.value) {
+    untilEl.value = startEl.value;
+  }
   if (!note) return;
   if (repeat === 'daily') {
-    note.textContent = 'Κάθε μέρα στην ίδια ώρα συμβάντος / ειδοποίησης. Το «Ολοκληρώθηκε» το βγάζει από τη Σήμερα μέχρι αύριο.';
+    note.textContent = 'Κάθε μέρα στην ίδια ώρα συμβάντος / ειδοποίησης. Προαιρετικά βάλε «Μέχρι». Το «Ολοκληρώθηκε» το βγάζει από τη Σήμερα μέχρι αύριο.';
   } else if (repeat === 'weekly') {
-    note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Το «Ολοκληρώθηκε» το βγάζει μέχρι την επόμενη.';
+    note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Προαιρετικά βάλε «Μέχρι». Το «Ολοκληρώθηκε» το βγάζει μέχρι την επόμενη.';
   } else {
     note.textContent = '';
     note.hidden = true;
@@ -5523,6 +5541,11 @@ function openReminderModal(slot, item) {
   if (eventWrap) eventWrap.hidden = true;
   if (alertWrap) alertWrap.hidden = true;
   if (repeatEl) repeatEl.value = item ? reminderRepeat(item) : '';
+  const untilEl = document.getElementById('reminderUntil');
+  if (untilEl) {
+    const until = item ? String(item.reminder_until || '').trim() : '';
+    untilEl.value = /^\d{4}-\d{2}-\d{2}$/.test(until) ? until : '';
+  }
   if (title) title.textContent = item ? 'Συμβάν / υπενθύμιση' : 'Νέο συμβάν / υπενθύμιση';
   syncReminderRepeatNote();
   closeModal('slotChoiceModal');
@@ -5598,6 +5621,14 @@ async function saveDayReminder(event) {
   const beforeMins = selectedReminderAlertBeforeMins();
   const id = document.getElementById('reminderId')?.value || '';
   const repeat = document.getElementById('reminderRepeat')?.value || '';
+  let until = '';
+  if (repeat) {
+    until = String(document.getElementById('reminderUntil')?.value || '').trim();
+    if (until && until < date) {
+      showToast('Η τελική ημερομηνία πρέπει να είναι από την έναρξη και μετά.', true);
+      return;
+    }
+  }
   if (!body) {
     showToast('Γράψε τίτλο για το συμβάν.', true);
     return;
@@ -5620,7 +5651,8 @@ async function saveDayReminder(event) {
         time,
         alert_before_mins: beforeMins,
         body,
-        repeat
+        repeat,
+        until: until || ''
       })
     });
     const data = await res.json().catch(() => ({}));
