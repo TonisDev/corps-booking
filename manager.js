@@ -139,6 +139,8 @@ async function refreshOutboxCount() {
   return pendingOutboxCount;
 }
 
+const OFFLINE_VIEW_MSG = 'Δεν είσαι σε σύνδεση — μπορείς μόνο να παρακολουθήσεις το υπάρχον πρόγραμμα.';
+
 async function paintOfflineBanner() {
   const banner = document.getElementById('offlineBanner');
   const text = document.getElementById('offlineBannerText');
@@ -150,11 +152,16 @@ async function paintOfflineBanner() {
   }
   banner.hidden = false;
   if (text) {
-    const base = 'Βλέπεις το τελευταίο αποθηκευμένο πρόγραμμα.';
     text.textContent = pendingOutboxCount > 0
-      ? `${base} · ${pendingOutboxCount} σε αναμονή συγχρονισμού.`
-      : base;
+      ? `${OFFLINE_VIEW_MSG} · ${pendingOutboxCount} σε αναμονή συγχρονισμού.`
+      : OFFLINE_VIEW_MSG;
   }
+}
+
+function denyIfOffline(message) {
+  if (!isAppOffline()) return false;
+  showToast(message || OFFLINE_VIEW_MSG, true);
+  return true;
 }
 
 function setAppOffline(offline, opts = {}) {
@@ -164,7 +171,7 @@ function setAppOffline(offline, opts = {}) {
   paintOfflineBanner();
   if (next && opts.toast && !offlineToastShown) {
     offlineToastShown = true;
-    showToast(opts.message || 'Πρόγραμμα χωρίς σύνδεση.', true);
+    showToast(opts.message || OFFLINE_VIEW_MSG, true);
   }
   if (!next) offlineToastShown = false;
   return changed;
@@ -242,7 +249,7 @@ window.addEventListener('online', () => {
   });
 });
 window.addEventListener('offline', () => {
-  setAppOffline(true, { toast: true, message: 'Χωρίς σύνδεση — βλέπεις το αποθηκευμένο πρόγραμμα.' });
+  setAppOffline(true, { toast: true, message: OFFLINE_VIEW_MSG });
 });
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
   appOffline = true;
@@ -495,7 +502,7 @@ async function adminFetch(pathAndQuery, options = {}) {
   try {
     res = await fetch(`${WORKER_URL}${pathAndQuery}`, { ...options, headers });
   } catch (err) {
-    setAppOffline(true, { toast: true, message: 'Χωρίς σύνδεση — βλέπεις το αποθηκευμένο πρόγραμμα.' });
+    setAppOffline(true, { toast: true, message: OFFLINE_VIEW_MSG });
     const netErr = new Error(err && err.message ? err.message : 'Failed to fetch');
     netErr.name = 'TypeError';
     netErr.offline = true;
@@ -1257,7 +1264,7 @@ async function loadDashboard(code) {
       const snap = await loadOfflineSnapshot(code);
       if (snap && snap.settings) {
         applyTenantSettingsUi(snap.settings, { offline: true });
-        setAppOffline(true, { toast: true, message: 'Πρόγραμμα χωρίς σύνδεση.' });
+        setAppOffline(true, { toast: true, message: OFFLINE_VIEW_MSG });
       } else {
         setAppOffline(true, {
           toast: true,
@@ -2775,15 +2782,27 @@ function renderCustomerDetail(contact) {
     const mine = shopFeedback.filter((row) => row.contact_key && row.contact_key === contact.contact_key);
     reviews.hidden = !mine.length;
     reviews.innerHTML = mine.length
-      ? `<h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>${mine.map((row) => `
-      <div class="apt-row">
-        <div>
-          <div class="feedback-stars">${feedbackStars(row.stars)}</div>
-          <div class="apt-row-meta">${escapeHtml([row.service_name, feedbackWhen(row)].filter(Boolean).join(' · '))}</div>
-          ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
+      ? `<h4 class="contact-history-title" style="margin-top:0;">Κριτικές</h4>${mine.map((row, index) => {
+        const preview = String(row.comment || '').trim();
+        const short = preview.length > 90 ? `${preview.slice(0, 90).trim()}…` : preview;
+        return `
+      <button type="button" class="feedback-row" data-review-index="${index}" aria-label="Άνοιγμα κριτικής">
+        <div class="apt-row">
+          <div>
+            <div class="feedback-stars">${feedbackStars(row.stars)}</div>
+            <div class="apt-row-meta">${escapeHtml([row.service_name, feedbackWhen(row)].filter(Boolean).join(' · '))}</div>
+            ${short ? `<div>${escapeHtml(short)}</div>` : ''}
+          </div>
         </div>
-      </div>`).join('')}`
+      </button>`;
+      }).join('')}`
       : '';
+    reviews.querySelectorAll('button.feedback-row[data-review-index]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const row = mine[Number(button.getAttribute('data-review-index'))];
+        if (row) openFeedbackDetail(row);
+      });
+    });
   }
 }
 
@@ -2798,6 +2817,103 @@ function feedbackWhen(row) {
   const pretty = match ? `${match[3]}/${match[2]}/${match[1]}` : '';
   const time = String(row && row.start_time || '').slice(0, 5);
   return [pretty, time].filter(Boolean).join(' ');
+}
+
+function feedbackSubmittedLabel(row) {
+  const raw = String((row && row.submitted_at) || '').trim();
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t)) return '';
+  return new Date(t).toLocaleString('el-GR', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+let selectedFeedbackId = '';
+
+function findFeedbackById(id) {
+  const key = String(id || '');
+  if (!key) return null;
+  return shopFeedback.find((row) => feedbackIdOf(row) === key) || null;
+}
+
+function openFeedbackDetail(row) {
+  if (!row) return;
+  selectedFeedbackId = feedbackIdOf(row);
+  const title = document.getElementById('feedbackDetailTitle');
+  const body = document.getElementById('feedbackDetailBody');
+  const contactBtn = document.getElementById('feedbackDetailContact');
+  const deleteBtn = document.getElementById('feedbackDetailDelete');
+  const name = String(row.customer_name || '').trim() || 'Χωρίς όνομα';
+  const email = String(row.customer_email || '').trim();
+  const visit = feedbackWhen(row);
+  const submitted = feedbackSubmittedLabel(row);
+  const service = String(row.service_name || '').trim();
+  const comment = String(row.comment || '').trim();
+  const contact = shopCustomers.find((item) => item.contact_key && item.contact_key === row.contact_key);
+  if (title) title.textContent = name;
+  if (body) {
+    body.innerHTML = `
+      <div class="feedback-detail-stars" aria-label="${Number(row.stars) || 0} από 5">${feedbackStars(row.stars)}</div>
+      <div class="detail-row"><span class="detail-k">Επίσκεψη</span> <strong class="detail-v">${escapeHtml(visit || '—')}</strong></div>
+      <div class="detail-row"><span class="detail-k">Υπηρεσία</span> <strong class="detail-v">${escapeHtml(service || '—')}</strong></div>
+      ${email ? `<div class="detail-row"><span class="detail-k">Email</span> <strong class="detail-v">${escapeHtml(email)}</strong></div>` : ''}
+      <div class="detail-row"><span class="detail-k">Υποβλήθηκε</span> <strong class="detail-v">${escapeHtml(submitted || '—')}</strong></div>
+      ${comment
+        ? `<p class="feedback-detail-comment">${escapeHtml(comment)}</p>`
+        : '<p class="feedback-detail-empty">Χωρίς σχόλιο — μόνο βαθμολογία.</p>'}
+    `;
+  }
+  if (contactBtn) {
+    contactBtn.hidden = !contact;
+    contactBtn.onclick = () => {
+      if (!contact) return;
+      closeModal('feedbackDetailModal');
+      closeModal('feedbackModal');
+      openCustomers();
+      openCustomerDetail(contact);
+    };
+  }
+  if (deleteBtn) {
+    deleteBtn.onclick = () => deleteSelectedFeedback();
+  }
+  openModal('feedbackDetailModal');
+}
+
+async function deleteSelectedFeedback() {
+  if (denyIfPaused() || denyIfOffline()) return;
+  const row = findFeedbackById(selectedFeedbackId);
+  const appointmentId = String((row && row.appointment_id) || selectedFeedbackId || '').trim();
+  if (!appointmentId) {
+    showToast('Η κριτική δεν βρέθηκε.', true);
+    return;
+  }
+  if (!window.confirm('Διαγραφή αυτής της κριτικής; Δεν αναιρείται.')) return;
+  const btn = document.getElementById('feedbackDetailDelete');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/feedback-delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appointment_id: appointmentId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Η κριτική δεν διαγράφηκε.');
+    shopFeedback = shopFeedback.filter((item) => String(item.appointment_id || '') !== appointmentId);
+    selectedFeedbackId = '';
+    closeModal('feedbackDetailModal');
+    renderFeedbackList();
+    if (openContactKey) refreshOpenCustomer();
+    noteFreshFeedback({ announce: false });
+    showToast('Η κριτική διαγράφηκε.');
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Η κριτική δεν διαγράφηκε.', true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function feedbackSeenKey() {
@@ -2952,28 +3068,26 @@ function renderFeedbackList() {
     return;
   }
   list.innerHTML = shopFeedback.map((row, index) => {
-    const contact = shopCustomers.find((item) => item.contact_key && item.contact_key === row.contact_key);
     const when = [row.service_name, feedbackWhen(row)].filter(Boolean).join(' · ');
     const isNew = freshFeedbackIds.includes(feedbackIdOf(row));
+    const preview = String(row.comment || '').trim();
+    const short = preview.length > 110 ? `${preview.slice(0, 110).trim()}…` : preview;
     return `
-    <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
-      <div>
-        <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}</div>
-        <div class="feedback-stars">${feedbackStars(row.stars)}</div>
-        <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
-        ${row.comment ? `<div>${escapeHtml(row.comment)}</div>` : ''}
-        ${contact ? `<button type="button" class="btn btn-outline" data-index="${index}" style="margin-top:0.55rem;">Άνοιγμα επαφής</button>` : ''}
+    <button type="button" class="feedback-row" data-index="${index}" aria-label="Άνοιγμα κριτικής">
+      <div class="apt-row${isNew ? ' is-new-feedback' : ''}">
+        <div>
+          <div style="font-weight:650;">${escapeHtml(row.customer_name || 'Χωρίς όνομα')}${isNew ? ' · <span class="feedback-new-tag">Νέο</span>' : ''}</div>
+          <div class="feedback-stars">${feedbackStars(row.stars)}</div>
+          <div class="apt-row-meta">${escapeHtml(when || '—')}</div>
+          ${short ? `<div>${escapeHtml(short)}</div>` : ''}
+        </div>
       </div>
-    </div>`;
+    </button>`;
   }).join('');
-  list.querySelectorAll('button[data-index]').forEach((button) => {
+  list.querySelectorAll('button.feedback-row[data-index]').forEach((button) => {
     button.addEventListener('click', () => {
       const row = shopFeedback[Number(button.getAttribute('data-index'))];
-      const contact = row && shopCustomers.find((item) => item.contact_key === row.contact_key);
-      if (!contact) return;
-      closeModal('feedbackModal');
-      openCustomers();
-      openCustomerDetail(contact);
+      if (row) openFeedbackDetail(row);
     });
   });
 }
@@ -4692,7 +4806,7 @@ async function fetchAppointments() {
     if (isNetworkError(e) || isAppOffline()) {
       const snap = await loadOfflineSnapshot(currentBusinessCode);
       if (snap && Array.isArray(snap.appointments)) {
-        setAppOffline(true, { toast: true, message: 'Πρόγραμμα χωρίς σύνδεση.' });
+        setAppOffline(true, { toast: true, message: OFFLINE_VIEW_MSG });
         await applyAppointmentsData(snap.appointments, { offline: true });
       } else {
         setAppOffline(true, {
@@ -5626,7 +5740,7 @@ function completeReminderFromDetails() {
 }
 
 async function completeReminder(id, date) {
-  if (denyIfPaused()) return;
+  if (denyIfPaused() || denyIfOffline()) return;
   const item = allAppointments.find((row) => row.id === id);
   if (!id || !date) return;
   try {
@@ -5653,6 +5767,7 @@ async function completeReminder(id, date) {
 
 async function saveDayReminder(event) {
   event.preventDefault();
+  if (denyIfPaused() || denyIfOffline()) return;
   const body = stripReminderTitleTime(document.getElementById('reminderBody')?.value.trim() || '');
   const date = document.getElementById('reminderDate')?.value || '';
   const time = selectedReminderEventTime();
@@ -7453,6 +7568,7 @@ async function confirmReminderDelete(mode) {
 }
 
 async function runReminderDelete(current, mode, occurrence) {
+  if (denyIfPaused() || denyIfOffline()) return;
   await withLock(async () => {
     try {
       const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder-delete`, {
