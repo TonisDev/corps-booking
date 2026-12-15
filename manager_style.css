@@ -1868,8 +1868,57 @@ body.is-paused .paused-lock {
   gap: 1.15rem;
 }
 #blockModal form > .form-group,
-#blockModal form > .form-grid { margin: 0 0 1.15rem; }
-#blockModal #blockTimeHint { margin: 0.35rem 0 1.15rem; }
+#blockModal form > .form-grid,
+#blockModal form > .block-workdays,
+#blockModal form > .block-days-preview,
+#blockModal form > .block-days-hint,
+#blockModal form > .span-choices { margin: 0 0 1.15rem; }
+#blockDateGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.block-workdays {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-color);
+  cursor: pointer;
+  user-select: none;
+}
+.block-workdays input { width: 1rem; height: 1rem; accent-color: #4f46e5; }
+.block-days-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.block-days-preview[hidden] { display: none !important; }
+.block-day-chip {
+  border: 1px solid var(--border-color);
+  background: var(--field-bg);
+  color: var(--text-color);
+  border-radius: 999px;
+  padding: 0.28rem 0.65rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.block-day-chip.is-on {
+  background: color-mix(in srgb, #4f46e5 14%, var(--card-bg));
+  border-color: color-mix(in srgb, #4f46e5 45%, var(--border-color));
+  color: #4338ca;
+}
+html[data-theme="dark"] .block-day-chip.is-on,
+body[data-theme="dark"] .block-day-chip.is-on {
+  color: #c7d2fe;
+}
+.block-day-chip:not(.is-on) {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.block-days-hint { margin-top: -0.55rem !important; font-size: 0.78rem; }
+@media (max-width: 520px) {
+  #blockDateGrid { grid-template-columns: 1fr; }
+}
 #bookingModal .form-grid,
 #blockModal .form-grid,
 #actionModal #rescheduleGroup { gap: 1.15rem; }
@@ -2029,6 +2078,8 @@ body.is-paused .paused-lock {
 #blockEndClocks[hidden],
 #blockEndAt[hidden],
 #blockLead[hidden],
+#blockDateEndFields[hidden],
+#blockWorkdaysWrap[hidden],
 .span-choices[hidden] { display: none !important; }
 .span-choices { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
 .span-choices .span-btn { min-height: 40px; padding: 0.4rem 0.7rem; }

@@ -126,7 +126,8 @@ html[data-mode="home"] .page-bg::before {
 
 /* [SECTION: CSS-LANDING] — αρχική μόνο χωρίς business_code */
 .home {
-  max-width: 64rem;
+  --home-rail: 64rem;
+  max-width: var(--home-rail);
   margin: 0 auto;
   padding: 1.35rem 1.35rem 3rem;
   color: #0f172a;
@@ -186,7 +187,7 @@ html[data-mode="home"] .page-bg::before {
   display: block;
   padding-bottom: 0.5rem;
 }
-.home-hero-copy { max-width: 36rem; }
+.home-hero-copy { max-width: 100%; }
 .home-chips {
   display: flex;
   flex-wrap: wrap;
@@ -222,7 +223,7 @@ html[data-mode="home"] .page-bg::before {
   gap: 1.75rem;
 }
 .home-show {
-  width: min(920px, 100%);
+  width: 100%;
   margin: 2rem auto 0;
 }
 .home-show-stage {
@@ -343,7 +344,7 @@ html[data-mode="home"] .page-bg::before {
 }
 .home-flow-copy p {
   margin: 0.55rem 0 0;
-  max-width: 32rem;
+  max-width: none;
   color: #475569;
   font-size: 1.05rem;
   line-height: 1.65;
@@ -408,7 +409,7 @@ html[data-mode="home"] .page-bg::before {
   color: #475569;
   font-size: 1.05rem;
   line-height: 1.7;
-  max-width: 38rem;
+  max-width: 42rem;
 }
 .home-hero-note {
   margin: 0.65rem 0 0 !important;
@@ -428,7 +429,7 @@ html[data-mode="home"] .page-bg::before {
   margin-top: 2.75rem;
   padding-top: 2.15rem;
   border-top: 1px solid rgba(15, 23, 42, 0.08);
-  max-width: 52rem;
+  max-width: none;
 }
 .home-pricing-kicker {
   margin: 0;
@@ -449,7 +450,7 @@ html[data-mode="home"] .page-bg::before {
   color: #475569;
   font-size: 1.02rem;
   line-height: 1.65;
-  max-width: 38rem;
+  max-width: 42rem;
 }
 .home-pricing-plans {
   display: grid;
@@ -1207,6 +1208,30 @@ html[data-demo="1"] .demo-desk {
   .home-flow-tools .home-quiet article.is-wide li + li { margin-top: 0; }
 }
 @media (min-width: 900px) {
+  /* Desktop: απλωτό headline + ίδιο rail για όλη την αρχική */
+  .home {
+    --home-rail: 72rem;
+    padding-inline: 2rem;
+  }
+  .home-hero {
+    max-width: none;
+  }
+  .home-hero h1 {
+    max-width: min(100%, 58rem);
+    font-size: clamp(2.25rem, 3.4vw, 3.15rem);
+  }
+  .home-hero-lead,
+  .home-hero p {
+    max-width: min(100%, 44rem);
+  }
+  .home-flow,
+  .home-show,
+  .home-pricing,
+  .home-close,
+  .home-foot {
+    max-width: none;
+    width: 100%;
+  }
   .home-flow-pair { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
   .home-flow-step {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.05fr);
@@ -1226,7 +1251,7 @@ html[data-demo="1"] .demo-desk {
 }
 .home-close {
   margin-top: 5rem;
-  max-width: 34rem;
+  max-width: none;
 }
 .home-close h2 {
   margin: 0 0 0.4rem;

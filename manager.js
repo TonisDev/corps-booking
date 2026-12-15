@@ -403,16 +403,29 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('rescheduleOutsideToggle')?.addEventListener('click', () => {
     renderRescheduleTimePicker({ outside: !rescheduleClock.outside });
   });
-  document.getElementById('blockDate')?.addEventListener('change', () => {
+  const refreshBlockDates = () => {
     if (!document.getElementById('blockStartFields')?.hidden) renderBlockClocks();
     const allDayBtn = document.getElementById('blockAllDayBtn');
     if (allDayBtn && allDayBtn.classList.contains('is-on') && !document.getElementById('blockAllDayRow')?.hidden) {
       applyBlockAllDay();
     }
+    syncBlockRangePreview();
+  };
+  document.getElementById('blockDate')?.addEventListener('change', refreshBlockDates);
+  document.getElementById('blockDateEnd')?.addEventListener('change', () => {
+    syncBlockRangePreview();
   });
-  document.getElementById('blockOutsideToggle')?.addEventListener('click', () => {
-    document.getElementById('blockAllDayBtn')?.classList.remove('is-on');
-    renderBlockClocks({ outside: !blockStartClock.outside });
+  document.getElementById('blockWorkdaysOnly')?.addEventListener('change', () => {
+    syncBlockRangePreview();
+  });
+  document.getElementById('blockDaysPreview')?.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-block-day]');
+    if (!chip) return;
+    const iso = chip.getAttribute('data-block-day');
+    if (!iso) return;
+    if (blockExcludedDates.has(iso)) blockExcludedDates.delete(iso);
+    else blockExcludedDates.add(iso);
+    syncBlockRangePreview();
   });
   document.getElementById('blockAllDayBtn')?.addEventListener('click', () => {
     applyBlockAllDay();
@@ -3466,6 +3479,9 @@ function blockDayHourBounds(dateStr) {
   return { start: win.start, end: win.end };
 }
 
+const BLOCK_RANGE_MAX_DAYS = 60;
+let blockExcludedDates = new Set();
+
 function applyBlockAllDay() {
   const dateEl = document.getElementById('blockDate');
   const date = dateEl && dateEl.value;
@@ -3478,19 +3494,117 @@ function applyBlockAllDay() {
     showToast('Δεν βρέθηκε ωράριο για αυτή τη μέρα.', true);
     return;
   }
-  blockStartClock.outside = false;
-  blockEndClock.outside = false;
   applyClockMinutes('blockStartHour', 'blockStartMin', start);
   applyClockMinutes('blockEndHour', 'blockEndMin', end);
-  renderBlockClocks({ outside: false });
+  renderBlockClocks();
   const btn = document.getElementById('blockAllDayBtn');
   if (btn) btn.classList.add('is-on');
+}
+
+function isoAddDays(iso, days) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + days);
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
+function enumerateIsoDates(fromIso, toIso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fromIso)) return [];
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(toIso) ? toIso : fromIso;
+  const a = fromIso <= end ? fromIso : end;
+  const b = fromIso <= end ? end : fromIso;
+  const out = [];
+  let cur = a;
+  let guard = 0;
+  while (cur <= b && guard < BLOCK_RANGE_MAX_DAYS + 2) {
+    out.push(cur);
+    cur = isoAddDays(cur, 1);
+    guard += 1;
+  }
+  return out;
+}
+
+function blockCandidateDates() {
+  const from = document.getElementById('blockDate')?.value || '';
+  const to = document.getElementById('blockDateEnd')?.value || from;
+  if (!from) return [];
+  const workOnly = !!document.getElementById('blockWorkdaysOnly')?.checked;
+  return enumerateIsoDates(from, to || from).filter((iso) => {
+    if (!workOnly) return true;
+    return shiftsForDate(iso).length > 0;
+  });
+}
+
+function selectedBlockDates() {
+  return blockCandidateDates().filter((iso) => !blockExcludedDates.has(iso));
+}
+
+function syncBlockRangePreview() {
+  const editing = !!String(document.getElementById('blockEditId')?.value || '').trim();
+  const fromSlot = !!document.getElementById('blockTimeGrid')?.classList.contains('is-from-slot');
+  const rangeLocked = editing || fromSlot;
+  const preview = document.getElementById('blockDaysPreview');
+  const hint = document.getElementById('blockDaysHint');
+  const workWrap = document.getElementById('blockWorkdaysWrap');
+  const endFields = document.getElementById('blockDateEndFields');
+  if (endFields) endFields.hidden = rangeLocked;
+  if (workWrap) workWrap.hidden = rangeLocked;
+  if (!preview) return;
+  if (rangeLocked) {
+    preview.hidden = true;
+    preview.innerHTML = '';
+    if (hint) hint.hidden = true;
+    return;
+  }
+  const from = document.getElementById('blockDate')?.value || '';
+  const to = document.getElementById('blockDateEnd')?.value || '';
+  const span = enumerateIsoDates(from, to || from);
+  if (span.length > BLOCK_RANGE_MAX_DAYS) {
+    preview.hidden = true;
+    if (hint) {
+      hint.hidden = false;
+      hint.textContent = `Μέχρι ${BLOCK_RANGE_MAX_DAYS} μέρες κάθε φορά.`;
+    }
+    return;
+  }
+  const candidates = blockCandidateDates();
+  // Καθάρισε εξαιρέσεις που δεν ανήκουν πια στο εύρος.
+  blockExcludedDates = new Set([...blockExcludedDates].filter((iso) => candidates.includes(iso)));
+  const multi = span.length > 1 || (!!to && to !== from);
+  if (!multi || !candidates.length) {
+    preview.hidden = true;
+    preview.innerHTML = '';
+    if (hint) {
+      if (multi && !candidates.length) {
+        hint.hidden = false;
+        hint.textContent = 'Καμία εργάσιμη μέρα σε αυτό το εύρος — ξετίκαρε «Μόνο εργάσιμες» ή άλλαξε ημερομηνίες.';
+      } else {
+        hint.hidden = true;
+      }
+    }
+    return;
+  }
+  preview.hidden = false;
+  preview.innerHTML = candidates.map((iso) => {
+    const on = !blockExcludedDates.has(iso);
+    const [y, m, d] = iso.split('-').map(Number);
+    const label = new Date(y, m - 1, d).toLocaleDateString('el-GR', { weekday: 'short', day: 'numeric', month: 'short' });
+    return `<button type="button" class="block-day-chip${on ? ' is-on' : ''}" data-block-day="${iso}" aria-pressed="${on ? 'true' : 'false'}">${escapeHtml(label.replace('.', ''))}</button>`;
+  }).join('');
+  const picked = selectedBlockDates().length;
+  if (hint) {
+    hint.hidden = false;
+    hint.textContent = picked
+      ? `${picked} ${picked === 1 ? 'μέρα' : 'μέρες'} · πάτα μια μέρα για να την εξαιρέσεις (π.χ. αν δουλεύεις στη μέση).`
+      : 'Εξαίρεσες όλες τις μέρες — διάλεξε τουλάχιστον μία.';
+  }
 }
 
 function openBlockModal(slot, existing) {
   if (denyIfPaused()) return;
   const form = document.querySelector('#blockModal form');
   if (form) form.reset();
+  blockExcludedDates = new Set();
   const editing = !!(existing && existing.id && existing.status === 'BLOCKED');
   const editIdEl = document.getElementById('blockEditId');
   if (editIdEl) editIdEl.value = editing ? existing.id : '';
@@ -3500,6 +3614,10 @@ function openBlockModal(slot, existing) {
   if (submitBtn) submitBtn.textContent = editing ? 'Αποθήκευση' : 'Κλείδωμα';
   const deleteBtn = document.getElementById('blockDeleteBtn');
   if (deleteBtn) deleteBtn.hidden = !editing;
+  const workOnly = document.getElementById('blockWorkdaysOnly');
+  if (workOnly) workOnly.checked = true;
+  const dateEnd = document.getElementById('blockDateEnd');
+  if (dateEnd) dateEnd.value = '';
   const fromSlot = !editing && !!(slot && slot.hasTime);
   document.getElementById('blockTimeGrid').classList.toggle('is-from-slot', fromSlot);
   document.getElementById('blockStartFields').hidden = fromSlot;
@@ -3511,17 +3629,20 @@ function openBlockModal(slot, existing) {
   if (allDayRow) allDayRow.hidden = fromSlot;
   const allDayBtn = document.getElementById('blockAllDayBtn');
   if (allDayBtn) allDayBtn.classList.remove('is-on');
+  // Εύρος ημερών μόνο από το κουμπί «Κλείδωσε ώρες» — όχι από κλικ σε συγκεκριμένο slot.
+  const endFields = document.getElementById('blockDateEndFields');
+  const workWrap = document.getElementById('blockWorkdaysWrap');
+  if (endFields) endFields.hidden = editing || fromSlot;
+  if (workWrap) workWrap.hidden = editing || fromSlot;
   if (editing) {
     document.getElementById('blockDate').value = existing.date || '';
+    if (dateEnd) dateEnd.value = '';
     const startMins = timeToMinutesLocal(existing.start_time);
     const endMins = timeToMinutesLocal(existing.end_time);
     applyClockMinutes('blockStartHour', 'blockStartMin', startMins);
     applyClockMinutes('blockEndHour', 'blockEndMin', endMins);
     const reason = String(existing.notes || '').trim();
     document.getElementById('blockReason').value = (reason && reason !== 'Μη διαθέσιμο') ? reason : '';
-    const outside = !!(existing.date && existing.start_time && !timeWithinWorkingHours(existing.date, String(existing.start_time).slice(0, 5)));
-    blockStartClock.outside = outside;
-    blockEndClock.outside = outside;
   } else if (slot) {
     document.getElementById('blockDate').value = slot.date;
     if (fromSlot) {
@@ -3534,14 +3655,9 @@ function openBlockModal(slot, existing) {
       }
     }
   }
-  const outsideBtn = document.getElementById('blockOutsideToggle');
-  const outsideHint = document.getElementById('blockTimeHint');
-  if (outsideBtn) outsideBtn.hidden = fromSlot;
-  if (outsideHint) outsideHint.hidden = fromSlot;
+  syncBlockRangePreview();
   openModal('blockModal');
-  if (!fromSlot) {
-    renderBlockClocks({ outside: editing ? blockStartClock.outside : false });
-  }
+  if (!fromSlot) renderBlockClocks();
 }
 
 function fillBlockEndChoices(hour, minute, dateStr) {
@@ -3722,23 +3838,25 @@ const rescheduleClock = {
 };
 const blockStartClock = {
   picker: 'blockStartPicker',
-  hint: 'blockTimeHint',
-  toggle: 'blockOutsideToggle',
+  hint: '',
+  toggle: '',
   hour: 'blockStartHour',
   minute: 'blockStartMin',
   date: 'blockDate',
-  outside: false,
+  outside: true,
+  anyTime: true,
   label: 'Από',
-  emptyHint: 'Διάλεξε μέρα για τις ώρες του καταστήματος.'
+  emptyHint: 'Διάλεξε μέρα για τις ώρες.'
 };
 const blockEndClock = {
   picker: 'blockEndPicker',
   hint: '',
-  toggle: 'blockOutsideToggle',
+  toggle: '',
   hour: 'blockEndHour',
   minute: 'blockEndMin',
   date: 'blockDate',
-  outside: false,
+  outside: true,
+  anyTime: true,
   label: 'Έως'
 };
 const reminderEventClock = {
@@ -4076,14 +4194,9 @@ function renderRescheduleTimePicker(opts) {
   renderClockPicker(rescheduleClock, opts);
 }
 
-function renderBlockClocks(opts) {
-  if (opts && typeof opts.outside === 'boolean') {
-    blockStartClock.outside = opts.outside;
-    blockEndClock.outside = opts.outside;
-  }
-  const outside = opts && typeof opts.outside === 'boolean' ? { outside: opts.outside } : undefined;
-  renderClockPicker(blockStartClock, outside);
-  renderClockPicker(blockEndClock, outside);
+function renderBlockClocks() {
+  renderClockPicker(blockStartClock);
+  renderClockPicker(blockEndClock);
 }
 
 function renderReminderTimePicker(opts) {
@@ -6381,10 +6494,10 @@ function openReminderDetails(item) {
   document.getElementById('actTitle').textContent = 'Συμβάν / υπενθύμιση';
   document.getElementById('actDetails').innerHTML = `
     <div>
+      <p style="margin:0 0 0.85rem; font-size:1.05rem; font-weight:700; line-height:1.4; white-space:pre-wrap;">${escapeHtml(stripReminderTitleTime(item.notes || '') || '—')}</p>
       <div class="detail-row"><span class="detail-k">Πότε</span> <strong class="detail-v">${escapeHtml(reminderWhenLabel(item))}</strong></div>
       <div class="detail-row"><span class="detail-k">Συμβάν</span> <strong class="detail-v">${escapeHtml(eventTime || '—')}</strong></div>
       <div class="detail-row"><span class="detail-k">Ειδοποίηση</span> <strong class="detail-v">${escapeHtml(reminderAlertLabel(reminderAlertBeforeMinsOf(item)))}</strong></div>
-      <p style="margin:0.85rem 0 0; white-space:pre-wrap;">${escapeHtml(stripReminderTitleTime(item.notes || ''))}</p>
     </div>`;
   document.getElementById('rescheduleGroup').style.display = 'none';
   const editGroup = document.getElementById('editApptGroup');
@@ -8360,27 +8473,48 @@ async function handleBlockSlot(e) {
     return;
   }
   const editId = String(document.getElementById('blockEditId')?.value || '').trim();
+  const allDay = !!document.getElementById('blockAllDayBtn')?.classList.contains('is-on');
+  const dates = editId
+    ? [document.getElementById('blockDate').value].filter(Boolean)
+    : selectedBlockDates();
+  if (!dates.length) {
+    showToast('Διάλεξε τουλάχιστον μία μέρα για κλείδωμα.', true);
+    return;
+  }
+  if (dates.length > BLOCK_RANGE_MAX_DAYS) {
+    showToast(`Μέχρι ${BLOCK_RANGE_MAX_DAYS} μέρες κάθε φορά.`, true);
+    return;
+  }
 
   try {
+    const payload = {
+      id: editId || undefined,
+      date: dates[0],
+      dates: editId ? undefined : dates,
+      start_time: start,
+      end_time: end,
+      all_day: allDay || undefined,
+      reason: document.getElementById('blockReason').value
+    };
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/block-slot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: editId || undefined,
-        date: document.getElementById('blockDate').value,
-        start_time: start,
-        end_time: end,
-        reason: document.getElementById('blockReason').value
-      })
+      body: JSON.stringify(payload)
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || (editId ? 'Αποτυχία αποθήκευσης κλειδώματος' : 'Αποτυχία κλεισίματος ωρών'));
     closeModal('blockModal');
     closeModal('slotChoiceModal');
     e.target.reset();
+    blockExcludedDates = new Set();
     const editIdEl = document.getElementById('blockEditId');
     if (editIdEl) editIdEl.value = '';
-    showToast(editId ? 'Το κλείδωμα ενημερώθηκε.' : 'Οι ώρες κλειδώθηκαν.');
+    const n = Number(data.count) || dates.length;
+    showToast(
+      editId
+        ? 'Το κλείδωμα ενημερώθηκε.'
+        : (n > 1 ? `Κλειδώθηκαν ${n} μέρες.` : 'Οι ώρες κλειδώθηκαν.')
+    );
     fetchAppointments();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
