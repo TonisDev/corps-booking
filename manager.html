@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215f">
+    <link rel="stylesheet" href="manager_style.css?v=20261215h">
 </head>
 <body data-theme="light">
 
@@ -1244,18 +1244,23 @@
     </div>
   </div>
 
-  <div class="modal" id="dayBriefModal">
-    <div class="modal-content">
-      <div class="modal-head">
+  <div class="modal day-brief-modal" id="dayBriefModal">
+    <div class="modal-content day-brief-card">
+      <div class="modal-head day-brief-head">
         <div>
-          <h3 style="margin:0;">Ημερήσια σύνοψη προγράμματος</h3>
-          <p id="dayBriefSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
+          <p class="day-brief-kicker">Σήμερα</p>
+          <h3 style="margin:0;">Ημερήσια σύνοψη</h3>
+          <p id="dayBriefSubtitle" class="day-brief-sub"></p>
         </div>
         <button type="button" class="icon-close" onclick="closeModal('dayBriefModal')" aria-label="Κλείσιμο">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <div id="dayBriefList"></div>
+      <div id="dayBriefStats" class="day-brief-stats" hidden></div>
+      <div id="dayBriefList" class="day-brief-list"></div>
+      <div class="day-brief-footer">
+        <button type="button" class="btn" onclick="closeModal('dayBriefModal')">ΟΚ</button>
+      </div>
     </div>
   </div>
 
@@ -1651,7 +1656,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215g"></script>
+<script src="manager.js?v=20261215h"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

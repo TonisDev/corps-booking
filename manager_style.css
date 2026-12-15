@@ -1499,9 +1499,89 @@ body.is-paused .paused-lock {
 .service-row { margin-bottom: 0.75rem; }
 .service-row .field { width: 100%; min-width: 0; }
 #dayAppointmentsList { display: none; flex-direction: column; gap: 0.45rem; max-height: 42vh; overflow-y: auto; margin: 1rem 0 0; }
-#dayBriefList { display: flex; flex-direction: column; gap: 0.4rem; max-height: 55vh; overflow-y: auto; margin-top: 1rem; }
-#dayBriefList .apt-day { margin: 0.35rem 0 0; }
+#dayBriefList,
+.day-brief-list { display: flex; flex-direction: column; gap: 0.4rem; }
+#dayBriefList .apt-day,
+.day-brief-list .apt-day { margin: 0.55rem 0 0.15rem; font-size: 0.78rem; }
 #slotChoiceModal .modal-content { max-width: 480px; }
+
+/* Ημερήσια σύνοψη: κάρτα πάνω από το manager, όχι full-screen */
+.day-brief-modal {
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 0.85rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+.day-brief-card {
+  width: min(26rem, calc(100vw - 1.7rem)) !important;
+  max-width: min(26rem, calc(100vw - 1.7rem)) !important;
+  max-height: min(78dvh, 38rem) !important;
+  height: auto !important;
+  margin: 0 auto !important;
+  border-radius: 1.15rem !important;
+  padding: 1.1rem 1.05rem 0.95rem !important;
+  display: flex !important;
+  flex-direction: column;
+  overflow: hidden !important;
+  box-shadow:
+    0 18px 48px rgba(15, 23, 42, 0.28),
+    0 0 0 1px color-mix(in srgb, #4f46e5 12%, var(--border-color));
+}
+.day-brief-head { align-items: flex-start; gap: 0.75rem; flex-shrink: 0; }
+.day-brief-kicker {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4f46e5;
+}
+.day-brief-sub {
+  margin: 0.3rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+.day-brief-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0.35rem;
+  flex-shrink: 0;
+}
+.day-brief-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.58rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, #4f46e5 10%, var(--field-bg));
+  border: 1px solid color-mix(in srgb, #4f46e5 18%, var(--border-color));
+  color: var(--text-color);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.day-brief-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  margin-top: 0.55rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.day-brief-footer {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: stretch;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+.day-brief-footer .btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 2.65rem;
+}
 .rhapsodus-stamp {
   position: fixed; right: 0.9rem; bottom: 0.75rem; z-index: 30;
   font-size: 0.68rem; letter-spacing: 0.04em; color: var(--text-muted);
@@ -2821,6 +2901,24 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     overflow: hidden;
     box-sizing: border-box;
   }
+  /* Ημερήσια σύνοψη μένει κάρτα και στο κινητό */
+  #dayBriefModal.day-brief-modal {
+    padding: 1.1rem 0.85rem;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.58);
+  }
+  #dayBriefModal .day-brief-card {
+    width: min(26rem, calc(100vw - 1.7rem)) !important;
+    max-width: min(26rem, calc(100vw - 1.7rem)) !important;
+    max-height: min(76dvh, 36rem) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 1.15rem !important;
+    padding: 1rem 0.95rem 0.9rem !important;
+    overflow: hidden !important;
+  }
   .modal-head,
   .sheet-actions,
   .modal-form-actions { flex-shrink: 0; }
@@ -2961,6 +3059,16 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
       flex: 1 1 auto;
       min-height: 0;
       box-sizing: border-box;
+    }
+    #dayBriefModal.day-brief-modal {
+      padding: max(1rem, env(safe-area-inset-top, 0px), 2.4rem) 0.85rem max(1rem, env(safe-area-inset-bottom, 0px), 1.4rem);
+      align-items: center;
+      justify-content: center;
+    }
+    #dayBriefModal .day-brief-card {
+      flex: 0 1 auto !important;
+      height: auto !important;
+      max-height: min(74dvh, 36rem) !important;
     }
     .client-drawer {
       box-sizing: border-box;

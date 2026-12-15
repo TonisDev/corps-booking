@@ -4872,24 +4872,35 @@ function renderDayBrief() {
   const rows = dayProgramRows();
   const reminders = dayReminderRows();
   const bucket = featureOn('bucket') ? allAppointments.filter(isActiveBucketItem) : [];
+  const pending = (allAppointments || []).filter((item) => (
+    item
+    && !isUnscheduled(item)
+    && item.date === todayISO()
+    && (item.status === 'PENDING' || item.status === 'WAITLIST')
+  ));
   const sub = document.getElementById('dayBriefSubtitle');
-  if (sub) {
-    const count = rows.length === 1 ? '1 ραντεβού' : `${rows.length} ραντεβού`;
-    const reminderCount = reminders.length === 1 ? '1 υπενθύμιση' : `${reminders.length} υπενθυμίσεις`;
-    sub.textContent = reminders.length
-      ? `${formatLongGreekDate(todayISO())} · ${count} · ${reminderCount}`
-      : `${formatLongGreekDate(todayISO())} · ${count}`;
+  if (sub) sub.textContent = formatLongGreekDate(todayISO());
+  const stats = document.getElementById('dayBriefStats');
+  if (stats) {
+    const chips = [
+      `${rows.length} ραντεβού`,
+      reminders.length ? `${reminders.length} συμβάντα` : '',
+      pending.length ? `${pending.length} εκκρεμή` : '',
+      bucket.length ? `${bucket.length} bucket` : ''
+    ].filter(Boolean);
+    stats.hidden = !chips.length;
+    stats.innerHTML = chips.map((label) => `<span class="day-brief-chip">${escapeHtml(label)}</span>`).join('');
   }
   const list = document.getElementById('dayBriefList');
   if (!list) return;
   const program = rows.length
-    ? rows.map(dayBriefLine).join('')
+    ? `<h3 class="apt-day">Ραντεβού</h3>${rows.map(dayBriefLine).join('')}`
     : '<p class="today-empty">Δεν υπάρχουν ραντεβού για σήμερα.</p>';
   const reminderHtml = reminders.length
-    ? `<h3 class="apt-day">Συμβάντα · ${reminders.length}</h3>${reminders.map(dayBriefLine).join('')}`
+    ? `<h3 class="apt-day">Συμβάντα</h3>${reminders.map(dayBriefLine).join('')}`
     : '';
   const bucketHtml = bucket.length
-    ? `<h3 class="apt-day">Bucket List · ${bucket.length}</h3>${bucket.map(dayBriefLine).join('')}`
+    ? `<h3 class="apt-day">Bucket List</h3>${bucket.map(dayBriefLine).join('')}`
     : '';
   list.innerHTML = program + reminderHtml + bucketHtml;
   list.querySelectorAll('.apt-row[data-id]').forEach((btn) => {
