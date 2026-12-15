@@ -2891,7 +2891,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
 .slot-choice-actions .btn { width: 100%; justify-content: center; }
 
 @media (min-width: 761px) {
-  .fc-timeGridWeek-view .fc-timegrid-slot,
+  .fc-timeGridWeek-view .fc-timegrid-slot { height: 1.85rem; }
   .fc-timeGridDay-view .fc-timegrid-slot {
     height: var(--timed-slot-h, var(--day-slot-h, 1.85rem));
   }
@@ -3646,7 +3646,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     padding: 0 3px 0 0;
   }
   .fc .fc-timegrid-slot { height: 1.7rem; }
-  .fc-timeGridWeek-view .fc-timegrid-slot,
+  .fc-timeGridWeek-view .fc-timegrid-slot { height: 1.7rem; }
   .fc-timeGridDay-view .fc-timegrid-slot {
     height: var(--timed-slot-h, var(--day-slot-h, 1.75rem));
   }

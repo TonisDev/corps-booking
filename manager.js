@@ -4475,11 +4475,10 @@ function timedGridViewportHeight() {
 
 function calendarHeight() {
   const viewType = calendar && calendar.view && calendar.view.type;
-  if (viewType === 'timeGridDay' || viewType === 'timeGridWeek') {
-    return timedGridViewportHeight();
-  }
+  // Ημέρα: χώρα στο viewport. Εβδομάδα desktop: φυσικό ύψος (όχι στενό/συμπιεσμένο).
+  if (viewType === 'timeGridDay') return timedGridViewportHeight();
   if (!managerIsPhone()) return 'auto';
-  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek') {
+  if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek' || viewType === 'timeGridWeek') {
     return 'auto';
   }
   return calendarPhoneHeight();
@@ -4540,12 +4539,19 @@ function revealCalendarBoard() {
   }
 }
 
-/** Χώρα ολόκληρο το ωράριο (Εβδομάδα/Ημέρα) στο ορατό ύψος — χωρίς εσωτερικό σκρολ. */
+/** Ημέρα: χώρα ολόκληρο το ωράριο στο viewport. Εβδομάδα desktop: χωρίς συμπίεση. */
 function fitTimedGridToViewport() {
   const root = document.getElementById('calendar');
   if (!root || !calendar || !calendar.view) return;
   const type = calendar.view.type;
-  if (type !== 'timeGridDay' && type !== 'timeGridWeek') {
+  if (type === 'timeGridWeek' && !managerIsPhone()) {
+    root.style.removeProperty('--timed-slot-h');
+    root.style.removeProperty('--day-slot-h');
+    if (calendar.getOption('height') !== 'auto') calendar.setOption('height', 'auto');
+    calendar.updateSize();
+    return;
+  }
+  if (type !== 'timeGridDay') {
     root.style.removeProperty('--timed-slot-h');
     root.style.removeProperty('--day-slot-h');
     return;
@@ -4567,15 +4573,12 @@ function fitTimedGridToViewport() {
     + (dayHead && getComputedStyle(dayHead).display !== 'none' ? dayHead.offsetHeight : 0)
     + (allDay ? allDay.offsetHeight : 0);
   const available = Math.max(160, nextHeight - chrome - 8);
-  const minPx = type === 'timeGridWeek' ? 16 : 22;
-  const maxPx = type === 'timeGridWeek' ? 34 : 44;
-  const px = Math.max(minPx, Math.min(maxPx, Math.floor(available / slots)));
+  const px = Math.max(22, Math.min(44, Math.floor(available / slots)));
   const next = `${px}px`;
   if (root.style.getPropertyValue('--timed-slot-h') !== next) {
     root.style.setProperty('--timed-slot-h', next);
     root.style.setProperty('--day-slot-h', next);
   }
-  // Από την αρχή του ωραρίου — φαίνεται όλη η μέρα/εβδομάδα.
   try {
     const scrollers = root.querySelectorAll('.fc-timegrid-body .fc-scroller, .fc-scroller-liquid-absolute');
     scrollers.forEach((el) => { el.scrollTop = 0; });
@@ -4901,8 +4904,11 @@ function initCalendar() {
     datesSet: () => {
       if (!calendar) return;
       const type = calendar.view && calendar.view.type;
-      if (type === 'timeGridDay' || type === 'timeGridWeek') {
+      if (type === 'timeGridDay' || (type === 'timeGridWeek' && managerIsPhone())) {
         scheduleFitTimedGrid();
+      } else if (type === 'timeGridWeek') {
+        // Desktop εβδομάδα: φυσικό ύψος, μόνο καθάρισμα συμπίεσης.
+        fitTimedGridToViewport();
       } else {
         const nextHeight = calendarHeight();
         if (calendar.getOption('height') !== nextHeight) {
