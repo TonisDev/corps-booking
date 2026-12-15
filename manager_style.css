@@ -2973,12 +2973,6 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #calendar .fc .fc-scroller-liquid-absolute {
     scrollbar-gutter: stable;
   }
-  /* Ημέρα: πάντα ίδιο gutter με εβδομάδα — αλλιώς το fit-height στενεύει το grid */
-  #calendar .fc-timeGridDay-view .fc-timegrid-body .fc-scroller,
-  #calendar .fc-timeGridDay-view .fc-scroller-liquid-absolute {
-    overflow-y: scroll !important;
-    scrollbar-gutter: stable;
-  }
   #calendar .fc .fc-timegrid-axis,
   #calendar .fc .fc-timegrid-axis-frame,
   #calendar .fc th.fc-timegrid-axis {
@@ -2987,9 +2981,19 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     max-width: 3.35rem;
     box-sizing: border-box;
   }
-  .fc-timeGridWeek-view .fc-timegrid-slot { height: 1.85rem; }
+  /* Ημέρα desktop: πλήρες πλάτος στήλης + ίδιο ύψος slot με εβδομάδα (χωρίς συμπίεση) */
+  #calendar .fc-timeGridDay-view .fc-timegrid-body,
+  #calendar .fc-timeGridDay-view .fc-timegrid-body table,
+  #calendar .fc-timeGridDay-view .fc-timegrid-cols,
+  #calendar .fc-timeGridDay-view .fc-timegrid-cols > table {
+    width: 100% !important;
+  }
+  #calendar .fc-timeGridDay-view td.fc-timegrid-col {
+    width: 100% !important;
+  }
+  .fc-timeGridWeek-view .fc-timegrid-slot,
   .fc-timeGridDay-view .fc-timegrid-slot {
-    height: var(--timed-slot-h, var(--day-slot-h, 1.85rem));
+    height: 1.85rem;
   }
   .fc-timeGridWeek-view .fc-timegrid-event,
   .fc-timeGridDay-view .fc-timegrid-event {

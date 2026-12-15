@@ -3487,11 +3487,20 @@ function applyBlockAllDay() {
   if (btn) btn.classList.add('is-on');
 }
 
-function openBlockModal(slot) {
+function openBlockModal(slot, existing) {
   if (denyIfPaused()) return;
   const form = document.querySelector('#blockModal form');
   if (form) form.reset();
-  const fromSlot = !!(slot && slot.hasTime);
+  const editing = !!(existing && existing.id && existing.status === 'BLOCKED');
+  const editIdEl = document.getElementById('blockEditId');
+  if (editIdEl) editIdEl.value = editing ? existing.id : '';
+  const title = document.getElementById('blockModalTitle');
+  if (title) title.textContent = editing ? 'Επεξεργασία κλειδώματος' : 'Κλείδωσε ώρες';
+  const submitBtn = document.getElementById('blockSubmitBtn');
+  if (submitBtn) submitBtn.textContent = editing ? 'Αποθήκευση' : 'Κλείδωμα';
+  const deleteBtn = document.getElementById('blockDeleteBtn');
+  if (deleteBtn) deleteBtn.hidden = !editing;
+  const fromSlot = !editing && !!(slot && slot.hasTime);
   document.getElementById('blockTimeGrid').classList.toggle('is-from-slot', fromSlot);
   document.getElementById('blockStartFields').hidden = fromSlot;
   document.getElementById('blockLead').hidden = !fromSlot;
@@ -3502,7 +3511,18 @@ function openBlockModal(slot) {
   if (allDayRow) allDayRow.hidden = fromSlot;
   const allDayBtn = document.getElementById('blockAllDayBtn');
   if (allDayBtn) allDayBtn.classList.remove('is-on');
-  if (slot) {
+  if (editing) {
+    document.getElementById('blockDate').value = existing.date || '';
+    const startMins = timeToMinutesLocal(existing.start_time);
+    const endMins = timeToMinutesLocal(existing.end_time);
+    applyClockMinutes('blockStartHour', 'blockStartMin', startMins);
+    applyClockMinutes('blockEndHour', 'blockEndMin', endMins);
+    const reason = String(existing.notes || '').trim();
+    document.getElementById('blockReason').value = (reason && reason !== 'Μη διαθέσιμο') ? reason : '';
+    const outside = !!(existing.date && existing.start_time && !timeWithinWorkingHours(existing.date, String(existing.start_time).slice(0, 5)));
+    blockStartClock.outside = outside;
+    blockEndClock.outside = outside;
+  } else if (slot) {
     document.getElementById('blockDate').value = slot.date;
     if (fromSlot) {
       setSelectValue('blockStartHour', slot.hour);
@@ -3519,7 +3539,9 @@ function openBlockModal(slot) {
   if (outsideBtn) outsideBtn.hidden = fromSlot;
   if (outsideHint) outsideHint.hidden = fromSlot;
   openModal('blockModal');
-  if (!fromSlot) renderBlockClocks({ outside: false });
+  if (!fromSlot) {
+    renderBlockClocks({ outside: editing ? blockStartClock.outside : false });
+  }
 }
 
 function fillBlockEndChoices(hour, minute, dateStr) {
@@ -4502,16 +4524,33 @@ function syncCalendarControls() {
   });
 }
 
-/** Εβδομάδα: μία γραμμή τίτλου όπως μέρα/μήνας — «7 – 13 Δεκεμβρίου 2026» (χωρίς διπλό μήνα / κενό). */
+/** Τίτλοι toolbar: ημέρα = «Πέμπτη 24 Δεκεμβρίου» · εβδομάδα = «7 – 13 Δεκεμβρίου 2026». */
 function paintCalendarToolbarTitle() {
   if (!calendar || !calendar.view) return;
-  const type = calendar.view.type;
-  if (type !== 'timeGridWeek' && type !== 'listWeek' && type !== 'dayGridWeek') return;
   const el = document.querySelector('#calendar .fc-toolbar-title');
   if (!el) return;
+  const type = calendar.view.type;
   const start = calendar.view.currentStart || calendar.view.activeStart;
+  if (!start) return;
+
+  // Ημέρα: μόνο weekday + μέρα + μήνας — καθάρισε τυχόν υπόλοιπο εύρους εβδομάδας.
+  if (type === 'timeGridDay') {
+    el.textContent = start.toLocaleDateString('el-GR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    });
+    return;
+  }
+
+  if (type === 'dayGridMonth') {
+    el.textContent = start.toLocaleDateString('el-GR', { month: 'long', year: 'numeric' });
+    return;
+  }
+
+  if (type !== 'timeGridWeek' && type !== 'listWeek' && type !== 'dayGridWeek') return;
   const endExclusive = calendar.view.currentEnd || calendar.view.activeEnd;
-  if (!start || !endExclusive) return;
+  if (!endExclusive) return;
   const end = new Date(endExclusive.getTime() - 12 * 60 * 60 * 1000);
   const d1 = start.getDate();
   const d2 = end.getDate();
@@ -4581,8 +4620,10 @@ function timedGridViewportHeight() {
 
 function calendarHeight() {
   const viewType = calendar && calendar.view && calendar.view.type;
-  // Ημέρα: χώρα στο viewport. Εβδομάδα desktop: φυσικό ύψος (όχι στενό/συμπιεσμένο).
-  if (viewType === 'timeGridDay') return timedGridViewportHeight();
+  // Desktop ημέρα/εβδομάδα: φυσικό ύψος (όχι συμπίεση). Κινητό ημέρα: χώρα στο viewport.
+  if (viewType === 'timeGridDay') {
+    return managerIsPhone() ? timedGridViewportHeight() : 'auto';
+  }
   if (!managerIsPhone()) return 'auto';
   if (viewType === 'dayGridMonth' || viewType === 'dayGridWeek' || viewType === 'listWeek' || viewType === 'timeGridWeek') {
     return 'auto';
@@ -4652,12 +4693,12 @@ function revealCalendarBoard(opts) {
   }
 }
 
-/** Ημέρα: χώρα ολόκληρο το ωράριο στο viewport. Εβδομάδα desktop: χωρίς συμπίεση. */
+/** Desktop ημέρα/εβδομάδα: χωρίς συμπίεση. Κινητό ημέρα: χώρα ολόκληρο το ωράριο στο viewport. */
 function fitTimedGridToViewport() {
   const root = document.getElementById('calendar');
   if (!root || !calendar || !calendar.view) return;
   const type = calendar.view.type;
-  if (type === 'timeGridWeek' && !managerIsPhone()) {
+  if ((type === 'timeGridWeek' || type === 'timeGridDay') && !managerIsPhone()) {
     root.style.removeProperty('--timed-slot-h');
     root.style.removeProperty('--day-slot-h');
     if (calendar.getOption('height') !== 'auto') calendar.setOption('height', 'auto');
@@ -6421,6 +6462,10 @@ function openAppointmentDetails(item, opts) {
     openReminderDetails(item);
     return;
   }
+  if (item.status === 'BLOCKED') {
+    openBlockModal(null, item);
+    return;
+  }
 
   if (isUnscheduled(item)) {
     document.getElementById('actTitle').textContent = item.customer_name || 'Χωρίς όνομα';
@@ -8107,11 +8152,16 @@ async function deleteAppointment() {
   const current = allAppointments.find((a) => a.id === selectedEventId);
   const fromBucket = current && isUnscheduled(current);
   const reminder = current && isReminder(current);
+  const blocked = current && current.status === 'BLOCKED';
   if (reminder && reminderRepeat(current)) {
     openReminderDeleteChoices(current);
     return;
   }
-  if (!fromBucket && !confirm(reminder ? 'Διαγραφή συμβάντος; Μπορείτε να αναιρέσετε αμέσως μετά.' : 'Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')) return;
+  if (!fromBucket && !confirm(
+    blocked
+      ? 'Ξεκλείδωμα ωρών; Μπορείτε να αναιρέσετε αμέσως μετά.'
+      : (reminder ? 'Διαγραφή συμβάντος; Μπορείτε να αναιρέσετε αμέσως μετά.' : 'Διαγραφή ραντεβού; Μπορείτε να αναιρέσετε αμέσως μετά.')
+  )) return;
   if (reminder) {
     await runReminderDelete(current, 'all', current.date || '');
     return;
@@ -8126,8 +8176,15 @@ async function deleteAppointment() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Σφάλμα διαγραφής');
       closeModal('actionModal');
+      closeModal('blockModal');
+      const editIdEl = document.getElementById('blockEditId');
+      if (editIdEl) editIdEl.value = '';
       lastUndo = current ? { type: 'delete', id: current.id, snapshot: current } : null;
-      showToast(fromBucket ? 'Διαγράφηκε από τη Bucket List.' : 'Το ραντεβού διαγράφηκε.', false, !fromBucket);
+      showToast(
+        blocked ? 'Οι ώρες ξεκλειδώθηκαν.' : (fromBucket ? 'Διαγράφηκε από τη Bucket List.' : 'Το ραντεβού διαγράφηκε.'),
+        false,
+        !fromBucket
+      );
       await fetchAppointments();
       if (fromBucket && currentListKind === 'unscheduled' && isOverlayVisible('modal', 'listModal')) {
         renderAppointmentList();
@@ -8302,12 +8359,14 @@ async function handleBlockSlot(e) {
     showToast('Η ώρα λήξης πρέπει να είναι μετά την έναρξη.', true);
     return;
   }
+  const editId = String(document.getElementById('blockEditId')?.value || '').trim();
 
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/block-slot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        id: editId || undefined,
         date: document.getElementById('blockDate').value,
         start_time: start,
         end_time: end,
@@ -8315,15 +8374,24 @@ async function handleBlockSlot(e) {
       })
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'Αποτυχία κλεισίματος ωρών');
+    if (!res.ok) throw new Error(data.error || (editId ? 'Αποτυχία αποθήκευσης κλειδώματος' : 'Αποτυχία κλεισίματος ωρών'));
     closeModal('blockModal');
     closeModal('slotChoiceModal');
     e.target.reset();
-    showToast('Οι ώρες κλειδώθηκαν.');
+    const editIdEl = document.getElementById('blockEditId');
+    if (editIdEl) editIdEl.value = '';
+    showToast(editId ? 'Το κλείδωμα ενημερώθηκε.' : 'Οι ώρες κλειδώθηκαν.');
     fetchAppointments();
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message, true);
   }
+}
+
+async function deleteEditingBlock() {
+  const editId = String(document.getElementById('blockEditId')?.value || '').trim();
+  if (!editId) return;
+  selectedEventId = editId;
+  await deleteAppointment();
 }
 
 function billingStatusText(data) {
