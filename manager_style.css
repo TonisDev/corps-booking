@@ -2656,7 +2656,8 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
 @media (max-width: 760px) {
   .manager-body { display: block; }
   .manager-side { display: none; }
-  #dashboardScreen { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  /* dock-top (σελίδα πελάτη) + nav 5 κουμπιά + overhang του + */
+  #dashboardScreen { padding-bottom: calc(7.4rem + env(safe-area-inset-bottom)); }
   .mobile-dock {
     display: block;
     position: fixed;
@@ -2667,6 +2668,8 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     pointer-events: none;
   }
   .mobile-nav,
+  .mobile-dock-top,
+  .mobile-dock-more,
   .customer-page-phone { pointer-events: auto; }
   .customer-page-phone {
     display: inline-flex;
@@ -2687,9 +2690,41 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     box-shadow: 0 8px 18px rgba(67, 56, 202, 0.3);
     cursor: pointer;
   }
+  .mobile-dock-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem;
+    align-items: stretch;
+    padding: 0.45rem 0.65rem 0.15rem;
+    background: var(--header-bg);
+  }
+  .mobile-dock-top .customer-page-phone {
+    position: static;
+    width: auto;
+    margin: 0;
+    box-shadow: none;
+  }
+  .mobile-dock-more {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.55rem;
+    padding: 0.35rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    background: var(--card-bg);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .mobile-dock-more.has-unread {
+    color: #b45309;
+    border-color: color-mix(in srgb, #f59e0b 45%, var(--border-color));
+  }
   .mobile-nav {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     background: var(--header-bg);
     border-top: 1px solid var(--border-color);
     padding-bottom: env(safe-area-inset-bottom);
@@ -2702,16 +2737,18 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     justify-content: center;
     gap: 0.15rem;
     min-height: 3.35rem;
-    padding: 0.4rem 0.15rem 0.45rem;
+    padding: 0.4rem 0.1rem 0.45rem;
     border: 0;
     background: transparent;
     color: var(--text-muted);
     font: inherit;
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     font-weight: 650;
     line-height: 1.1;
     cursor: pointer;
+    text-align: center;
   }
+  .mobile-nav-btn.has-unread { color: #b45309; }
   .mobile-nav-btn svg { width: 1.25rem; height: 1.25rem; }
   .mobile-nav-btn.is-on { color: #4f46e5; }
   .mobile-nav-btn.mobile-nav-add {
@@ -2923,6 +2960,16 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   .header-logo { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
   .header-desk-only { display: none !important; }
   .header-phone-only { display: inline-flex !important; }
+  #btnSettingsPhone {
+    background: #0f172a !important;
+    color: #fff !important;
+    border-color: #0f172a !important;
+  }
+  #btnSettingsPhone:hover,
+  #btnSettingsPhone:focus-visible {
+    background: #1e293b !important;
+    color: #fff !important;
+  }
   .header-actions { width: auto; justify-content: flex-end; }
   .header .btn:not(.btn-logout) {
     min-width: 44px;
@@ -3169,21 +3216,21 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #toast {
     left: 0.75rem !important;
     right: 0.75rem !important;
-    bottom: calc(8.4rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(10.2rem + env(safe-area-inset-bottom)) !important;
     max-width: none;
   }
   .new-toast,
   .feedback-toast {
     left: 0.75rem !important;
     right: 0.75rem !important;
-    bottom: calc(8.4rem + env(safe-area-inset-bottom)) !important;
+    bottom: calc(10.2rem + env(safe-area-inset-bottom)) !important;
     z-index: 100000;
   }
   .new-toast.is-raised,
   .feedback-toast.is-raised,
   body:has(#toast.show) .new-toast,
-  body:has(#toast.show) .feedback-toast { bottom: calc(13rem + env(safe-area-inset-bottom)) !important; }
-  body:has(#newToast:not([hidden])) .feedback-toast { bottom: calc(13rem + env(safe-area-inset-bottom)) !important; }
+  body:has(#toast.show) .feedback-toast { bottom: calc(14.8rem + env(safe-area-inset-bottom)) !important; }
+  body:has(#newToast:not([hidden])) .feedback-toast { bottom: calc(14.8rem + env(safe-area-inset-bottom)) !important; }
   .rhapsodus-stamp { display: none; }
 
   /* Αρχική οθόνη iPhone: το πλαίσιο του συστήματος να μην σκεπάζει κουμπιά */
@@ -3223,17 +3270,17 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
       padding-bottom: max(1.15rem, env(safe-area-inset-bottom, 0px), 2.75rem);
     }
     #toast {
-      bottom: calc(8.4rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
+      bottom: calc(10.2rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
     }
     .new-toast,
     .feedback-toast {
-      bottom: calc(8.4rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
+      bottom: calc(10.2rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
     }
     .new-toast.is-raised,
     .feedback-toast.is-raised,
     body:has(#toast.show) .new-toast,
     body:has(#toast.show) .feedback-toast {
-      bottom: calc(13rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
+      bottom: calc(14.8rem + max(env(safe-area-inset-bottom, 0px), 1.25rem)) !important;
     }
     .mobile-nav {
       padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.85rem);
@@ -3242,7 +3289,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
       padding-bottom: calc(0.85rem + max(env(safe-area-inset-bottom, 0px), 0.85rem));
     }
     #dashboardScreen {
-      padding-bottom: calc(4.6rem + max(env(safe-area-inset-bottom, 0px), 0.85rem));
+      padding-bottom: calc(7.4rem + max(env(safe-area-inset-bottom, 0px), 0.85rem));
     }
   }
   input, select, textarea, .field { font-size: 16px !important; }

@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215p">
+    <link rel="stylesheet" href="manager_style.css?v=20261215s">
 </head>
 <body data-theme="light">
 
@@ -279,22 +279,31 @@
     </div><!-- /.manager-shell -->
 
     <div class="mobile-dock" id="mobileDock">
-      <button type="button" class="customer-page-phone" id="tourPublicPagePhone" onclick="openPublicPage()">Σελίδα πελάτη</button>
+      <div class="mobile-dock-top">
+        <button type="button" class="customer-page-phone" id="btnPublicPagePhone" onclick="openPublicPage()">Σελίδα πελάτη</button>
+        <button type="button" class="mobile-dock-more" id="mobileMoreBtn" onclick="openMobileMore()" aria-haspopup="dialog" title="Περισσότερα" aria-label="Περισσότερα">
+          <i data-lucide="ellipsis" size="18"></i>
+          <span id="mobileMoreDot" class="mobile-nav-dot" hidden></span>
+        </button>
+      </div>
       <nav class="mobile-nav" aria-label="Κύριο μενού">
-        <button type="button" class="mobile-nav-btn is-on" onclick="scrollManagerHome()">
-          <i data-lucide="calendar" size="20"></i><span>Ημερολόγιο</span>
+        <button type="button" class="mobile-nav-btn paused-lock" onclick="openBlockFromToolbar()">
+          <i data-lucide="lock" size="20"></i><span>Κλείδωσε ώρες</span>
         </button>
-        <button type="button" class="mobile-nav-btn" onclick="openAppointmentList('history')">
-          <i data-lucide="history" size="20"></i><span>Ιστορικό</span>
+        <button type="button" class="mobile-nav-btn" onclick="openCustomers()">
+          <i data-lucide="users" size="20"></i><span>Πελάτες</span>
         </button>
-        <button type="button" class="mobile-nav-btn mobile-nav-add paused-lock" id="tourNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
+        <button type="button" class="mobile-nav-btn mobile-nav-add paused-lock" id="btnNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
           <span class="mobile-nav-add-circle" aria-hidden="true"><i data-lucide="plus" size="26"></i></span>
           <span class="mobile-nav-add-label">Νέο</span>
         </button>
-        <button type="button" class="mobile-nav-btn" id="mobileMoreBtn" onclick="openMobileMore()" aria-haspopup="dialog">
-          <i data-lucide="ellipsis" size="20"></i><span>Περισσότερα</span>
-          <span id="mobileMoreDot" class="mobile-nav-dot" hidden></span>
-          <span id="mobileMoreFeedbackCount" class="mobile-nav-count side-count-gold" hidden></span>
+        <button type="button" class="mobile-nav-btn" id="mobileQuestionsBtn" onclick="openQuestionsModal()">
+          <i data-lucide="message-circle" size="20"></i><span>Μηνύματα</span>
+          <span id="mobileQuestionDot" class="mobile-nav-dot" hidden></span>
+        </button>
+        <button type="button" class="mobile-nav-btn" id="mobileFeedbackBtn" onclick="openFeedback()">
+          <i data-lucide="star" size="20"></i><span>Feedback</span>
+          <span id="mobileFeedbackCount" class="mobile-nav-count side-count-gold" hidden></span>
         </button>
       </nav>
     </div>
@@ -308,11 +317,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
         </div>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); scrollManagerHome()"><i data-lucide="calendar" size="18"></i><span>Ημερολόγιο</span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openAppointmentList('history')"><i data-lucide="history" size="18"></i><span>Ιστορικό</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
-        <button type="button" class="mobile-more-action paused-lock" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
-        <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
-        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openCustomers()"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span></button>
-        <button type="button" class="mobile-more-action" id="mobileFeedbackBtn" onclick="closeMobileMore(); openFeedback()"><i data-lucide="star" size="18"></i><span>Το feedback μου</span><span id="mobileFeedbackCount" class="side-count side-count-gold" hidden></span></button>
         <button type="button" class="mobile-more-action" id="mobileAnalyticsBtn" hidden onclick="closeMobileMore(); openShopAnalytics()"><i data-lucide="bar-chart-3" size="18"></i><span>Αναλυτικά</span></button>
         <button type="button" class="mobile-more-action" data-feature="instagram" onclick="closeMobileMore(); copyInstagramPack()"><i data-lucide="share-2" size="18"></i><span>Share</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
@@ -1695,7 +1702,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215o"></script>
+<script src="manager.js?v=20261215s"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

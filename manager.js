@@ -6472,18 +6472,12 @@ function syncMobileMoreMarks() {
   if (qDot) qDot.hidden = questions < 1;
   if (qBtn) qBtn.classList.toggle('has-unread', questions > 0);
   const moreDot = document.getElementById('mobileMoreDot');
-  const moreCount = document.getElementById('mobileMoreFeedbackCount');
   const moreBtn = document.getElementById('mobileMoreBtn');
-  if (moreCount) {
-    moreCount.hidden = feedback < 1;
-    moreCount.textContent = feedback > 1 ? String(feedback) : (feedback === 1 ? '1' : '');
-  }
-  // Dot για μηνύματα/υποστήριξη· αν έχει νέο feedback φαίνεται το χρυσό count
-  if (moreDot) moreDot.hidden = feedback > 0 || !(questions > 0 || support > 0);
-  const any = questions > 0 || support > 0 || feedback > 0;
+  // Το Περισσότερα δείχνει μόνο εκκρεμή υποστήριξης (μηνύματα/feedback είναι στο dock).
+  if (moreDot) moreDot.hidden = support < 1;
   if (moreBtn) {
-    moreBtn.classList.toggle('has-unread', any);
-    moreBtn.classList.toggle('has-fresh-feedback', feedback > 0);
+    moreBtn.classList.toggle('has-unread', support > 0);
+    moreBtn.classList.toggle('has-fresh-feedback', false);
   }
 }
 
