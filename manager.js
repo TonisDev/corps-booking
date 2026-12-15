@@ -1306,7 +1306,9 @@ function welcomeSteps() {
       target: phone ? 'tourNewBookingPhone' : 'tourNewBooking',
       kicker: 'Βήμα 1',
       title: 'Νέο ραντεβού',
-      text: 'Από εδώ προσθέτεις ραντεβού εσύ, κατευθείαν στο ημερολόγιο.',
+      text: phone
+        ? 'Το μεγάλο (+) στη μέση ανοίγει νέο ραντεβού κατευθείαν στο ημερολόγιο.'
+        : 'Από εδώ προσθέτεις ραντεβού εσύ, κατευθείαν στο ημερολόγιο.',
       next: 'Επόμενο',
       skip: 'Παράλειψη'
     },
@@ -1331,7 +1333,9 @@ function welcomeSteps() {
       target: phone ? 'tourSettingsPhone' : 'tourSettings',
       kicker: 'Βήμα 4',
       title: 'Ρυθμίσεις',
-      text: 'Ωράριο, υπηρεσίες, η εμφάνιση της φόρμας και ό,τι άλλο χρειαστείς τα αλλάζεις εδώ.',
+      text: phone
+        ? 'Το γρανάζι δίπλα στο θέμα ανοίγει τις ρυθμίσεις. Τις βρίσκεις και τελευταία στα «Περισσότερα».'
+        : 'Ωράριο, υπηρεσίες, η εμφάνιση της φόρμας και ό,τι άλλο χρειαστείς τα αλλάζεις εδώ.',
       next: 'Επόμενο',
       skip: 'Παράλειψη'
     },
@@ -2350,6 +2354,7 @@ function contactIndexLetter(name) {
 
 function contactFieldsHtml(contact) {
   const phone = String(contact && contact.phone || '').trim();
+  const phoneAlt = String(contact && contact.phone_alt || '').trim();
   const email = String(contact && contact.email || '').trim();
   const rows = [];
   if (phone) {
@@ -2358,6 +2363,14 @@ function contactFieldsHtml(contact) {
       <a class="contact-field" href="tel:${escapeHtml(tel || phone)}">
         <span class="contact-field-k">Κινητό</span>
         <span class="contact-field-v">${escapeHtml(phone)}</span>
+      </a>`);
+  }
+  if (phoneAlt) {
+    const tel = phoneAlt.replace(/[^\d+]/g, '');
+    rows.push(`
+      <a class="contact-field" href="tel:${escapeHtml(tel || phoneAlt)}">
+        <span class="contact-field-k">2ο τηλέφωνο</span>
+        <span class="contact-field-v">${escapeHtml(phoneAlt)}</span>
       </a>`);
   }
   if (email) {
@@ -2373,18 +2386,121 @@ function contactFieldsHtml(contact) {
   return rows.join('');
 }
 
+function phoneDigitsLocal(value) {
+  return String(value || '').replace(/\D/g, '');
+}
+
+function phonesMatchLocal(a, b) {
+  const x = phoneDigitsLocal(a);
+  const y = phoneDigitsLocal(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const ax = x.length > 10 ? x.slice(-10) : x;
+  const ay = y.length > 10 ? y.slice(-10) : y;
+  return ax.length >= 8 && ax === ay;
+}
+
+function findContactForAppointment(item) {
+  if (!item) return null;
+  const email = String(item.customer_email || '').trim().toLowerCase();
+  if (email && email.includes('@')) {
+    const byEmail = shopCustomers.find((row) => String(row.email || '').trim().toLowerCase() === email
+      || row.contact_key === `e:${email}`);
+    if (byEmail) return byEmail;
+  }
+  const digits = phoneDigitsLocal(item.customer_phone);
+  if (digits.length >= 8) {
+    return shopCustomers.find((row) => phonesMatchLocal(row.phone, digits) || phonesMatchLocal(row.phone_alt, digits)) || null;
+  }
+  return null;
+}
+
+function appointmentPhoneConflict(item) {
+  const booking = String(item && item.customer_phone || '').trim();
+  if (phoneDigitsLocal(booking).length < 8) return null;
+  const email = String(item && item.customer_email || '').trim();
+  if (!email || !email.includes('@')) return null;
+  const contact = findContactForAppointment(item);
+  if (!contact) return null;
+  const stored = String(contact.phone || '').trim();
+  if (!stored) return null;
+  if (phonesMatchLocal(stored, booking)) return null;
+  if (phonesMatchLocal(contact.phone_alt, booking)) return null;
+  const acks = Array.isArray(contact.phone_acks) ? contact.phone_acks : [];
+  if (acks.some((ack) => phonesMatchLocal(ack, booking))) return null;
+  return { contact, booking, stored };
+}
+
+function phoneConflictHtml(item) {
+  const conflict = appointmentPhoneConflict(item);
+  if (!conflict) return '';
+  const id = jsString(item.id || '');
+  return `
+    <div class="phone-conflict-box" id="phoneConflictBox">
+      <p class="phone-conflict-lead">Ο πελάτης έδωσε διαφορετικό αρ. τηλεφώνου από τον καταχωρημένο. Ενέργειες:</p>
+      <p class="phone-conflict-nums">
+        <span>Κράτηση: <strong>${escapeHtml(conflict.booking)}</strong></span>
+        <span>Καταχωρημένο: <strong>${escapeHtml(conflict.stored)}</strong></span>
+      </p>
+      <div class="phone-conflict-actions">
+        <button type="button" class="btn" onclick="resolvePhoneConflict('new', '${id}')">Κράτα το νέο</button>
+        <button type="button" class="btn btn-outline" onclick="resolvePhoneConflict('old', '${id}')">Κράτα το παλιό</button>
+        <button type="button" class="btn btn-outline" onclick="resolvePhoneConflict('both', '${id}')">Και τα δύο</button>
+      </div>
+    </div>`;
+}
+
+async function resolvePhoneConflict(choice, appointmentId) {
+  const item = (allAppointments || []).find((row) => row && row.id === appointmentId)
+    || (allAppointments || []).find((row) => row && row.id === selectedEventId);
+  if (!item) return;
+  const conflict = appointmentPhoneConflict(item);
+  if (!conflict) {
+    showToast('Δεν υπάρχει πλέον διαφορά τηλεφώνου.');
+    openAppointmentDetails(item);
+    return;
+  }
+  try {
+    const res = await adminFetch(`/api/${currentBusinessCode}/admin/customers/phone-choice`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        choice,
+        contact_key: conflict.contact.contact_key,
+        email: conflict.contact.email || item.customer_email,
+        booking_phone: conflict.booking
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Η αποθήκευση δεν ολοκληρώθηκε.');
+    await loadCustomers();
+    const msg = choice === 'new'
+      ? 'Κρατήθηκε το νέο τηλέφωνο στην επαφή.'
+      : (choice === 'both'
+        ? 'Κρατήθηκαν και τα δύο τηλέφωνα στην επαφή.'
+        : 'Κρατήθηκε το παλιό τηλέφωνο στην επαφή.');
+    showToast(msg);
+    openAppointmentDetails(item);
+    if (openContactKey) refreshOpenCustomer();
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message || 'Η αποθήκευση δεν ολοκληρώθηκε.', true);
+  }
+}
+
 function contactRowHtml(contact, index) {
   const name = contact.name || 'Χωρίς όνομα';
   const phone = String(contact.phone || '').trim();
+  const phoneAlt = String(contact.phone_alt || '').trim();
   const email = String(contact.email || '').trim();
+  const phoneLine = [phone, phoneAlt].filter(Boolean).join(' · ');
   return `
     <button type="button" class="contact-row" data-index="${index}">
       <span class="contact-avatar" aria-hidden="true">${escapeHtml(contactInitial(name))}</span>
       <span class="contact-row-body">
         <span class="contact-row-name">${escapeHtml(name)}</span>
         ${email ? `<span class="contact-row-line">${escapeHtml(email)}</span>` : ''}
-        ${phone ? `<span class="contact-row-line">${escapeHtml(phone)}</span>` : ''}
-        ${!email && !phone ? '<span class="contact-row-line">Χωρίς στοιχεία επικοινωνίας</span>' : ''}
+        ${phoneLine ? `<span class="contact-row-line">${escapeHtml(phoneLine)}</span>` : ''}
+        ${!email && !phoneLine ? '<span class="contact-row-line">Χωρίς στοιχεία επικοινωνίας</span>' : ''}
       </span>
     </button>`;
 }
@@ -3245,7 +3361,25 @@ function bookAnyDaySlots() {
   return out;
 }
 
+/** Βάρδιες «προεπισκόπησης» πριν διαλέξεις μέρα — χωρίς να γεμίζει το μεσημεριανό κενό. */
+function defaultShopShifts() {
+  const { workDays, hours } = shopSchedule();
+  if (Array.isArray(hours) && hours.length) return hours;
+  if (hours && typeof hours === 'object') {
+    for (const day of workDays || []) {
+      const list = hours[String(day)];
+      if (Array.isArray(list) && list.length) return list;
+    }
+    for (const list of Object.values(hours)) {
+      if (Array.isArray(list) && list.length) return list;
+    }
+  }
+  return [{ start: '09:00', end: '21:00' }];
+}
+
 function defaultShopQuarterSlots() {
+  const fromShifts = slotsFromShifts(defaultShopShifts(), 15);
+  if (fromShifts.length) return fromShifts;
   const range = shopHourWindow();
   const start = Number.isFinite(range.start) ? range.start : 9 * 60;
   const end = Number.isFinite(range.end) ? range.end : 21 * 60;
@@ -3417,8 +3551,11 @@ function renderClockPicker(spec, opts) {
       ? allowed.some((mins) => mins % 60 === minute)
       : allowed.includes(chosenHour * 60 + minute)
   ));
-  if (!minutes.length) minutes = bookQuarterMinutes();
-  if (chosenMinute != null && !minutes.includes(chosenMinute)) {
+  // Μην εφευρίσκεις :00/:15/:30/:45 εκτός ωραρίου — μόνο αν ήδη έχει διαλεχτεί τέτοια ώρα (εκτός).
+  if (!minutes.length && chosenMinute != null && (spec.outside || spec.anyTime)) {
+    minutes = [chosenMinute];
+  }
+  if (chosenMinute != null && !minutes.includes(chosenMinute) && (spec.outside || spec.anyTime || allowed.includes(chosenHour * 60 + chosenMinute))) {
     minutes.push(chosenMinute);
     minutes.sort((a, b) => a - b);
   }
@@ -5653,8 +5790,12 @@ function openAppointmentDetails(item, opts) {
     return;
   }
 
-  const pastNote = isPastAppointment(item)
-    ? '<div class="detail-row"><span class="detail-k">Ετικέτα</span> <strong class="detail-v">Παρελθόν</strong></div>'
+  const past = isPastAppointment(item);
+  const pastPendingApprove = past && (item.status === 'PENDING' || item.status === 'WAITLIST');
+  const pastNote = past
+    ? (pastPendingApprove
+      ? '<p class="guide-note guide-note-warn">Αυτή η έγκριση αφορά ραντεβού στο παρελθόν. Δεν θα φύγει email έγκρισης (θα μιλούσε για παρελθοντική ώρα). Μπορείς να στείλεις μόνο το email αξιολόγησης.</p>'
+      : '<div class="detail-row"><span class="detail-k">Ετικέτα</span> <strong class="detail-v">Παρελθόν</strong></div>')
     : '';
 
   const waitlistNote = item.status === 'WAITLIST'
@@ -5700,6 +5841,7 @@ function openAppointmentDetails(item, opts) {
       ${item.proposed_date && item.propose_token ? `<div class="detail-row"><span class="detail-k">Πρόταση</span> <strong class="detail-v">${escapeHtml(formatGreekDate(item.proposed_date))} · ${escapeHtml((item.proposed_start_time || '').slice(0, 5))} (εκκρεμεί αποδοχή)</strong></div>` : ''}
       <div class="detail-row"><span class="detail-k">Κατάσταση</span> <strong class="detail-v">${escapeHtml(statusLabel(item.status))}</strong></div>
       ${holdLabel(item.hold_status, item) ? `<div class="detail-row"><span class="detail-k">Κάρτα</span> <strong class="detail-v">${escapeHtml(holdLabel(item.hold_status, item))}${item.hold_cents ? ` · ${(Number(item.hold_cents) / 100).toFixed(2)}€` : ''}</strong></div>` : ''}
+      ${phoneConflictHtml(item)}
       ${pastNote}
       ${emailNote}
       ${holdRiskNote}
@@ -5708,6 +5850,15 @@ function openAppointmentDetails(item, opts) {
       ${requestNote}
     </div>
   `;
+  if (!shopCustomers.length) {
+    loadCustomers().then(() => {
+      if (selectedEventId !== item.id) return;
+      if (!appointmentPhoneConflict(item)) return;
+      const box = document.getElementById('phoneConflictBox');
+      if (box) return;
+      openAppointmentDetails(item);
+    });
+  }
   const rescheduleHint = document.getElementById('rescheduleHint');
   if (rescheduleHint) {
     if (item.status === 'CANCELLED' || item.status === 'REJECTED') {
@@ -5728,13 +5879,20 @@ function openAppointmentDetails(item, opts) {
     const immLabel = immediateBox.closest('label');
     if (immLabel) immLabel.style.display = reviveItem ? 'none' : '';
   }
-  const past = isPastAppointment(item);
   const actionable = item.status === 'PENDING' || item.status === 'WAITLIST';
   const approved = item.status === 'BOOKED' || item.status === 'CONFIRMED';
   const historyItem = past || item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW';
   const missingSlot = needsDayOrTime(item);
   document.getElementById('btnApprove').style.display = (item.status === 'BLOCKED' || approved || missingSlot || item.status === 'CANCELLED' || item.status === 'REJECTED' || item.status === 'NO_SHOW') ? 'none' : 'inline-flex';
   document.getElementById('btnReject').style.display = actionable && !past ? 'inline-flex' : 'none';
+  const pastFeedbackWrap = document.getElementById('pastApproveFeedbackWrap');
+  const pastFeedbackBox = document.getElementById('pastApproveFeedback');
+  const canSendPastFeedback = pastPendingApprove
+    && !missingSlot
+    && !!(item.customer_email || '').trim()
+    && ((currentTenantData && currentTenantData.features) ? currentTenantData.features.feedback !== false : true);
+  if (pastFeedbackWrap) pastFeedbackWrap.style.display = canSendPastFeedback ? '' : 'none';
+  if (pastFeedbackBox) pastFeedbackBox.checked = canSendPastFeedback;
   const cancelBtn = document.getElementById('btnCancelAppt');
   cancelBtn.style.display = approved ? 'inline-flex' : 'none';
   cancelBtn.textContent = past ? 'Ακύρωση · χωρίς χρέωση' : 'Ακύρωση ραντεβού';
@@ -5898,7 +6056,7 @@ async function updateStatus(status, extra) {
         showOverlapBox(data.error || 'Το slot είναι κατειλημμένο.', data.suggestions || [], async (slot) => {
           setRescheduleTimeValue(slot);
           await rescheduleAppointment(slot, { immediate: true, keepOpen: true, skipLock: true });
-          await updateStatus('BOOKED');
+          await approveAppointment();
         });
         return;
       }
@@ -5906,7 +6064,13 @@ async function updateStatus(status, extra) {
       pendingCalendarRevert = null;
       closeModal('actionModal');
       lastUndo = current ? { type: 'status', id: current.id, status: current.status } : null;
-      showToast(status === 'CANCELLED' ? 'Το ραντεβού ακυρώθηκε.' : 'Η κατάσταση ενημερώθηκε.', false, true);
+      let statusToast = status === 'CANCELLED' ? 'Το ραντεβού ακυρώθηκε.' : 'Η κατάσταση ενημερώθηκε.';
+      if (status === 'BOOKED' && current && isPastAppointment(current)) {
+        statusToast = data.feedback_sent
+          ? 'Εγκρίθηκε (παρελθόν). Στάλθηκε email αξιολόγησης.'
+          : 'Εγκρίθηκε (παρελθόν). Χωρίς email έγκρισης.';
+      }
+      showToast(statusToast, false, true);
       if (status === 'CANCELLED' && data.waitlist_offer) showWaitlistOffer(data.waitlist_offer);
       fetchAppointments();
     } catch (e) {
@@ -6738,9 +6902,21 @@ async function acceptWaitlistOffer() {
   });
 }
 
+function approveAppointment(extra) {
+  const current = allAppointments.find((a) => a.id === selectedEventId);
+  const payload = { ...(extra || {}) };
+  if (current && isPastAppointment(current)) {
+    const box = document.getElementById('pastApproveFeedback');
+    const wrap = document.getElementById('pastApproveFeedbackWrap');
+    const wrapVisible = wrap && wrap.style.display !== 'none';
+    payload.send_feedback = wrapVisible && box ? !!box.checked : false;
+  }
+  return updateStatus('BOOKED', payload);
+}
+
 function forceApprove() {
   hideOverlapBox();
-  updateStatus('BOOKED', { force: true });
+  approveAppointment({ force: true });
 }
 
 function setRescheduleEditorUi(open) {
@@ -6757,6 +6933,8 @@ function setRescheduleEditorUi(open) {
   group.style.display = 'grid';
   if (approve) approve.style.display = 'none';
   if (reject) reject.style.display = 'none';
+  const pastFeedbackWrap = document.getElementById('pastApproveFeedbackWrap');
+  if (pastFeedbackWrap) pastFeedbackWrap.style.display = 'none';
   ['btnCancelAppt', 'btnDeleteAppt', 'btnNoShow', 'btnNoShowWaive', 'btnHoldCapture', 'btnHoldRefund', 'btnEditAppt'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
@@ -7797,6 +7975,15 @@ function syncDepositModeUi() {
   syncPaymentHints();
 }
 
+function syncFeedbackThanksUi() {
+  const on = document.getElementById('featFeedbackThanks');
+  const wrap = document.getElementById('feedbackThanksTextWrap');
+  const text = document.getElementById('setFeedbackThanksText');
+  const enabled = !on || on.checked;
+  if (wrap) wrap.style.opacity = enabled ? '' : '0.55';
+  if (text) text.disabled = !enabled;
+}
+
 function syncIntakeModeFields() {
   const requestOn = document.getElementById('intakeModeRequest')?.checked === true;
   const capGroup = document.getElementById('dailyCapGroup');
@@ -8188,6 +8375,14 @@ function openSettingsModal() {
   if (featInstagram) featInstagram.checked = feats.instagram !== false;
   const featFeedback = document.getElementById('featFeedback');
   if (featFeedback) featFeedback.checked = feats.feedback !== false;
+  const featFeedbackThanks = document.getElementById('featFeedbackThanks');
+  if (featFeedbackThanks) featFeedbackThanks.checked = feats.feedback_thanks !== false;
+  const feedbackThanksText = document.getElementById('setFeedbackThanksText');
+  if (feedbackThanksText) {
+    feedbackThanksText.value = currentTenantData.feedback_thanks_text
+      || 'Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι.';
+  }
+  syncFeedbackThanksUi();
   fillGroupsSettings(currentTenantData.groups || {});
   renderConnectStatus();
   document.getElementById('setPhone').value = currentTenantData.phone || '';
@@ -9767,9 +9962,13 @@ async function saveSettings(e) {
           waitlist: document.getElementById('featWaitlist') ? document.getElementById('featWaitlist').checked : true,
           instagram: document.getElementById('featInstagram') ? document.getElementById('featInstagram').checked : true,
           feedback: document.getElementById('featFeedback') ? document.getElementById('featFeedback').checked : true,
+          feedback_thanks: document.getElementById('featFeedbackThanks') ? document.getElementById('featFeedbackThanks').checked : true,
           push: document.getElementById('pushShopEnabled') ? document.getElementById('pushShopEnabled').checked : true,
           push_actions: document.getElementById('pushActionsEnabled') ? document.getElementById('pushActionsEnabled').checked : true
         },
+        feedback_thanks_text: document.getElementById('setFeedbackThanksText')
+          ? document.getElementById('setFeedbackThanksText').value.trim()
+          : '',
         groups: (() => {
           const confirmFlags = buildGroupsConfirmFlags();
           if (confirmFlags === null) throw new Error('Ακύρωση αποθήκευσης Groups.');

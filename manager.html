@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261210t">
+    <link rel="stylesheet" href="manager_style.css?v=20261215f">
 </head>
 <body data-theme="light">
 
@@ -168,6 +168,7 @@
       <div class="header-actions">
         <button class="btn header-desk-only paused-lock" id="tourNewBooking" onclick="openBookingFromToolbar()"><i data-lucide="plus" size="16"></i> <span class="btn-label">Νέο Ραντεβού</span></button>
         <button class="btn header-desk-only" id="tourSettings" onclick="openSettingsModal()" style="background: #0f172a;"><i data-lucide="settings" size="16"></i> <span class="btn-label">Ρυθμίσεις</span></button>
+        <button type="button" class="btn btn-outline btn-icon-square header-phone-only" id="tourSettingsPhone" onclick="openSettingsModal()" title="Ρυθμίσεις" aria-label="Ρυθμίσεις"><i data-lucide="settings" size="16"></i></button>
         <button class="btn btn-outline" onclick="toggleTheme()" id="themeToggleBtn" title="Εναλλαγή Theme"><i data-lucide="moon" size="16"></i></button>
       </div>
       <button type="button" class="btn btn-danger btn-logout" onclick="handleLogout()" title="Αποσύνδεση" aria-label="Αποσύνδεση"><i data-lucide="log-out"></i></button>
@@ -250,17 +251,8 @@
             <h3><i data-lucide="calendar" size="18"></i> Ημερολόγιο ραντεβού</h3>
             <div class="calendar-refresh">
               <span id="dashFresh" class="dash-fresh"></span>
-              <button type="button" class="btn btn-outline" id="refreshDashBtn" onclick="refreshDashboard()" title="Φέρνει τα νέα αιτήματα χωρίς ανανέωση της σελίδας"><i data-lucide="refresh-cw" size="16"></i> <span class="btn-label">Ανανέωση</span></button>
+              <button type="button" class="btn btn-outline btn-icon-square" id="refreshDashBtn" onclick="refreshDashboard()" title="Ανανέωση — φέρνει τα νέα αιτήματα" aria-label="Ανανέωση"><i data-lucide="refresh-cw" size="16"></i></button>
             </div>
-          </div>
-          <div class="cal-legend">
-            <span><i style="background:#059669;"></i> Εγκεκριμένο</span>
-            <span><i style="background:#d97706;"></i> Εκκρεμές</span>
-            <span><i style="background:#7c3aed;"></i> Ουρά</span>
-            <span><i style="background:#64748b;"></i> Κλειστό</span>
-            <span><i style="background:#ef4444;"></i> Απορρίφθηκε</span>
-            <span><i style="background:#facc15;"></i> Ακυρώθηκε</span>
-            <span><i style="background:#ea580c;"></i> Δεν προσήλθε</span>
           </div>
         </div>
         <div class="calendar-layout">
@@ -271,6 +263,15 @@
             <div id="adminQr"></div>
           </aside>
         </div>
+        <div class="cal-legend" aria-label="Χρώματα καταστάσεων">
+          <span><i style="background:#059669;"></i> Εγκεκριμένο</span>
+          <span><i style="background:#d97706;"></i> Εκκρεμές</span>
+          <span><i style="background:#7c3aed;"></i> Ουρά</span>
+          <span><i style="background:#64748b;"></i> Κλειστό</span>
+          <span><i style="background:#ef4444;"></i> Απορρίφθηκε</span>
+          <span><i style="background:#facc15;"></i> Ακυρώθηκε</span>
+          <span><i style="background:#ea580c;"></i> Δεν προσήλθε</span>
+        </div>
       </div>
     </div><!-- /.container -->
     </div><!-- /.manager-body -->
@@ -279,10 +280,6 @@
 
     <div class="mobile-dock" id="mobileDock">
       <button type="button" class="customer-page-phone" id="tourPublicPagePhone" onclick="openPublicPage()">Σελίδα πελάτη</button>
-      <button type="button" class="mobile-fab paused-lock" id="tourNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
-        <i data-lucide="plus" size="22"></i>
-        <span>Νέο</span>
-      </button>
       <nav class="mobile-nav" aria-label="Κύριο μενού">
         <button type="button" class="mobile-nav-btn is-on" onclick="scrollManagerHome()">
           <i data-lucide="calendar" size="20"></i><span>Ημερολόγιο</span>
@@ -290,11 +287,9 @@
         <button type="button" class="mobile-nav-btn" onclick="openAppointmentList('history')">
           <i data-lucide="history" size="20"></i><span>Ιστορικό</span>
         </button>
-        <button type="button" class="mobile-nav-btn" onclick="openPaymentsModal()">
-          <i data-lucide="wallet" size="20"></i><span>Πληρωμές</span>
-        </button>
-        <button type="button" class="mobile-nav-btn" id="tourSettingsPhone" onclick="openSettingsModal()">
-          <i data-lucide="settings" size="20"></i><span>Ρυθμίσεις</span>
+        <button type="button" class="mobile-nav-btn mobile-nav-add paused-lock" id="tourNewBookingPhone" onclick="openBookingFromToolbar()" aria-label="Νέο ραντεβού">
+          <span class="mobile-nav-add-circle" aria-hidden="true"><i data-lucide="plus" size="26"></i></span>
+          <span class="mobile-nav-add-label">Νέο</span>
         </button>
         <button type="button" class="mobile-nav-btn" id="mobileMoreBtn" onclick="openMobileMore()" aria-haspopup="dialog">
           <i data-lucide="ellipsis" size="20"></i><span>Περισσότερα</span>
@@ -313,6 +308,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
         </div>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openPaymentsModal()"><i data-lucide="wallet" size="18"></i><span>Πληρωμές</span></button>
         <button type="button" class="mobile-more-action paused-lock" onclick="closeMobileMore(); openBlockFromToolbar()"><i data-lucide="lock" size="18"></i><span>Κλείδωσε ώρες</span></button>
         <button type="button" class="mobile-more-action" id="mobileQuestionsBtn" onclick="closeMobileMore(); openQuestionsModal()"><i data-lucide="message-circle" size="18"></i><span>Μηνύματα</span><span id="mobileQuestionDot" class="side-unread-dot" hidden></span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openCustomers()"><i data-lucide="users" size="18"></i><span>Οι πελάτες μου</span></button>
@@ -322,6 +318,7 @@
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openMyQr()"><i data-lucide="qr-code" size="18"></i><span>το QR μου</span></button>
         <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openModal('homeGuideModal')"><i data-lucide="smartphone" size="18"></i><span>Εγκατάσταση στο κινητό</span></button>
         <button type="button" class="mobile-more-action" id="mobileSupportBtn" onclick="closeMobileMore(); openSupportModal()"><i data-lucide="life-buoy" size="18"></i><span>Υποστήριξη</span><span id="mobileSupportDot" class="side-unread-dot" hidden></span></button>
+        <button type="button" class="mobile-more-action" onclick="closeMobileMore(); openSettingsModal()"><i data-lucide="settings" size="18"></i><span>Ρυθμίσεις</span></button>
       </div>
     </div>
 
@@ -428,6 +425,16 @@
               <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
               <span class="info-tip-pop" hidden>Αν είναι κλειστό, δεν φεύγει αίτημα feedback στον πελάτη. Οι κριτικές που έχουν ήδη έρθει μένουν στο «Το feedback μου».</span>
             </label>
+            <label class="remember-me with-tip" style="margin-top:0.85rem;">
+              <input type="checkbox" id="featFeedbackThanks" checked onchange="syncFeedbackThanksUi()">
+              Ευχαριστήριο μετά το feedback
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Αν είναι κλειστό, μετά την αξιολόγηση δεν φεύγει ευχαριστήριο email στον πελάτη.</span>
+            </label>
+            <div id="feedbackThanksTextWrap" style="margin-top:0.55rem;">
+              <label for="setFeedbackThanksText">Κείμενο ευχαριστηρίου</label>
+              <textarea class="field" id="setFeedbackThanksText" rows="3" maxlength="500" placeholder="Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι."></textarea>
+            </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-payments">
@@ -1420,6 +1427,10 @@
         <label for="actReason">Μήνυμα προς τον πελάτη</label>
         <textarea class="field" id="actReason" rows="2" maxlength="400" placeholder="Προαιρετικό — φαίνεται στο email του πελάτη"></textarea>
       </div>
+      <label class="remember-me" id="pastApproveFeedbackWrap" style="display:none;margin:0.35rem 0 0.65rem;">
+        <input type="checkbox" id="pastApproveFeedback" checked>
+        Στείλε μόνο email αξιολόγησης (feedback)
+      </label>
       </div>
       <div class="sheet-actions">
         <div class="action-bar-main">
@@ -1428,7 +1439,7 @@
           <button type="button" class="btn btn-outline paused-lock" id="btnReschedule" onclick="toggleRescheduleEditor()" style="display:none;"><i data-lucide="clock" size="16"></i> Αλλαγή ώρας</button>
           <button type="button" class="btn btn-outline paused-lock" id="btnReminderEdit" onclick="openReminderFromDetails()" hidden><i data-lucide="pencil" size="16"></i> Αλλαγή</button>
           <button type="button" class="btn btn-done paused-lock" id="btnReminderDone" onclick="completeReminderFromDetails()" hidden><i data-lucide="check" size="16"></i> Ολοκληρώθηκε</button>
-          <button type="button" class="btn paused-lock" id="btnApprove" onclick="updateStatus('BOOKED')"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
+          <button type="button" class="btn paused-lock" id="btnApprove" onclick="approveAppointment()"><i data-lucide="badge-check" size="16"></i> Έγκριση</button>
           <button type="button" class="btn btn-warning paused-lock" id="btnCancelAppt" onclick="updateStatus('CANCELLED')" style="display:none;">Ακύρωση ραντεβού</button>
           <button type="button" class="btn btn-warning paused-lock" id="btnNoShow" onclick="markNoShow(true)" style="display:none;">Δεν προσήλθε</button>
           <button type="button" class="btn btn-outline paused-lock" id="btnNoShowWaive" onclick="showNoShowWaive()" style="display:none;">Δεν προσήλθε · χωρίς χρέωση</button>
@@ -1635,7 +1646,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261213a"></script>
+<script src="manager.js?v=20261215e"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
