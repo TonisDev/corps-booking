@@ -1055,12 +1055,24 @@ function appendSupportBubble(m) {
   supportThreadSig = '';
 }
 
+function syncSupportComposeHint(textareaId) {
+  const el = document.getElementById(textareaId);
+  if (!el) return;
+  const phone = managerIsPhone();
+  el.placeholder = phone
+    ? 'Γράψε μήνυμα…'
+    : 'Γράψε μήνυμα… (Enter = αποστολή, Shift+Enter = νέα γραμμή)';
+}
+
 function bindSupportEnterToSend(textareaId, onSend) {
   const el = document.getElementById(textareaId);
   if (!el || el.dataset.enterBound === '1') return;
   el.dataset.enterBound = '1';
+  // Κινητό: Enter = νέα γραμμή (όπως Instagram)· μόνο το κουμπί στέλνει.
+  // Desktop: Enter = αποστολή, Shift+Enter = νέα γραμμή.
   el.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.shiftKey) return;
+    if (managerIsPhone()) return;
     event.preventDefault();
     onSend(event);
   });
@@ -1098,6 +1110,7 @@ function openSupportModal() {
   openModal('supportModal');
   loadSupportThread();
   startSupportPoll();
+  syncSupportComposeHint('supportMessage');
   bindSupportEnterToSend('supportMessage', (event) => {
     sendSupportMessage(event);
   });
