@@ -2184,8 +2184,14 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 #reminderModal .reminder-when-row {
   grid-template-columns: minmax(0, 1.2fr) minmax(7.5rem, 0.8fr);
-  align-items: end;
+  align-items: start;
   gap: 0.65rem;
+}
+#reminderModal .reminder-time-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
 }
 #reminderModal .reminder-time-btn {
   width: 100%;
@@ -2193,6 +2199,15 @@ body[data-theme="dark"] .block-day-chip.is-on {
   justify-content: center;
   padding-left: 0.7rem;
   padding-right: 0.7rem;
+}
+#reminderModal #reminderEventClockWrap {
+  margin-top: 0.55rem;
+}
+#reminderModal #reminderEventClockWrap .book-clock {
+  max-width: 100%;
+}
+#reminderModal .reminder-when-row:has(#reminderEventClockWrap:not([hidden])) {
+  grid-template-columns: minmax(0, 0.9fr) minmax(12.5rem, 1.2fr);
 }
 #blockLead { color: var(--text-muted); margin: 0 0 0.85rem; font-size: 0.9rem; }
 #blockStartFields[hidden],
@@ -3768,6 +3783,9 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #reminderModal .reminder-when-row {
     grid-template-columns: minmax(0, 1.15fr) minmax(6.75rem, 0.85fr) !important;
     gap: 0.55rem;
+  }
+  #reminderModal .reminder-when-row:has(#reminderEventClockWrap:not([hidden])) {
+    grid-template-columns: minmax(0, 0.85fr) minmax(11.5rem, 1.25fr) !important;
   }
   .calendar-layout { grid-template-columns: 1fr; }
   .admin-qr-card { display: none; }
