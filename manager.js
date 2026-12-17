@@ -1978,9 +1978,7 @@ function renderBookDurationPicker() {
   const minuteBtns = minutes.map((minute) =>
     `<button type="button" class="book-tick${minute === parts.minute ? ' is-on' : ''}" data-dm="${pad2(minute)}">${pad2(minute)}</button>`
   ).join('');
-  const column = (cap, ticks) =>
-    `<div class="book-wheel-wrap"><div class="book-clock-cap">${cap}</div><div class="book-wheel"><div class="book-wheel-band" aria-hidden="true"></div><div class="book-wheel-shade" aria-hidden="true"></div><div class="book-clock-col">${ticks}</div></div></div>`;
-  picker.innerHTML = `<div class="book-clock is-wheel" role="group" aria-label="Διάρκεια">${column('ώρες', hourBtns)}${column('λεπτά', minuteBtns)}</div>`;
+  picker.innerHTML = `<div class="book-clock is-wheel" role="group" aria-label="Διάρκεια">${bookWheelColumnHtml('ώρες', hourBtns)}${bookWheelColumnHtml('λεπτά', minuteBtns)}</div>`;
   const apply = (hour, minute) => {
     const next = durationParts(hour * 60 + minute);
     hidden.value = String(next.total);
@@ -4458,6 +4456,52 @@ function bindBookWheels(picker, onPick) {
     }, { passive: true });
     paintBookDrum(col);
   });
+  bindBookWheelNav(picker, onPick);
+}
+
+function bookWheelColumnHtml(cap, ticks) {
+  const chevron = (dir) => dir === 'up'
+    ? '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 14l6-6 6 6"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M6 10l6 6 6-6"/></svg>';
+  return `<div class="book-wheel-wrap">
+    <div class="book-clock-cap">${cap}</div>
+    <div class="book-wheel">
+      <button type="button" class="book-wheel-nav book-wheel-up" aria-label="Προηγούμενο">${chevron('up')}</button>
+      <div class="book-wheel-band" aria-hidden="true"></div>
+      <div class="book-wheel-shade" aria-hidden="true"></div>
+      <div class="book-clock-col">${ticks}</div>
+      <button type="button" class="book-wheel-nav book-wheel-down" aria-label="Επόμενο">${chevron('down')}</button>
+    </div>
+  </div>`;
+}
+
+function bindBookWheelNav(picker, onPick) {
+  if (!picker || typeof onPick !== 'function') return;
+  picker.querySelectorAll('.book-wheel-wrap').forEach((wrap) => {
+    const col = wrap.querySelector('.book-clock-col');
+    const up = wrap.querySelector('.book-wheel-up');
+    const down = wrap.querySelector('.book-wheel-down');
+    if (!col) return;
+    const step = (dir) => {
+      const ticks = [...col.querySelectorAll('.book-tick')];
+      if (!ticks.length) return;
+      let idx = ticks.findIndex((tick) => tick.classList.contains('is-on'));
+      if (idx < 0) {
+        const mid = bookTickFromWheel(col);
+        idx = mid ? ticks.indexOf(mid) : 0;
+      }
+      const next = ticks[Math.max(0, Math.min(ticks.length - 1, idx + dir))];
+      if (next) onPick(next);
+    };
+    up?.addEventListener('click', (event) => {
+      event.preventDefault();
+      step(-1);
+    });
+    down?.addEventListener('click', (event) => {
+      event.preventDefault();
+      step(1);
+    });
+  });
 }
 
 function clockPoolSlots(spec, working) {
@@ -4535,8 +4579,6 @@ function renderClockPicker(spec, opts) {
     const extra = markExtra && chosenHour != null && !working.includes(chosenHour * 60 + minute);
     return `<button type="button" class="book-tick${on ? ' is-on' : ''}${extra ? ' is-extra' : ''}" data-m="${pad2(minute)}">${pad2(minute)}</button>`;
   }).join('');
-  const column = (cap, ticks) =>
-    `<div class="book-wheel-wrap"><div class="book-clock-cap">${cap}</div><div class="book-wheel"><div class="book-wheel-band" aria-hidden="true"></div><div class="book-wheel-shade" aria-hidden="true"></div><div class="book-clock-col">${ticks}</div></div></div>`;
   const pickTick = (btn) => {
     const hourAttr = btn.getAttribute('data-h');
     const minuteAttr = btn.getAttribute('data-m');
@@ -4558,8 +4600,8 @@ function renderClockPicker(spec, opts) {
   };
   picker.innerHTML = `
     <div class="book-clock is-wheel" role="group" aria-label="${escapeHtml(spec.label || 'Ώρα')}">
-      ${column('Ώρα', hourBtns)}
-      ${column('Λεπτά', minuteBtns)}
+      ${bookWheelColumnHtml('Ώρα', hourBtns)}
+      ${bookWheelColumnHtml('Λεπτά', minuteBtns)}
     </div>`;
   picker.querySelectorAll('.book-tick').forEach((btn) => {
     btn.addEventListener('click', () => pickTick(btn));
