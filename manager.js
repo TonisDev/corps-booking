@@ -326,6 +326,7 @@ let pendingCalendarRevert = null;
 let overlayStack = []; // ιστορικό Back: κάθε modal/drawer κάνει pushState
 let settingsDetailHistory = false;
 let silentPop = 0;     // close από κουμπί → history.back() χωρίς διπλό κλείσιμο
+let afterSilentPops = null; // callback όταν τελειώσουν τα silent history.go
 
 document.addEventListener('DOMContentLoaded', () => {
   const savedTheme = localStorage.getItem('admin_theme') || 'light';
@@ -512,6 +513,11 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 window.addEventListener('popstate', () => {
   if (silentPop > 0) {
     silentPop -= 1;
+    if (silentPop === 0 && typeof afterSilentPops === 'function') {
+      const next = afterSilentPops;
+      afterSilentPops = null;
+      next();
+    }
     return;
   }
   const settings = document.getElementById('settingsModal');
@@ -10330,7 +10336,7 @@ function pushOverlay(kind, id) {
   history.pushState({ rhapsodusOverlay: true, kind, id, n: overlayStack.length }, '', location.href);
 }
 
-/** Κλείσιμο χωρίς history.back — για swap σε άλλο modal (αλλιώς το Back βγαίνει από την εφαρμογή). */
+/** Κλείσιμο χωρίς history.back — μόνο όταν το entry θα ξαναχτιστεί αμέσως από replace/go. */
 function detachOverlayQuiet(kind, id) {
   hideOverlay(kind, id);
   const idx = lastOverlayIndex(kind, id);
@@ -10339,29 +10345,37 @@ function detachOverlayQuiet(kind, id) {
   return true;
 }
 
-/** Ανοίγει modal αντικαθιστώντας candidates στο history (όχι close+push). */
+/**
+ * Ανοίγει modal στη θέση των candidates στο history.
+ * drop=1 → replaceState. drop≥2 → history.go(-drop) + νέο push (αλλιώς orphan Back → έξοδος από την εφαρμογή).
+ */
 function openModalReplacing(id, candidates = []) {
   const want = new Set(Array.isArray(candidates) ? candidates : []);
-  let swapFrom = '';
-  for (let i = overlayStack.length - 1; i >= 0; i--) {
-    const item = overlayStack[i];
-    if (item.kind === 'modal' && want.has(item.id) && isOverlayVisible('modal', item.id)) {
-      swapFrom = item.id;
-      break;
-    }
+  let drop = 0;
+  while (overlayStack.length) {
+    const top = overlayStack[overlayStack.length - 1];
+    if (top.kind !== 'modal' || !want.has(top.id)) break;
+    hideOverlay('modal', top.id);
+    overlayStack.pop();
+    drop += 1;
   }
-  if (!swapFrom) {
-    for (const cand of want) {
-      if (isOverlayVisible('modal', cand)) {
-        swapFrom = cand;
-        break;
-      }
-    }
+  for (const cand of want) detachOverlayQuiet('modal', cand);
+
+  if (drop <= 0) {
+    openModal(id);
+    return;
   }
-  for (const cand of want) {
-    if (cand !== swapFrom) detachOverlayQuiet('modal', cand);
+  if (drop === 1) {
+    openModal(id, { replaceHistory: true });
+    return;
   }
-  openModal(id, swapFrom ? { swapFrom } : {});
+  const prev = afterSilentPops;
+  afterSilentPops = () => {
+    if (typeof prev === 'function') prev();
+    openModal(id);
+  };
+  silentPop += drop;
+  history.go(-drop);
 }
 
 function closeOverlay(kind, id) {
@@ -10421,18 +10435,15 @@ function openModal(id, opts = {}) {
     showHomeGuide(homeGuideDefault());
   }
   if (!already) {
-    const swapFrom = String(opts.swapFrom || '');
-    const swapIdx = swapFrom ? lastOverlayIndex('modal', swapFrom) : -1;
-    if (swapFrom) hideOverlay('modal', swapFrom);
-    if (swapIdx !== -1) {
-      overlayStack[swapIdx] = { kind: 'modal', id };
-      if (swapIdx === overlayStack.length - 1) {
-        history.replaceState(
-          { rhapsodusOverlay: true, kind: 'modal', id, n: overlayStack.length },
-          '',
-          location.href
-        );
+    if (opts.replaceHistory) {
+      if (!overlayStack.some((item) => item.kind === 'modal' && item.id === id)) {
+        overlayStack.push({ kind: 'modal', id });
       }
+      history.replaceState(
+        { rhapsodusOverlay: true, kind: 'modal', id, n: overlayStack.length },
+        '',
+        location.href
+      );
     } else {
       pushOverlay('modal', id);
     }
