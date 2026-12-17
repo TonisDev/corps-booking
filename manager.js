@@ -383,6 +383,11 @@ document.addEventListener('DOMContentLoaded', () => {
     renderContactSuggest();
   });
   document.getElementById('custName')?.addEventListener('keydown', contactSuggestKey);
+  document.getElementById('bucketName')?.addEventListener('input', () => {
+    syncBucketSaveState();
+    renderBucketContactSuggest();
+  });
+  document.getElementById('bucketName')?.addEventListener('keydown', bucketContactSuggestKey);
   document.getElementById('customerSearch')?.addEventListener('input', renderCustomerList);
   document.getElementById('customerBack')?.addEventListener('click', showCustomerBrowse);
   document.getElementById('customerBook')?.addEventListener('click', () => {
@@ -2157,15 +2162,206 @@ function openBookingFromToolbar() {
 }
 
 function openBookingToBucket() {
+  openBucketModal();
+}
+
+function populateBucketServiceSelect() {
+  const sel = document.getElementById('bucketNewService');
+  if (!sel) return;
+  const services = (currentTenantData && currentTenantData.services) || [];
+  const opts = ['<option value="">— χωρίς υπηρεσία —</option>'];
+  services.forEach((s) => {
+    const name = String(s.name || '').trim();
+    if (!name || isCustomSession(name)) return;
+    opts.push(
+      `<option value="${escapeHtml(name)}" data-duration="${Number(s.duration) || 60}">${escapeHtml(formatServiceLabel(s))}</option>`
+    );
+  });
+  sel.innerHTML = opts.join('');
+}
+
+function openBucketModal() {
+  if (denyIfPaused()) return;
   if (!featureOn('bucket')) {
     showToast('Η Bucket List είναι απενεργοποιημένη στις ρυθμίσεις.', true);
     return;
   }
   pendingSlot = null;
-  if (isOverlayVisible('modal', 'listModal')) closeModal('listModal');
-  if (isOverlayVisible('modal', 'actionModal')) closeModal('actionModal');
-  openBookingModal();
-  setTimeout(() => document.getElementById('custName')?.focus({ preventScroll: true }), 40);
+  bucketPickedContact = null;
+  const form = document.getElementById('bucketForm');
+  if (form) form.reset();
+  populateBucketServiceSelect();
+  hideBucketContactSuggest();
+  syncBucketSaveState();
+  openModal('bucketModal');
+  lucide.createIcons();
+  setTimeout(() => document.getElementById('bucketName')?.focus({ preventScroll: true }), 40);
+}
+
+function syncBucketSaveState() {
+  const btn = document.getElementById('bucketSaveBtn');
+  if (btn) btn.disabled = !document.getElementById('bucketName')?.value.trim();
+}
+
+function hideBucketContactSuggest() {
+  const box = document.getElementById('bucketContactSuggest');
+  if (box) box.hidden = true;
+}
+
+function fillBucketContact(contact) {
+  const name = document.getElementById('bucketName');
+  const phone = document.getElementById('bucketPhone');
+  const email = document.getElementById('bucketEmail');
+  if (name) name.value = contact.name || '';
+  if (phone) phone.value = contact.phone || '';
+  if (email) email.value = contact.email || '';
+  bucketPickedContact = contact || null;
+  hideBucketContactSuggest();
+  syncBucketSaveState();
+}
+
+function renderBucketContactSuggest() {
+  const box = document.getElementById('bucketContactSuggest');
+  const name = document.getElementById('bucketName');
+  if (!box || !name) return;
+  const matches = matchingCustomers(name.value, 6);
+  box.replaceChildren();
+  if (!matches.length) {
+    box.hidden = true;
+    return;
+  }
+  matches.forEach((contact) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const title = document.createElement('span');
+    title.textContent = contact.name || 'Χωρίς όνομα';
+    button.appendChild(title);
+    const meta = contactMeta(contact);
+    if (meta) {
+      const small = document.createElement('small');
+      small.textContent = meta;
+      button.appendChild(small);
+    }
+    button.addEventListener('mousedown', (event) => event.preventDefault());
+    button.addEventListener('click', () => fillBucketContact(contact));
+    box.appendChild(button);
+  });
+  box.hidden = false;
+}
+
+function bucketContactSuggestKey(event) {
+  const box = document.getElementById('bucketContactSuggest');
+  if (!box || box.hidden) return;
+  const buttons = [...box.querySelectorAll('button')];
+  if (!buttons.length) return;
+  const current = buttons.findIndex((button) => button.classList.contains('is-on'));
+  if (event.key === 'Escape') {
+    hideBucketContactSuggest();
+    return;
+  }
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+  event.preventDefault();
+  if (event.key === 'Enter') {
+    const picked = buttons[current >= 0 ? current : 0];
+    picked?.click();
+    return;
+  }
+  const next = event.key === 'ArrowDown'
+    ? (current + 1) % buttons.length
+    : (current <= 0 ? buttons.length - 1 : current - 1);
+  buttons.forEach((button, index) => button.classList.toggle('is-on', index === next));
+}
+
+function bucketPhoneConflict() {
+  const contact = bucketPickedContact;
+  if (!contact) return null;
+  const email = String(contact.email || document.getElementById('bucketEmail')?.value || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return null;
+  const booking = String(document.getElementById('bucketPhone')?.value || '').trim();
+  if (phoneDigitsLocal(booking).length < 8) return null;
+  const stored = String(contact.phone || '').trim();
+  if (!stored) return null;
+  if (phonesMatchLocal(stored, booking)) return null;
+  if (phonesMatchLocal(contact.phone_alt, booking)) return null;
+  return { contact, booking, stored, email };
+}
+
+async function bucketPhonePayloadExtra() {
+  const conflict = bucketPhoneConflict();
+  if (!conflict) return {};
+  const nums = document.getElementById('bookingPhoneNums');
+  if (nums) {
+    nums.innerHTML = `
+      <span>Κράτηση: <strong>${escapeHtml(conflict.booking)}</strong></span>
+      <span>Επαφή: <strong>${escapeHtml(conflict.stored)}</strong></span>`;
+  }
+  const choice = await new Promise((resolve) => {
+    bookingPhoneChoiceResolver = resolve;
+    openModal('bookingPhoneModal');
+  });
+  if (!choice) return { aborted: true };
+  return {
+    phone_choice: choice,
+    contact_key: conflict.contact.contact_key || ''
+  };
+}
+
+async function saveBucketEntry(event) {
+  if (event) event.preventDefault();
+  if (denyIfPaused() || denyIfOffline()) return;
+  if (!featureOn('bucket')) {
+    showToast('Η Bucket List είναι απενεργοποιημένη στις ρυθμίσεις.', true);
+    return;
+  }
+  const name = document.getElementById('bucketName')?.value.trim() || '';
+  if (!name) {
+    showToast('Γράψε το όνομα.', true);
+    document.getElementById('bucketName')?.focus();
+    return;
+  }
+  const email = String(document.getElementById('bucketEmail')?.value || '').trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast('Το email δεν είναι έγκυρο.', true);
+    document.getElementById('bucketEmail')?.focus();
+    return;
+  }
+  const serviceEl = document.getElementById('bucketNewService');
+  const opt = serviceEl && serviceEl.options[serviceEl.selectedIndex];
+  const serviceName = String((opt && opt.value) || '').trim();
+  const duration = serviceName
+    ? (Number(opt.getAttribute('data-duration')) || 60)
+    : 60;
+  const phoneExtra = await bucketPhonePayloadExtra();
+  if (phoneExtra.aborted) return;
+  const btn = document.getElementById('bucketSaveBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const ok = await postManualBooking({
+      name,
+      phone: document.getElementById('bucketPhone')?.value.trim() || '',
+      email,
+      service_name: serviceName,
+      duration,
+      bucket: true,
+      unscheduled: true,
+      date: '',
+      time: '',
+      ...phoneExtra
+    });
+    if (!ok) return;
+    bucketPickedContact = null;
+    closeModal('bucketModal');
+    showToast('Μπήκε στη Bucket List.');
+    fetchAppointments();
+    loadCustomers();
+    if (isOverlayVisible('modal', 'listModal') && currentListKind === 'unscheduled') {
+      renderAppointmentList();
+    }
+  } catch (err) {
+    if (err.message !== 'Unauthorized') showToast(err.message, true);
+  } finally {
+    syncBucketSaveState();
+  }
 }
 
 function featureOn(key) {
@@ -2707,6 +2903,7 @@ function contactVisitSummary(items) {
 }
 
 let bookingPickedContact = null;
+let bucketPickedContact = null;
 let bookingPhoneChoiceResolver = null;
 
 function fillBookingContact(contact) {
@@ -2849,13 +3046,15 @@ function syncCustomersModalCount() {
   el.textContent = n === 1 ? '1 επαφή' : `${n} επαφές`;
 }
 
-function openCustomers() {
+function openCustomers(opts = {}) {
   const search = document.getElementById('customerSearch');
   if (search) search.value = '';
   showCustomerBrowse();
   syncCustomersModalCount();
   renderCustomerList();
-  openModal('customersModal');
+  const replace = Array.isArray(opts.replace) ? opts.replace : null;
+  if (replace && replace.length) openModalReplacing('customersModal', replace);
+  else openModal('customersModal');
   loadCustomers();
   setTimeout(() => search?.focus({ preventScroll: true }), 40);
 }
@@ -3077,10 +3276,9 @@ function openFeedbackDetail(row) {
     contactBtn.hidden = !contact || fromContact;
     contactBtn.onclick = () => {
       if (!contact) return;
-      closeModal('feedbackDetailModal');
-      closeModal('feedbackContactReviewsModal');
-      closeModal('feedbackModal');
-      openCustomers();
+      openCustomers({
+        replace: ['feedbackDetailModal', 'feedbackContactReviewsModal', 'feedbackModal']
+      });
       openCustomerDetail(contact);
     };
   }
@@ -3567,7 +3765,6 @@ function renderCustomerList() {
 
 function openBookingFromCustomer(contact) {
   if (!contact || denyIfPaused()) return;
-  closeModal('customersModal');
   openBookingModal(null);
   fillBookingContact(contact);
 }
@@ -3647,7 +3844,12 @@ function openBookingModal(slot) {
       setSelectValue('bookMinute', slot.minute);
     }
   }
-  openModal('bookingModal');
+  openModalReplacing('bookingModal', [
+    'slotChoiceModal',
+    'customersModal',
+    'listModal',
+    'actionModal'
+  ]);
   hideContactSuggest();
   renderBookTimePicker({ outside: !!(slot && slot.outside) });
   syncBookSaveState();
@@ -3845,7 +4047,7 @@ function openBlockModal(slot, existing) {
     }
   }
   syncBlockRangePreview();
-  openModal('blockModal');
+  openModalReplacing('blockModal', ['slotChoiceModal', 'actionModal', 'listModal']);
   renderBlockClocks();
 }
 
@@ -4492,6 +4694,24 @@ function setReminderAlertBeforeMins(mins, opts = {}) {
   }
 }
 
+function reminderDefaultTimeKey() {
+  return `qb_reminder_default_time_${currentBusinessCode || 'x'}`;
+}
+
+function reminderDefaultTime() {
+  try {
+    const raw = String(localStorage.getItem(reminderDefaultTimeKey()) || '').slice(0, 5);
+    if (/^\d{2}:\d{2}$/.test(raw)) return raw;
+  } catch (err) {}
+  return '';
+}
+
+function rememberReminderDefaultTime(time) {
+  const raw = String(time || '').slice(0, 5);
+  if (!/^\d{2}:\d{2}$/.test(raw)) return;
+  try { localStorage.setItem(reminderDefaultTimeKey(), raw); } catch (err) {}
+}
+
 function syncReminderEventTimeBtn() {
   const btn = document.getElementById('reminderEventTimeBtn');
   const time = selectedReminderEventTime();
@@ -4513,6 +4733,8 @@ function syncReminderAlertClockMax() {
 function onReminderEventTimeChanged() {
   syncReminderEventTimeBtn();
   syncReminderAlertClockMax();
+  const time = selectedReminderEventTime();
+  if (time) rememberReminderDefaultTime(time);
   const before = selectedReminderAlertBeforeMins();
   const alertWrap = document.getElementById('reminderAlertClockWrap');
   if (![0, 60, 120, 1440].includes(before)) {
@@ -4709,19 +4931,44 @@ function upcomingOutsideAppointments() {
   return (allAppointments || []).filter((item) => isOutsideHoursAppointment(item) && !isPastAppointment(item));
 }
 
+/** Ημερομηνίες της τρέχουσας προβολής ημερολογίου (ISO), χωρίς εξάρτηση από Date vs activeStart. */
+function isoDatesInCalendarView() {
+  const view = calendar && calendar.view;
+  if (!view || !view.activeStart || !view.activeEnd) return null;
+  const out = new Set();
+  const cur = new Date(view.activeStart.getFullYear(), view.activeStart.getMonth(), view.activeStart.getDate());
+  const end = new Date(view.activeEnd.getFullYear(), view.activeEnd.getMonth(), view.activeEnd.getDate());
+  while (cur < end) {
+    out.add(`${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`);
+    cur.setDate(cur.getDate() + 1);
+  }
+  return out.size ? out : null;
+}
+
 function calendarVisibleRange() {
   const base = shopHourWindow();
   let min = base.start;
   let max = base.end;
-  const view = calendar && calendar.view;
-  if (view && view.activeStart && view.activeEnd) upcomingOutsideAppointments().forEach((item) => {
-    const [y, m, d] = String(item.date).split('-').map(Number);
-    const dt = new Date(y, m - 1, d);
-    if (dt < view.activeStart || dt >= view.activeEnd) return;
+  const dates = isoDatesInCalendarView();
+  const expand = (item, dateStr) => {
+    if (!item || !dateStr || dateStr === 'unscheduled') return;
+    if (dates && !dates.has(dateStr)) return;
+    if (!item.start_time) return;
+    if (item.status === 'REJECTED' || item.status === 'CANCELLED' || item.status === 'NO_SHOW') return;
+    if (isUnscheduled(item) || waitlistNeedsTime(item)) return;
     const s = timeToMinutesLocal(item.start_time);
-    const e = item.end_time ? timeToMinutesLocal(item.end_time) : s + (Number(item.duration) || 60);
+    let e = item.end_time ? timeToMinutesLocal(item.end_time) : s + (Number(item.duration) || 60);
+    if (!(e > s)) e = s + Math.max(15, Number(item.duration) || 60);
     if (s < min) min = s;
     if (e > max) max = e;
+  };
+  (allAppointments || []).forEach((item) => {
+    if (!item) return;
+    if (item.status === 'REMINDER') {
+      reminderDates(item).forEach((day) => expand(item, day));
+      return;
+    }
+    expand(item, item.date);
   });
   min = Math.max(0, Math.floor(min / 60) * 60);
   max = Math.min(24 * 60, Math.ceil(max / 60) * 60);
@@ -4911,7 +5158,7 @@ function calendarButtonText() {
 }
 
 function calendarScrollTime() {
-  const win = shopHourWindow();
+  const win = calendarVisibleRange();
   const n = new Date();
   let minutes = (n.getHours() - 1) * 60;
   minutes = Math.max(win.start, Math.min(minutes, Math.max(win.start, win.end - 60)));
@@ -6223,7 +6470,7 @@ function openAppointmentList(kind) {
     pending: 'Αιτήματα που περιμένουν έγκριση.',
     booked: 'Μόνο μελλοντικά εγκεκριμένα.',
     history: 'Ραντεβού, συμβάντα και κλειστά slots που έχουν ήδη περάσει.',
-    unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε συνεδρία και περιμένει να του πεις πότε βολεύει). Όταν ορίσεις μέρα και ώρα, το ραντεβού μπαίνει κανονικά στο ημερολόγιο — και αν έχεις βάλει email, ενημερώνεται αυτόματα και ο πελάτης.'
+    unscheduled: 'Κράτα εδώ ραντεβού που δεν έχουν κλείσει ακόμα μέρα και ώρα, για να μην τα ξεχάσεις (π.χ. ο Κωνσταντίνος ζήτησε -αόριστα- συνεδρία και περιμένει να του πεις πότε βολεύει). Αποθήκευσε το εδώ και αργότερα μπορείς να ορίσεις μέρα και ώρα, για να μπει κανονικά το ραντεβού στο ημερολόγιο. Πρόσθεσε email και ενημερώνεται αυτόματα και ο πελάτης.'
   };
   document.getElementById('listTitle').textContent = titles[kind] || 'Ραντεβού';
   document.getElementById('listSubtitle').textContent = subtitles[kind] || '';
@@ -6239,6 +6486,7 @@ function openAppointmentList(kind) {
   const addBucketBtn = document.getElementById('listAddBucketBtn');
   if (addBucketBtn) addBucketBtn.hidden = kind !== 'unscheduled';
   openModal('listModal');
+  lucide.createIcons();
   renderAppointmentList();
 }
 
@@ -6513,7 +6761,6 @@ function reminderDisplayEnd(item) {
 function syncReminderRepeatNote() {
   const repeat = document.getElementById('reminderRepeat')?.value || '';
   const label = document.getElementById('reminderDateLabel');
-  const note = document.getElementById('reminderRepeatNote');
   const untilWrap = document.getElementById('reminderUntilWrap');
   const untilEl = document.getElementById('reminderUntil');
   const startEl = document.getElementById('reminderDate');
@@ -6523,17 +6770,11 @@ function syncReminderRepeatNote() {
   if (repeat && untilEl && startEl && untilEl.value && untilEl.value < startEl.value) {
     untilEl.value = startEl.value;
   }
-  if (!note) return;
-  if (repeat === 'daily') {
-    note.textContent = 'Κάθε μέρα στην ίδια ώρα συμβάντος / ειδοποίησης. Προαιρετικά βάλε «Μέχρι». Το «Ολοκληρώθηκε» το βγάζει από τη Σήμερα μέχρι αύριο.';
-  } else if (repeat === 'weekly') {
-    note.textContent = 'Κάθε εβδομάδα, την ίδια μέρα και ώρα. Προαιρετικά βάλε «Μέχρι». Το «Ολοκληρώθηκε» το βγάζει μέχρι την επόμενη.';
-  } else {
-    note.textContent = '';
-    note.hidden = true;
-    return;
+  if (repeat && untilWrap) {
+    requestAnimationFrame(() => {
+      untilWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
-  note.hidden = false;
 }
 
 function openReminderModal(slot, item) {
@@ -6552,9 +6793,15 @@ function openReminderModal(slot, item) {
   idEl.value = item ? item.id : '';
   bodyEl.value = item ? stripReminderTitleTime(item.notes || '') : '';
   dateEl.value = (item && item.date) || (slot && slot.date) || todayISO();
-  const eventTime = item && item.start_time
-    ? String(item.start_time).slice(0, 5)
-    : (slot && slot.hasTime ? `${pad2(Number(slot.hour))}:${pad2(Number(slot.minute))}` : '');
+  let eventTime = '';
+  if (item && item.start_time) {
+    eventTime = String(item.start_time).slice(0, 5);
+  } else if (slot && slot.hasTime) {
+    eventTime = `${pad2(Number(slot.hour))}:${pad2(Number(slot.minute))}`;
+    rememberReminderDefaultTime(eventTime);
+  } else {
+    eventTime = reminderDefaultTime();
+  }
   const beforeMins = item ? reminderAlertBeforeMinsOf(item) : 60;
   reminderEventClock.outside = true;
   reminderAlertClock.outside = true;
@@ -6571,9 +6818,7 @@ function openReminderModal(slot, item) {
   }
   if (title) title.textContent = item ? 'Συμβάν / υπενθύμιση' : 'Νέο συμβάν / υπενθύμιση';
   syncReminderRepeatNote();
-  closeModal('slotChoiceModal');
-  closeModal('actionModal');
-  openModal('reminderModal');
+  openModalReplacing('reminderModal', ['slotChoiceModal', 'actionModal', 'listModal']);
   setTimeout(() => bodyEl.focus({ preventScroll: true }), 40);
 }
 
@@ -6665,6 +6910,7 @@ async function saveDayReminder(event) {
     showToast('Η ειδοποίηση πρέπει να είναι μέχρι την ώρα του συμβάντος.', true);
     return;
   }
+  rememberReminderDefaultTime(time);
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/reminder`, {
       method: 'POST',
@@ -10084,6 +10330,40 @@ function pushOverlay(kind, id) {
   history.pushState({ rhapsodusOverlay: true, kind, id, n: overlayStack.length }, '', location.href);
 }
 
+/** Κλείσιμο χωρίς history.back — για swap σε άλλο modal (αλλιώς το Back βγαίνει από την εφαρμογή). */
+function detachOverlayQuiet(kind, id) {
+  hideOverlay(kind, id);
+  const idx = lastOverlayIndex(kind, id);
+  if (idx === -1) return false;
+  overlayStack.splice(idx, 1);
+  return true;
+}
+
+/** Ανοίγει modal αντικαθιστώντας candidates στο history (όχι close+push). */
+function openModalReplacing(id, candidates = []) {
+  const want = new Set(Array.isArray(candidates) ? candidates : []);
+  let swapFrom = '';
+  for (let i = overlayStack.length - 1; i >= 0; i--) {
+    const item = overlayStack[i];
+    if (item.kind === 'modal' && want.has(item.id) && isOverlayVisible('modal', item.id)) {
+      swapFrom = item.id;
+      break;
+    }
+  }
+  if (!swapFrom) {
+    for (const cand of want) {
+      if (isOverlayVisible('modal', cand)) {
+        swapFrom = cand;
+        break;
+      }
+    }
+  }
+  for (const cand of want) {
+    if (cand !== swapFrom) detachOverlayQuiet('modal', cand);
+  }
+  openModal(id, swapFrom ? { swapFrom } : {});
+}
+
 function closeOverlay(kind, id) {
   if (!isOverlayVisible(kind, id)) return;
   hideOverlay(kind, id);
@@ -10131,7 +10411,7 @@ function homeGuideDefault() {
   return /Android|Linux/i.test(platform) ? 'android' : 'ios';
 }
 
-function openModal(id) {
+function openModal(id, opts = {}) {
   const el = document.getElementById(id);
   if (!el) return;
   const already = el.style.display === 'flex';
@@ -10140,7 +10420,23 @@ function openModal(id) {
     renderInstallQr();
     showHomeGuide(homeGuideDefault());
   }
-  if (!already) pushOverlay('modal', id);
+  if (!already) {
+    const swapFrom = String(opts.swapFrom || '');
+    const swapIdx = swapFrom ? lastOverlayIndex('modal', swapFrom) : -1;
+    if (swapFrom) hideOverlay('modal', swapFrom);
+    if (swapIdx !== -1) {
+      overlayStack[swapIdx] = { kind: 'modal', id };
+      if (swapIdx === overlayStack.length - 1) {
+        history.replaceState(
+          { rhapsodusOverlay: true, kind: 'modal', id, n: overlayStack.length },
+          '',
+          location.href
+        );
+      }
+    } else {
+      pushOverlay('modal', id);
+    }
+  }
   el.style.zIndex = String(100 + Math.max(1, overlayStack.length) * 10);
   lucide.createIcons();
 }
@@ -10482,8 +10778,7 @@ function openGroupSessionCreateModal(slot) {
   }
   paintGroupSessionDayChips(weekdayFromIsoLocal(date));
   syncGroupSessionCreateUi();
-  closeModal('slotChoiceModal');
-  openModal('groupSessionModal');
+  openModalReplacing('groupSessionModal', ['slotChoiceModal', 'actionModal', 'listModal']);
   renderGroupSessionTimePicker({ outside: !!(slot && slot.outside) });
   setTimeout(() => document.getElementById('gNewName')?.focus({ preventScroll: true }), 40);
 }

@@ -790,6 +790,33 @@ body[data-theme="dark"] #tourSettingsPhone svg {
   max-width: min(820px, calc(100vw - 2rem));
   overflow-x: hidden;
 }
+.list-modal-head {
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+.list-modal-titles { min-width: 0; flex: 1; }
+.list-modal-sub {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.list-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.list-add-bucket {
+  min-height: 2.35rem;
+  height: 2.35rem;
+  padding: 0 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  gap: 0.28rem;
+  white-space: nowrap;
+}
+#bucketModal .bucket-modal-content { max-width: min(28rem, 96vw); }
 .list-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.55rem; margin: 1rem 0; align-items: center; }
 .pay-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 .filter-pop { position: relative; }
@@ -2155,6 +2182,18 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .shift-foul { flex-basis: 100%; margin: 0; color: #dc2626; font-size: 0.8rem; }
 .shift-foul[hidden] { display: none !important; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+#reminderModal .reminder-when-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(7.5rem, 0.8fr);
+  align-items: end;
+  gap: 0.65rem;
+}
+#reminderModal .reminder-time-btn {
+  width: 100%;
+  min-height: 2.65rem;
+  justify-content: center;
+  padding-left: 0.7rem;
+  padding-right: 0.7rem;
+}
 #blockLead { color: var(--text-muted); margin: 0 0 0.85rem; font-size: 0.9rem; }
 #blockStartFields[hidden],
 #blockEndClocks[hidden],
@@ -2954,6 +2993,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   background: color-mix(in srgb, #4f46e5 10%, transparent);
 }
 #listAddBucketBtn[hidden] { display: none !important; }
+#bucketModal .contact-suggest { z-index: 6; }
 [data-theme="dark"] .book-bucket-btn { color: #c7d2fe; }
 .book-time-picker { display: block; }
 .book-clock {
@@ -3659,14 +3699,20 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     justify-content: stretch;
   }
   .modal-form-actions .btn { width: 100%; justify-content: center; min-height: 44px; }
-  #bookingModal .modal-content { min-height: 0; overflow: hidden; }
-  #bookingModal form {
+  #bookingModal .modal-content,
+  #reminderModal .modal-content,
+  #bucketModal .modal-content { min-height: 0; overflow: hidden; }
+  #bookingModal form,
+  #reminderModal form,
+  #bucketModal form {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: 0;
   }
-  #bookingModal .book-form-body {
+  #bookingModal .book-form-body,
+  #reminderModal .book-form-body,
+  #bucketModal .book-form-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -3674,7 +3720,9 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
   }
-  #bookingModal .modal-form-actions {
+  #bookingModal .modal-form-actions,
+  #reminderModal .modal-form-actions,
+  #bucketModal .modal-form-actions {
     flex-shrink: 0;
     flex-direction: column;
     align-items: stretch;
@@ -3691,6 +3739,10 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #bookingModal .book-clock { max-width: none; }
   .settings-save-bar { flex-direction: column-reverse; }
   .form-grid, .settings-two-columns, #rescheduleGroup { grid-template-columns: 1fr !important; }
+  #reminderModal .reminder-when-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(6.75rem, 0.85fr) !important;
+    gap: 0.55rem;
+  }
   .calendar-layout { grid-template-columns: 1fr; }
   .admin-qr-card { display: none; }
   .shift-row { flex-wrap: wrap; }

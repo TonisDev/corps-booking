@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261215bj">
+    <link rel="stylesheet" href="manager_style.css?v=20261217f">
 </head>
 <body data-theme="light">
 
@@ -1194,6 +1194,41 @@
     </div>
   </div>
 
+  <div class="modal" id="bucketModal">
+    <div class="modal-content bucket-modal-content">
+      <div class="modal-head">
+        <h3>Προσθήκη στη Bucket List</h3>
+        <button type="button" class="icon-close" onclick="closeModal('bucketModal')" aria-label="Κλείσιμο">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <form id="bucketForm" onsubmit="saveBucketEntry(event)">
+        <div class="book-form-body">
+          <div class="form-group">
+            <label for="bucketName">Όνομα</label>
+            <input class="field" type="text" id="bucketName" required maxlength="80" placeholder="Ονοματεπώνυμο" autocomplete="off">
+            <div id="bucketContactSuggest" class="contact-suggest" hidden></div>
+          </div>
+          <div class="form-group">
+            <label for="bucketPhone">Τηλέφωνο <span class="field-optional">(προαιρετικό)</span></label>
+            <input class="field" type="tel" id="bucketPhone" maxlength="24" placeholder="69XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label for="bucketEmail">Email <span class="field-optional">(προαιρετικό)</span></label>
+            <input class="field" type="email" id="bucketEmail" maxlength="120" inputmode="email" autocomplete="email" placeholder="name@email.com">
+          </div>
+          <div class="form-group">
+            <label for="bucketNewService">Υπηρεσία <span class="field-optional">(προαιρετική)</span></label>
+            <select class="field" id="bucketNewService"></select>
+          </div>
+        </div>
+        <div class="modal-form-actions">
+          <button type="submit" class="btn paused-lock" id="bucketSaveBtn">Αποθήκευση</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal" id="reminderModal">
     <div class="modal-content">
       <div class="modal-head">
@@ -1202,26 +1237,29 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         </button>
       </div>
-      <form onsubmit="saveDayReminder(event)">
+      <form id="reminderForm" onsubmit="saveDayReminder(event)">
         <input type="hidden" id="reminderId" value="">
         <input type="hidden" id="reminderAlertBeforeMins" value="60">
+        <div class="book-form-body" id="reminderFormBody">
         <div class="form-group">
           <label for="reminderBody">Τίτλος</label>
           <textarea class="field" id="reminderBody" rows="2" maxlength="400" required placeholder="π.χ. Εξωτερικές δουλειές"></textarea>
         </div>
-        <div class="form-group">
-          <label for="reminderDate" id="reminderDateLabel">Ημέρα</label>
-          <input class="field" type="date" id="reminderDate" required>
-        </div>
-        <div class="form-group">
-          <label>Ώρα συμβάντος</label>
-          <button type="button" class="btn btn-outline" id="reminderEventTimeBtn" onclick="toggleReminderEventClock()">Στις —</button>
-          <div id="reminderEventClockWrap" hidden style="margin-top:0.55rem;">
-            <div id="reminderEventTimePicker" class="book-time-picker"></div>
-            <input type="hidden" id="reminderEventHour" value="">
-            <input type="hidden" id="reminderEventMinute" value="">
-            <p class="muted" id="reminderEventTimeHint" style="margin:0.35rem 0 0;" hidden></p>
+        <div class="form-grid reminder-when-row">
+          <div class="form-group">
+            <label for="reminderDate" id="reminderDateLabel">Ημέρα</label>
+            <input class="field" type="date" id="reminderDate" required>
           </div>
+          <div class="form-group">
+            <label for="reminderEventTimeBtn">Ώρα</label>
+            <button type="button" class="btn btn-outline field reminder-time-btn" id="reminderEventTimeBtn" onclick="toggleReminderEventClock()">Διάλεξε ώρα</button>
+          </div>
+        </div>
+        <div id="reminderEventClockWrap" class="form-group" hidden>
+          <div id="reminderEventTimePicker" class="book-time-picker"></div>
+          <input type="hidden" id="reminderEventHour" value="">
+          <input type="hidden" id="reminderEventMinute" value="">
+          <p class="muted" id="reminderEventTimeHint" style="margin:0.35rem 0 0;" hidden></p>
         </div>
         <div class="form-group">
           <label>Ειδοποίηση</label>
@@ -1253,7 +1291,7 @@
           <input class="field" type="date" id="reminderUntil">
           <p class="settings-hint" style="margin:0.35rem 0 0;">Τελευταία μέρα επανάληψης. Άδειο = χωρίς τέλος.</p>
         </div>
-        <p class="guide-note" id="reminderRepeatNote" hidden></p>
+        </div>
         <div class="modal-form-actions">
           <button type="submit" class="btn paused-lock">Αποθήκευση</button>
         </div>
@@ -1363,13 +1401,16 @@
   <!-- Modal: Λίστα / Ιστορικό ραντεβού -->
   <div class="modal" id="listModal">
     <div class="modal-content">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
-        <div>
-          <h3 id="listTitle" style="margin:0;">Ραντεβού</h3>
-          <p id="listSubtitle" style="margin:0.35rem 0 0; color: var(--text-muted); font-size: 0.85rem;"></p>
+      <div class="modal-head list-modal-head">
+        <div class="list-modal-titles">
+          <h3 id="listTitle">Ραντεβού</h3>
+          <p id="listSubtitle" class="list-modal-sub"></p>
         </div>
-        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="btn paused-lock" id="listAddBucketBtn" hidden onclick="openBookingToBucket()">προσθήκη</button>
+        <div class="list-modal-actions">
+          <button type="button" class="btn btn-outline list-add-bucket paused-lock" id="listAddBucketBtn" hidden onclick="openBucketModal()">
+            <i data-lucide="plus" size="16" aria-hidden="true"></i>
+            Προσθήκη
+          </button>
           <button type="button" class="icon-close" onclick="closeModal('listModal')" aria-label="Κλείσιμο">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
@@ -1752,7 +1793,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261215bk"></script>
+<script src="manager.js?v=20261217g"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>
