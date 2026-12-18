@@ -429,6 +429,14 @@ document.addEventListener('DOMContentLoaded', () => {
     input.value = '';
     if (file) beginShopLogoEdit(file);
   });
+  document.getElementById('shopLogoThumbBtn')?.addEventListener('click', () => {
+    if (denyIfPaused()) return;
+    openExistingShopLogoEditor();
+  });
+  document.getElementById('shopLogoEditBtn')?.addEventListener('click', () => {
+    if (denyIfPaused()) return;
+    openExistingShopLogoEditor();
+  });
   document.getElementById('mgrLogoZoom')?.addEventListener('input', (event) => {
     mgrLogoEdit.zoom = Math.max(1, Math.min(3, Number(event.target.value) || 1));
     paintMgrLogoEditor();
@@ -10288,6 +10296,7 @@ function updateAppearancePreview(event) {
   const logoBg = document.getElementById('setLogoBg');
   if (logoBg && logoBgOn) logoBg.disabled = !logoBgOn.checked;
   applyLogoBackground(logo, logoBgOn && logoBgOn.checked ? logoBg.value : '');
+  syncShopLogoCard();
 }
 
 const LOGO_MAX_BYTES = 1_500_000;
@@ -10381,13 +10390,77 @@ function exportMgrLogoCrop() {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, out, out);
   ctx.drawImage(img, dx, dy, dw, dh);
-  let quality = 0.92;
-  let dataUrl = canvas.toDataURL('image/jpeg', quality);
-  while (dataUrl.length > LOGO_MAX_BYTES * 1.37 && quality > 0.55) {
-    quality -= 0.08;
-    dataUrl = canvas.toDataURL('image/jpeg', quality);
+  try {
+    let quality = 0.92;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    while (dataUrl.length > LOGO_MAX_BYTES * 1.37 && quality > 0.55) {
+      quality -= 0.08;
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+    }
+    return dataUrl;
+  } catch (err) {
+    return '';
   }
-  return dataUrl;
+}
+
+function currentShopLogoSrc() {
+  const stored = displayLogoUrl(document.getElementById('setLogo')?.value.trim() || '');
+  return logoLocalPreview || stored || '';
+}
+
+function syncShopLogoCard() {
+  const card = document.getElementById('shopLogoCard');
+  const thumb = document.getElementById('shopLogoThumb');
+  if (!card || !thumb) return;
+  const src = currentShopLogoSrc();
+  const fallback = 'logos/quickbook_cropped.png';
+  const hasOwn = !!(src && src !== fallback);
+  card.hidden = !hasOwn;
+  if (!hasOwn) return;
+  thumb.referrerPolicy = 'no-referrer';
+  thumb.onerror = () => {
+    thumb.onerror = null;
+    card.hidden = true;
+  };
+  thumb.src = src;
+  const logoBgOn = document.getElementById('setLogoBgOn');
+  const logoBg = document.getElementById('setLogoBg');
+  applyLogoBackground(thumb, logoBgOn && logoBgOn.checked ? logoBg?.value : '');
+}
+
+function openLogoEditorWithDataUrl(dataUrl, opts = {}) {
+  const src = String(dataUrl || '');
+  const isData = /^data:image\/(png|jpeg|jpg|webp)/i.test(src);
+  const isBlob = /^blob:/i.test(src);
+  const isHttp = /^https?:\/\//i.test(src);
+  if (!isData && !isBlob && !isHttp) {
+    setLogoFileError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
+    showToast('Μόνο PNG, JPG ή WEBP.', true);
+    return;
+  }
+  const view = document.getElementById('mgrLogoEditImg');
+  const zoom = document.getElementById('mgrLogoZoom');
+  const img = new Image();
+  if (isHttp) img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    mgrLogoEdit.img = img;
+    mgrLogoEdit.zoom = 1;
+    mgrLogoEdit.offsetX = 0;
+    mgrLogoEdit.offsetY = 0;
+    if (view) {
+      if (isHttp) view.crossOrigin = 'anonymous';
+      view.src = src;
+    }
+    if (zoom) zoom.value = '1';
+    setMgrLogoEditError(opts.warn || '');
+    openModal('logoEditModal');
+    requestAnimationFrame(paintMgrLogoEditor);
+  };
+  img.onerror = () => {
+    setLogoFileError('Η εικόνα δεν διαβάστηκε.');
+    showToast('Η εικόνα δεν διαβάστηκε.', true);
+  };
+  img.src = src;
 }
 
 async function beginShopLogoEdit(file) {
@@ -10419,35 +10492,46 @@ async function beginShopLogoEdit(file) {
     showToast('Η εικόνα δεν διαβάστηκε.', true);
     return;
   }
-  if (!/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(dataUrl)) {
-    setLogoFileError('Λάθος τύπος αρχείου. Μόνο PNG, JPG ή WEBP.');
-    showToast('Μόνο PNG, JPG ή WEBP.', true);
+  openLogoEditorWithDataUrl(dataUrl);
+}
+
+async function openExistingShopLogoEditor() {
+  if (!currentBusinessCode) return;
+  const src = currentShopLogoSrc();
+  if (!src) {
+    showToast('Δεν υπάρχει ακόμα λογότυπο. Ανέβασε ένα αρχείο.', true);
     return;
   }
-  const view = document.getElementById('mgrLogoEditImg');
-  const zoom = document.getElementById('mgrLogoZoom');
-  const img = new Image();
-  img.onload = () => {
-    mgrLogoEdit.img = img;
-    mgrLogoEdit.zoom = 1;
-    mgrLogoEdit.offsetX = 0;
-    mgrLogoEdit.offsetY = 0;
-    if (view) view.src = dataUrl;
-    if (zoom) zoom.value = '1';
-    setMgrLogoEditError('');
-    openModal('logoEditModal');
-    requestAnimationFrame(paintMgrLogoEditor);
-  };
-  img.onerror = () => {
-    setLogoFileError('Η εικόνα δεν διαβάστηκε.');
-    showToast('Η εικόνα δεν διαβάστηκε.', true);
-  };
-  img.src = dataUrl;
+  setLogoFileError('');
+  if (/^data:image\//i.test(src) || /^blob:/i.test(src)) {
+    openLogoEditorWithDataUrl(src);
+    return;
+  }
+  try {
+    const res = await fetch(src, { mode: 'cors', credentials: 'omit', cache: 'no-cache' });
+    if (!res.ok) throw new Error('fetch');
+    const blob = await res.blob();
+    if (blob.size > LOGO_READ_MAX_BYTES) {
+      setLogoFileError('Η εικόνα είναι πολύ μεγάλη για επεξεργασία.');
+      showToast('Η εικόνα είναι πολύ μεγάλη για επεξεργασία.', true);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(blob);
+    openLogoEditorWithDataUrl(objectUrl);
+  } catch (err) {
+    openLogoEditorWithDataUrl(src, {
+      warn: 'Αν αποτύχει η αποθήκευση, ξανανέβασε το αρχείο (περιορισμός CORS).'
+    });
+  }
 }
 
 async function applyMgrLogoEdit() {
   const dataUrl = exportMgrLogoCrop();
-  if (!dataUrl || dataUrl.length > LOGO_MAX_BYTES * 1.37) {
+  if (!dataUrl) {
+    setMgrLogoEditError('Δεν μπόρεσε να αποθηκευτεί η επεξεργασία. Ξανανέβασε το αρχείο και δοκίμασε ξανά.');
+    return;
+  }
+  if (dataUrl.length > LOGO_MAX_BYTES * 1.37) {
     setMgrLogoEditError('Η εικόνα έμεινε μεγάλη μετά τη συμπίεση. Ζουμάρισε λιγότερο ή διάλεξε άλλη.');
     return;
   }
