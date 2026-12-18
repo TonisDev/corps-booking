@@ -2401,25 +2401,23 @@ body[data-theme="dark"] .block-day-chip.is-on {
   font-weight: 650;
   color: var(--text-color);
 }
-.theme-custom input[type="color"],
-#setColor {
-  width: 100%;
-  height: 2.2rem;
-  min-height: 2.2rem;
-  padding: 0.15rem;
-  border: 1px solid var(--field-border);
-  border-radius: 0.55rem;
-  background: var(--field-bg);
-  cursor: pointer;
-}
 .theme-custom .qb-color,
-.form-group:has(#setColor) .qb-color {
+.form-group:has(#setColor) .qb-color,
+.my-qr-color .qb-color {
   width: 100%;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
 }
-.theme-custom .qb-color input[type="color"],
-.form-group:has(#setColor) .qb-color input[type="color"] {
-  width: 100%;
+.theme-custom .qb-color-swatch,
+.form-group:has(#setColor) .qb-color-swatch,
+.my-qr-color .qb-color-swatch {
+  width: 2.15rem;
+  height: 2.15rem;
+}
+.logo-bg-row .qb-color-swatch {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 .theme-option input:checked + .theme-swatch,
 .theme-option input:focus-visible + .theme-swatch {
@@ -2888,27 +2886,6 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   font-size: 0.86rem;
   font-weight: 650;
   color: var(--text-color);
-}
-.my-qr-color input[type="color"] {
-  width: 2rem;
-  height: 1.7rem;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 0.4rem;
-  background: transparent;
-  cursor: pointer;
-}
-.my-qr-color .qb-color-swatch {
-  width: 2rem;
-  height: 1.7rem;
-  border-radius: 0.4rem;
-}
-.theme-custom .qb-color {
-  width: 100%;
-}
-.theme-custom .qb-color-swatch {
-  width: 100%;
-  height: 2.2rem;
 }
 .my-qr-reset {
   border: 0;
