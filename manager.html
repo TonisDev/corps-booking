@@ -351,14 +351,14 @@
         <nav class="settings-nav" aria-label="Θέματα ρυθμίσεων">
           <input class="field settings-search" id="settingsSearch" type="search" placeholder="Αναζήτηση ρυθμίσεων" autocomplete="off" oninput="filterSettingsNav()">
           <button type="button" class="settings-nav-btn active" data-settings-panel="profile" onclick="showSettingsPanel('profile')">Επιχείρηση</button>
-          <button type="button" class="settings-nav-btn" data-settings-panel="email" onclick="showSettingsPanel('email')">Email</button>
-          <button type="button" class="settings-nav-btn" data-settings-panel="payments" onclick="showSettingsPanel('payments')">Πληρωμές πελατών</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="hours" onclick="showSettingsPanel('hours')">Ωράριο</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="services" onclick="showSettingsPanel('services')">Υπηρεσίες</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="groups" onclick="showSettingsPanel('groups')">Groups</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="form" onclick="showSettingsPanel('form')">Πεδία φόρμας</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="appearance" onclick="showSettingsPanel('appearance')">Εμφάνιση</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="features" onclick="showSettingsPanel('features')">Λειτουργίες</button>
+          <button type="button" class="settings-nav-btn" data-settings-panel="payments" onclick="showSettingsPanel('payments')">Πληρωμές πελατών</button>
+          <button type="button" class="settings-nav-btn" data-settings-panel="email" onclick="showSettingsPanel('email')">Email</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="push" onclick="showSettingsPanel('push')">Ειδοποιήσεις</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="telegram" onclick="showSettingsPanel('telegram')">Telegram</button>
           <button type="button" class="settings-nav-btn" data-settings-panel="calendar" onclick="showSettingsPanel('calendar')">Google Calendar</button>
@@ -408,119 +408,6 @@
               </label>
               <input class="field" type="number" id="setDailyCap" min="0" max="20" step="1" value="0">
               <p class="settings-hint">Άφησε 0 αν δεν θέλεις ημερήσιο όριο.</p>
-            </div>
-          </div>
-
-          <div class="settings-panel" id="settingsPanel-email">
-            <h3 class="settings-panel-title">Email</h3>
-            <p class="settings-hint">Υπενθυμίσεις προς τον πελάτη: σε 3 μέρες, σε 1 μέρα, και «σε λίγο» για την 1 ώρα.</p>
-            <label class="remember-me">
-              <input type="checkbox" id="setEmailRemind3d" checked>
-              3 μέρες πριν
-            </label>
-            <label class="remember-me" style="margin-top:0.65rem;">
-              <input type="checkbox" id="setEmailNotifyCustomer" checked>
-              1 μέρα πριν
-            </label>
-            <label class="remember-me" style="margin-top:0.65rem;">
-              <input type="checkbox" id="setEmailRemind1h" checked>
-              1 ώρα πριν
-            </label>
-            <label class="remember-me with-tip" style="margin-top:0.85rem;">
-              <input type="checkbox" id="setEmailNotify" checked>
-              Email προς εσένα
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας.</span>
-            </label>
-            <label class="remember-me with-tip" style="margin-top:0.85rem;">
-              <input type="checkbox" id="featFeedback" checked onchange="syncFeedbackAskUi()">
-              Email αξιολόγησης μετά τη συνεδρία
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Αν είναι κλειστό, δεν φεύγει αίτημα feedback στον πελάτη. Οι κριτικές που έχουν ήδη έρθει μένουν στο «Το feedback μου».</span>
-            </label>
-            <div id="feedbackAskTextWrap" style="margin-top:0.55rem;">
-              <label for="setFeedbackAskText">Κείμενο αξιολόγησης</label>
-              <textarea class="field" id="setFeedbackAskText" rows="5" maxlength="800" spellcheck="true"></textarea>
-              <p class="settings-hint" style="margin:0.35rem 0 0;">Χρησιμοποίησε <code>{{name}}</code> και <code>{{shop_service}}</code> για όνομα και κατάστημα (με υπηρεσία).</p>
-            </div>
-            <label class="remember-me with-tip" style="margin-top:0.85rem;">
-              <input type="checkbox" id="featFeedbackThanks" checked onchange="syncFeedbackThanksUi()">
-              Ευχαριστήριο μετά το feedback
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Αν είναι κλειστό, μετά την αξιολόγηση δεν φεύγει ευχαριστήριο email στον πελάτη.</span>
-            </label>
-            <div id="feedbackThanksTextWrap" style="margin-top:0.55rem;">
-              <label for="setFeedbackThanksText">Κείμενο ευχαριστηρίου</label>
-              <textarea class="field" id="setFeedbackThanksText" rows="3" maxlength="500" placeholder="Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι."></textarea>
-            </div>
-          </div>
-
-          <div class="settings-panel" id="settingsPanel-payments">
-            <h3 class="settings-panel-title with-tip">Πληρωμές πελατών
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Κάρτες πελατών, λεφτά στο μαγαζί σου μέσω Stripe. Η συνδρομή QuickBook είναι η καρτέλα «Συνδρομή».</span>
-            </h3>
-            <div class="help-box" style="margin-top:0;">
-              <h3>Σύνδεση λογαριασμού</h3>
-              <label class="remember-me with-tip">
-                <input type="checkbox" id="setClientHold">
-                Πληρωμές με κάρτα
-                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>Μόνο για υπηρεσίες με τιμή. Τα χρήματα πηγαίνουν στον δικό σου λογαριασμό Stripe.</span>
-              </label>
-              <p id="connectStatus" class="settings-hint"></p>
-              <button type="button" class="btn btn-outline paused-lock" id="connectStripeBtn" onclick="startStripeConnect()" style="margin-top:0.45rem;">Σύνδεση Stripe (Connect)</button>
-            </div>
-            <div class="help-box">
-              <h3>Επιλογές πελάτη</h3>
-              <p class="settings-hint">Τι μπορεί να διαλέξει ο πελάτης πριν βάλει την κάρτα του. Μπορούν να είναι και οι δύο ανοιχτές.</p>
-              <label class="remember-me" style="margin-top:0.65rem;">
-                <input type="checkbox" id="setPayOnline" checked onchange="syncPaymentHints()">
-                Πληρωμή online
-              </label>
-              <p class="settings-hint">Χρεώνεται τώρα ολόκληρο το ποσό της υπηρεσίας.</p>
-              <label class="remember-me" style="margin-top:0.65rem;">
-                <input type="checkbox" id="setPayShop" checked onchange="syncPaymentHints()">
-                Πληρωμή στο κατάστημα
-              </label>
-              <p class="settings-hint">Αν ο πελάτης έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο μαγαζί. Η κάρτα κρατάει μόνο την εγγύηση και δεν αφαιρείται από την τιμή.</p>
-            </div>
-            <div class="help-box" id="holdRulesBox">
-              <h3 class="with-tip" style="display:flex; align-items:center; gap:0.35rem;">Δέσμευση χρημάτων
-                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" hidden>Για λόγους ασφαλείας και φερεγγυότητας. Αν κάποιος κλείσει ραντεβού και δεν εμφανιστεί χωρίς ενημέρωση, το ποσό που δεσμεύτηκε δεν επιστρέφεται. Αν έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο κατάστημα.</span>
-              </h3>
-              <label class="with-tip" for="setCancelHours" style="display:inline-flex; margin-top:0.35rem;">Επιτρέπεται ακύρωση online, ώρες πριν
-                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                <span class="info-tip-pop" id="cancelHoursTip" hidden>Ο πελάτης ακυρώνει online μέχρι αυτό το όριο. Η εγγύηση δεν επιστρέφεται αν ακυρώσει πιο αργά. Στην πληρωμή online, το ίδιο όριο ισχύει για την επιστροφή του ποσού.</span>
-              </label>
-              <input class="field" type="number" id="setCancelHours" min="0" max="168" value="24" style="max-width:7rem;" oninput="syncPaymentHints()">
-              <p id="holdRulesOff" class="settings-hint" hidden>Η δέσμευση ισχύει όταν είναι ανοιχτή η πληρωμή στο κατάστημα.</p>
-              <div id="holdRulesOn">
-                <fieldset class="deposit-fieldset">
-                  <legend>Ποσό εγγύησης</legend>
-                  <label class="remember-me"><input type="radio" name="depositMode" id="depositModePercent" value="percent" checked onchange="syncDepositModeUi()"> Ποσοστό της τιμής υπηρεσίας</label>
-                  <label class="remember-me" style="margin-top:0.35rem;"><input type="radio" name="depositMode" id="depositModeFixed" value="fixed" onchange="syncDepositModeUi()"> Σταθερό ποσό (€)</label>
-                  <div id="depositPercentWrap" style="margin-top:0.55rem;">
-                    <label for="setDepositPercent">Ποσοστό (%)</label>
-                    <input class="field" type="number" id="setDepositPercent" min="1" max="100" value="50" style="max-width:7rem;">
-                  </div>
-                  <div id="depositFixedWrap" style="margin-top:0.55rem; display:none;">
-                    <label for="setDepositFixed">Ποσό (€)</label>
-                    <input class="field" type="number" id="setDepositFixed" min="0.5" step="0.5" value="1" style="max-width:7rem;">
-                    <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
-                      <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                      <span class="info-tip-pop" hidden>Ελάχιστο 0,50€. Αν η υπηρεσία είναι φθηνότερη, δεσμεύεται όλο το ποσό.</span>
-                    </span>
-                  </div>
-                </fieldset>
-                <label class="with-tip" for="setHoldDays" style="display:inline-flex; margin-top:0.85rem;">Δέσμευση χρημάτων, ημέρες πριν
-                  <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                  <span class="info-tip-pop" id="holdDaysTip" hidden>Τα χρήματα της εγγύησης δεσμεύονται κοντά στο ραντεβού, ώστε να μην μένουν δεμένα στην κάρτα και να μην δημιουργούν πρόβλημα κινητικότητας στον πελάτη. Τυπικά 1 ή 2 ημέρες πριν, ή όσες βάλεις εδώ. Μέχρι τότε αποθηκεύεται μόνο η κάρτα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο.</span>
-                </label>
-                <input class="field" type="number" id="setHoldDays" min="0" max="14" value="2" style="max-width:7rem;" oninput="syncPaymentHints()">
-                <p class="settings-hint" style="margin-top:0.55rem;">0 ημέρες = η δέσμευση γίνεται αμέσως. Αν περάσει η μέρα και δεν πατήσεις «Δεν προσήλθε», η δέσμευση ελευθερώνεται μόνη της.</p>
-              </div>
             </div>
           </div>
 
@@ -784,6 +671,119 @@
               <input type="checkbox" id="featInstagram" checked>
               Κουμπί «Share»
             </label>
+          </div>
+
+          <div class="settings-panel" id="settingsPanel-payments">
+            <h3 class="settings-panel-title with-tip">Πληρωμές πελατών
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Κάρτες πελατών, λεφτά στο μαγαζί σου μέσω Stripe. Η συνδρομή QuickBook είναι η καρτέλα «Συνδρομή».</span>
+            </h3>
+            <div class="help-box" style="margin-top:0;">
+              <h3>Σύνδεση λογαριασμού</h3>
+              <label class="remember-me with-tip">
+                <input type="checkbox" id="setClientHold">
+                Πληρωμές με κάρτα
+                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                <span class="info-tip-pop" hidden>Μόνο για υπηρεσίες με τιμή. Τα χρήματα πηγαίνουν στον δικό σου λογαριασμό Stripe.</span>
+              </label>
+              <p id="connectStatus" class="settings-hint"></p>
+              <button type="button" class="btn btn-outline paused-lock" id="connectStripeBtn" onclick="startStripeConnect()" style="margin-top:0.45rem;">Σύνδεση Stripe (Connect)</button>
+            </div>
+            <div class="help-box">
+              <h3>Επιλογές πελάτη</h3>
+              <p class="settings-hint">Τι μπορεί να διαλέξει ο πελάτης πριν βάλει την κάρτα του. Μπορούν να είναι και οι δύο ανοιχτές.</p>
+              <label class="remember-me" style="margin-top:0.65rem;">
+                <input type="checkbox" id="setPayOnline" checked onchange="syncPaymentHints()">
+                Πληρωμή online
+              </label>
+              <p class="settings-hint">Χρεώνεται τώρα ολόκληρο το ποσό της υπηρεσίας.</p>
+              <label class="remember-me" style="margin-top:0.65rem;">
+                <input type="checkbox" id="setPayShop" checked onchange="syncPaymentHints()">
+                Πληρωμή στο κατάστημα
+              </label>
+              <p class="settings-hint">Αν ο πελάτης έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο μαγαζί. Η κάρτα κρατάει μόνο την εγγύηση και δεν αφαιρείται από την τιμή.</p>
+            </div>
+            <div class="help-box" id="holdRulesBox">
+              <h3 class="with-tip" style="display:flex; align-items:center; gap:0.35rem;">Δέσμευση χρημάτων
+                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                <span class="info-tip-pop" hidden>Για λόγους ασφαλείας και φερεγγυότητας. Αν κάποιος κλείσει ραντεβού και δεν εμφανιστεί χωρίς ενημέρωση, το ποσό που δεσμεύτηκε δεν επιστρέφεται. Αν έρθει κανονικά, η εγγύηση επιστρέφεται και πληρώνει όλο το ποσό στο κατάστημα.</span>
+              </h3>
+              <label class="with-tip" for="setCancelHours" style="display:inline-flex; margin-top:0.35rem;">Επιτρέπεται ακύρωση online, ώρες πριν
+                <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                <span class="info-tip-pop" id="cancelHoursTip" hidden>Ο πελάτης ακυρώνει online μέχρι αυτό το όριο. Η εγγύηση δεν επιστρέφεται αν ακυρώσει πιο αργά. Στην πληρωμή online, το ίδιο όριο ισχύει για την επιστροφή του ποσού.</span>
+              </label>
+              <input class="field" type="number" id="setCancelHours" min="0" max="168" value="24" style="max-width:7rem;" oninput="syncPaymentHints()">
+              <p id="holdRulesOff" class="settings-hint" hidden>Η δέσμευση ισχύει όταν είναι ανοιχτή η πληρωμή στο κατάστημα.</p>
+              <div id="holdRulesOn">
+                <fieldset class="deposit-fieldset">
+                  <legend>Ποσό εγγύησης</legend>
+                  <label class="remember-me"><input type="radio" name="depositMode" id="depositModePercent" value="percent" checked onchange="syncDepositModeUi()"> Ποσοστό της τιμής υπηρεσίας</label>
+                  <label class="remember-me" style="margin-top:0.35rem;"><input type="radio" name="depositMode" id="depositModeFixed" value="fixed" onchange="syncDepositModeUi()"> Σταθερό ποσό (€)</label>
+                  <div id="depositPercentWrap" style="margin-top:0.55rem;">
+                    <label for="setDepositPercent">Ποσοστό (%)</label>
+                    <input class="field" type="number" id="setDepositPercent" min="1" max="100" value="50" style="max-width:7rem;">
+                  </div>
+                  <div id="depositFixedWrap" style="margin-top:0.55rem; display:none;">
+                    <label for="setDepositFixed">Ποσό (€)</label>
+                    <input class="field" type="number" id="setDepositFixed" min="0.5" step="0.5" value="1" style="max-width:7rem;">
+                    <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
+                      <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                      <span class="info-tip-pop" hidden>Ελάχιστο 0,50€. Αν η υπηρεσία είναι φθηνότερη, δεσμεύεται όλο το ποσό.</span>
+                    </span>
+                  </div>
+                </fieldset>
+                <label class="with-tip" for="setHoldDays" style="display:inline-flex; margin-top:0.85rem;">Δέσμευση χρημάτων, ημέρες πριν
+                  <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                  <span class="info-tip-pop" id="holdDaysTip" hidden>Τα χρήματα της εγγύησης δεσμεύονται κοντά στο ραντεβού, ώστε να μην μένουν δεμένα στην κάρτα και να μην δημιουργούν πρόβλημα κινητικότητας στον πελάτη. Τυπικά 1 ή 2 ημέρες πριν, ή όσες βάλεις εδώ. Μέχρι τότε αποθηκεύεται μόνο η κάρτα. Αν την ώρα της δέσμευσης η κάρτα δεν έχει το ποσό, το ραντεβού γίνεται εκκρεμές (αδυναμία εγγύησης) και ενημερώνεστε και οι δύο.</span>
+                </label>
+                <input class="field" type="number" id="setHoldDays" min="0" max="14" value="2" style="max-width:7rem;" oninput="syncPaymentHints()">
+                <p class="settings-hint" style="margin-top:0.55rem;">0 ημέρες = η δέσμευση γίνεται αμέσως. Αν περάσει η μέρα και δεν πατήσεις «Δεν προσήλθε», η δέσμευση ελευθερώνεται μόνη της.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-panel" id="settingsPanel-email">
+            <h3 class="settings-panel-title">Email</h3>
+            <p class="settings-hint">Υπενθυμίσεις προς τον πελάτη: σε 3 μέρες, σε 1 μέρα, και «σε λίγο» για την 1 ώρα.</p>
+            <label class="remember-me">
+              <input type="checkbox" id="setEmailRemind3d" checked>
+              3 μέρες πριν
+            </label>
+            <label class="remember-me" style="margin-top:0.65rem;">
+              <input type="checkbox" id="setEmailNotifyCustomer" checked>
+              1 μέρα πριν
+            </label>
+            <label class="remember-me" style="margin-top:0.65rem;">
+              <input type="checkbox" id="setEmailRemind1h" checked>
+              1 ώρα πριν
+            </label>
+            <label class="remember-me with-tip" style="margin-top:0.85rem;">
+              <input type="checkbox" id="setEmailNotify" checked>
+              Email προς εσένα
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Πρωινό email με τα ραντεβού της επόμενης μέρας.</span>
+            </label>
+            <label class="remember-me with-tip" style="margin-top:0.85rem;">
+              <input type="checkbox" id="featFeedback" checked onchange="syncFeedbackAskUi()">
+              Email αξιολόγησης μετά τη συνεδρία
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Αν είναι κλειστό, δεν φεύγει αίτημα feedback στον πελάτη. Οι κριτικές που έχουν ήδη έρθει μένουν στο «Το feedback μου».</span>
+            </label>
+            <div id="feedbackAskTextWrap" style="margin-top:0.55rem;">
+              <label for="setFeedbackAskText">Κείμενο αξιολόγησης</label>
+              <textarea class="field" id="setFeedbackAskText" rows="5" maxlength="800" spellcheck="true"></textarea>
+              <p class="settings-hint" style="margin:0.35rem 0 0;">Χρησιμοποίησε <code>{{name}}</code> και <code>{{shop_service}}</code> για όνομα και κατάστημα (με υπηρεσία).</p>
+            </div>
+            <label class="remember-me with-tip" style="margin-top:0.85rem;">
+              <input type="checkbox" id="featFeedbackThanks" checked onchange="syncFeedbackThanksUi()">
+              Ευχαριστήριο μετά το feedback
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Αν είναι κλειστό, μετά την αξιολόγηση δεν φεύγει ευχαριστήριο email στον πελάτη.</span>
+            </label>
+            <div id="feedbackThanksTextWrap" style="margin-top:0.55rem;">
+              <label for="setFeedbackThanksText">Κείμενο ευχαριστηρίου</label>
+              <textarea class="field" id="setFeedbackThanksText" rows="3" maxlength="500" placeholder="Ευχαριστούμε για το feedback σας. Η γνώμη σας μας βοηθάει να γινόμαστε καλύτεροι."></textarea>
+            </div>
           </div>
 
           <div class="settings-panel" id="settingsPanel-push">
