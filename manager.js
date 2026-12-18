@@ -195,7 +195,7 @@ async function enqueueOutbox(entry) {
 }
 
 async function flushOutbox() {
-  if (outboxFlushing || !currentBusinessCode || !currentSessionToken) return;
+  if (outboxFlushing || !currentBusinessCode) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   outboxFlushing = true;
   let hadWork = false;
@@ -245,7 +245,7 @@ async function flushOutbox() {
 
 window.addEventListener('online', () => {
   flushOutbox().then(() => {
-    if (currentBusinessCode && currentSessionToken) fetchAppointments();
+    if (currentBusinessCode) fetchAppointments();
   });
 });
 window.addEventListener('offline', () => {
@@ -287,7 +287,12 @@ function formatServiceLabel(service) {
 }
 
 let currentBusinessCode = localStorage.getItem('biz_code') || sessionStorage.getItem('biz_code') || '';
-let currentSessionToken = localStorage.getItem('session_token') || sessionStorage.getItem('session_token') || '';
+// Session σε HttpOnly cookie (qb_mgr) — όχι στο JS. Καθαρίζουμε παλιά Bearer tokens από storage.
+try {
+  localStorage.removeItem('session_token');
+  sessionStorage.removeItem('session_token');
+} catch (err) {}
+
 let currentTenantData = null;
 /** Πλήρη tones ανά θέμα (όπως signup) · brand για το κύριο χρώμα φόρμας. */
 const CLIENT_THEME_TONES = {
@@ -575,7 +580,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const authPolluted = ['reset', 'verify', 'code', 'billing', 'connect'].some((name) => authParams.getAll(name).length > 1);
   if (authPolluted) {
     history.replaceState({}, '', location.pathname);
-  } else if (currentBusinessCode && currentSessionToken && !authParams.get('reset') && !authParams.get('verify')) {
+  } else if (currentBusinessCode && !authParams.get('reset') && !authParams.get('verify')) {
     loadDashboard(currentBusinessCode);
   } else {
     const rememberEl = document.getElementById('rememberMe');
@@ -644,14 +649,16 @@ window.addEventListener('popstate', () => {
   if (top) hideOverlay(top.kind, top.id);
 });
 
-// Προσθέτει πάντα το session token· 401 = λήξη → logout.
+// Session μέσω HttpOnly cookie (credentials)· 401 = λήξη → logout.
 async function adminFetch(pathAndQuery, options = {}) {
-  const headers = Object.assign({}, options.headers || {}, {
-    'Authorization': `Bearer ${currentSessionToken}`
-  });
+  const headers = Object.assign({}, options.headers || {});
   let res;
   try {
-    res = await fetch(`${WORKER_URL}${pathAndQuery}`, { ...options, headers });
+    res = await fetch(`${WORKER_URL}${pathAndQuery}`, {
+      ...options,
+      headers,
+      credentials: 'include'
+    });
   } catch (err) {
     setAppOffline(true, { toast: true, message: OFFLINE_VIEW_MSG });
     const netErr = new Error(err && err.message ? err.message : 'Failed to fetch');
@@ -864,7 +871,7 @@ async function changeOwnPassword() {
     document.getElementById('currentPassword').value = '';
     document.getElementById('newPassword').value = '';
     document.getElementById('newPassword2').value = '';
-    showToast('Ο κωδικός άλλαξε.');
+    handleLogout(data.message || 'Ο κωδικός άλλαξε. Συνδέσου ξανά σε όλες τις συσκευές.');
   } catch (err) {
     if (err.message !== 'Unauthorized') showToast(err.message || 'Σφάλμα αλλαγής κωδικού.', true);
   }
@@ -898,14 +905,13 @@ function openPublicPage() {
 }
 
 // [SECTION: JS-AUTH]
-function writeAuth(code, token, remember) {
+function writeAuth(code, remember) {
   localStorage.removeItem('biz_code');
   localStorage.removeItem('session_token');
   sessionStorage.removeItem('biz_code');
   sessionStorage.removeItem('session_token');
   const store = remember ? localStorage : sessionStorage;
   store.setItem('biz_code', code);
-  store.setItem('session_token', token);
   localStorage.setItem('remember_me', remember ? '1' : '0');
 }
 
@@ -914,6 +920,15 @@ function clearAuth() {
   localStorage.removeItem('session_token');
   sessionStorage.removeItem('biz_code');
   sessionStorage.removeItem('session_token');
+}
+
+async function clearManagerSessionCookie() {
+  try {
+    await fetch(`${WORKER_URL}/api/admin/logout`, {
+      method: 'POST',
+      credentials: 'include'
+    });
+  } catch (err) {}
 }
 
 async function handleLogin(event) {
@@ -939,20 +954,20 @@ async function handleLogin(event) {
     const res = await fetch(`${WORKER_URL}/api/admin/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ business_code: code, password: pass, remember })
     });
     const data = await res.json();
 
-    if (!res.ok || !data.token) {
+    if (!res.ok || !data.success) {
       const failure = new Error(data.error || (res.status === 429 ? 'Πολλές προσπάθειες. Περίμενε λίγο.' : 'Αποτυχία σύνδεσης'));
       failure.warning = Boolean(data.warning);
       failure.unverified = data.code === 'email_unverified';
       throw failure;
     }
 
-    writeAuth(code, data.token, remember);
+    writeAuth(code, remember);
     currentBusinessCode = code;
-    currentSessionToken = data.token;
     loadDashboard(code);
   } catch (err) {
     errorEl.style.color = err.warning ? '#b45309' : '#dc2626';
@@ -1350,16 +1365,19 @@ async function handleResetPassword(event) {
     const res = await fetch(`${WORKER_URL}/api/admin/reset-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ token: pendingResetToken, password })
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'Ο κωδικός δεν άλλαξε.');
     pendingResetToken = '';
+    clearAuth();
+    currentBusinessCode = '';
     if (data.business_code) document.getElementById('loginCode').value = data.business_code;
     document.getElementById('loginPass').value = '';
     showLoginForm();
     const errorEl = document.getElementById('loginError');
-    errorEl.textContent = 'Ο κωδικός άλλαξε. Συνδέσου με τον νέο.';
+    errorEl.textContent = 'Ο κωδικός άλλαξε. Συνδέσου με τον νέο σε όλες τις συσκευές.';
     errorEl.style.color = '#166534';
     errorEl.style.display = 'block';
   } catch (err) {
@@ -1367,14 +1385,14 @@ async function handleResetPassword(event) {
   }
 }
 
-function handleLogout(message) {
+async function handleLogout(message) {
   clearAuth();
   currentBusinessCode = '';
-  currentSessionToken = '';
   if (message) {
     // Δείχνουμε το μήνυμα στην οθόνη login μετά το reload.
     sessionStorage.setItem('logout_message', message);
   }
+  await clearManagerSessionCookie();
   location.reload();
 }
 
@@ -1780,7 +1798,7 @@ async function finishWelcomeTour(openInstall) {
     if (localStorage.getItem('qb_welcome_due') === code) localStorage.removeItem('qb_welcome_due');
   } catch (err) {}
   if (currentTenantData) currentTenantData.welcome_pending = 0;
-  if (code && currentSessionToken) {
+  if (code) {
     try {
       await adminFetch(`/api/${code}/admin/welcome-seen`, { method: 'POST' });
     } catch (err) {}
@@ -3574,7 +3592,7 @@ function schedulePersistFeedbackSeen(iso) {
 
 async function persistFeedbackSeen(iso) {
   const next = mergeFeedbackSeenAt(feedbackSeenAt, iso);
-  if (!next || !currentBusinessCode || !currentSessionToken) return;
+  if (!next || !currentBusinessCode) return;
   feedbackSeenAt = next;
   writeLocalFeedbackSeenAt(next);
   try {
@@ -4832,14 +4850,14 @@ function stripReminderTitleTime(text) {
 }
 
 function reminderAlertBeforeMinsOf(item) {
-  if (!item) return 60;
+  if (!item) return 0;
   if (item.reminder_alert_before_mins != null && item.reminder_alert_before_mins !== '') {
     const n = Number(item.reminder_alert_before_mins);
     if (Number.isFinite(n) && n >= 0) return Math.min(7 * 24 * 60, Math.floor(n));
   }
   const eventMins = clockToMinutes(String(item.start_time || '').slice(0, 5));
   const alertMins = clockToMinutes(String(item.reminder_alert_time || item.start_time || '').slice(0, 5));
-  if (eventMins == null || alertMins == null) return 60;
+  if (eventMins == null || alertMins == null) return 0;
   return Math.max(0, eventMins - alertMins);
 }
 
@@ -7036,7 +7054,7 @@ function openReminderModal(slot, item) {
   } else {
     eventTime = reminderDefaultTime();
   }
-  const beforeMins = item ? reminderAlertBeforeMinsOf(item) : 60;
+  const beforeMins = item ? reminderAlertBeforeMinsOf(item) : 0;
   reminderEventClock.outside = true;
   reminderAlertClock.outside = true;
   setReminderEventTimeValue(eventTime);
@@ -7716,7 +7734,7 @@ function paymentRows() {
 }
 
 async function refreshQuestionBadge() {
-  if (!currentBusinessCode || !currentSessionToken) return;
+  if (!currentBusinessCode) return;
   try {
     const res = await adminFetch(`/api/${currentBusinessCode}/admin/questions`);
     if (!res.ok) return;
