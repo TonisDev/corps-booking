@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261217j">
+    <link rel="stylesheet" href="manager_style.css?v=20261217o">
 </head>
 <body data-theme="light">
 
@@ -1170,6 +1170,11 @@
           </div>
           <div class="form-group" id="bookTimeGroup">
             <label>Ώρα Έναρξης</label>
+            <span class="with-tip book-outside-wrap book-outside-wrap--above">
+              <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Ξεκλείδωσε ώρες εκτός ωραρίου</button>
+              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+              <span class="info-tip-pop" hidden>Ξεκλειδώνει ώρες εκτός του κανονικού ωραρίου. Ξαναπάτα για να μείνουν μόνο οι ώρες εντός ωραρίου.</span>
+            </span>
             <div id="bookTimePicker" class="book-time-picker"></div>
             <p class="book-past-warn" id="bookTimeWarn" role="status" hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3.2 1.8 21h20.4L12 3.2zm0 6.2c.4 0 .7.3.7.7v4.6c0 .4-.3.7-.7.7s-.7-.3-.7-.7V10.1c0-.4.3-.7.7-.7zm0 8.1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8z"/></svg>
@@ -1177,17 +1182,17 @@
             </p>
             <input type="hidden" id="bookHour" value="">
             <input type="hidden" id="bookMinute" value="">
-            <span class="with-tip book-outside-wrap">
-              <button type="button" class="book-outside-toggle" id="bookOutsideToggle">Εκτός ωραρίου</button>
-              <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-              <span class="info-tip-pop" hidden>Πάτησε εδώ για να ανοίξεις ώρες που κανονικά είναι εκτός του ωραρίου σου.</span>
-            </span>
             <p class="muted" id="bookTimeHint" style="margin:0.35rem 0 0;" hidden></p>
           </div>
         </div>
+        <div class="book-bucket-fab-slot" id="bookBucketSlot" hidden>
+          <button type="button" class="book-bucket-fab paused-lock" id="bookBucketBtn" onclick="saveBookingToBucket()" aria-label="Προσθήκη στο Bucket List">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 7h16l-1.2 12.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8L4 7zm4-3h8l1 2H7l1-2z"/></svg>
+            <span>Στο Bucket</span>
+          </button>
+        </div>
         </div>
         <div class="modal-form-actions book-save-actions">
-          <button type="button" class="book-bucket-btn paused-lock" id="bookBucketBtn" onclick="saveBookingToBucket()" disabled>προσθήκη στο bucket</button>
           <button type="submit" class="btn paused-lock" id="bookSaveBtn" disabled>Αποθήκευση</button>
         </div>
       </form>
@@ -1793,7 +1798,7 @@
 </div>
 <script src="color-picker.js?v=20261208b"></script>
 <script src="shop-url.js?v=20261210i"></script>
-<script src="manager.js?v=20261217i"></script>
+<script src="manager.js?v=20261217l"></script>
 
   <p class="rhapsodus-stamp">Powered by <strong>Rhapsodus</strong></p>
   <button type="button" id="newToast" class="new-toast" hidden>Νέο αίτημα</button>

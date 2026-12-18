@@ -370,7 +370,19 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('bookDate')?.addEventListener('change', () => renderBookTimePicker());
   document.getElementById('bookOutsideToggle')?.addEventListener('click', () => {
-    renderBookTimePicker({ outside: !bookClock.outside });
+    const nextOutside = !bookClock.outside;
+    // Κλείδωμα πάλι εντός ωραρίου: καθάρισε ώρα αν ήταν εκτός, αλλιώς ξανανοίγει αυτόματα.
+    if (!nextOutside) {
+      const mins = selectedClockMinutes('bookHour', 'bookMinute');
+      const date = document.getElementById('bookDate')?.value || '';
+      const working = /^\d{4}-\d{2}-\d{2}$/.test(date)
+        ? slotsFromShifts(shiftsForDate(date), 15)
+        : defaultShopQuarterSlots();
+      if (mins != null && !working.includes(mins)) {
+        applyClockMinutes('bookHour', 'bookMinute', NaN);
+      }
+    }
+    renderBookTimePicker({ outside: nextOutside });
   });
   document.getElementById('gNewDate')?.addEventListener('change', () => {
     renderGroupSessionTimePicker();
@@ -384,6 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderContactSuggest();
   });
   document.getElementById('custName')?.addEventListener('keydown', contactSuggestKey);
+  document.getElementById('bookingService')?.addEventListener('change', syncBookSaveState);
   document.getElementById('bucketName')?.addEventListener('input', () => {
     syncBucketSaveState();
     renderBucketContactSuggest();
@@ -2381,11 +2394,19 @@ function applyFeatureUi() {
   applyPausedUi();
   const bucketOn = featureOn('bucket');
   const igOn = featureOn('instagram');
-  ['bookBucketBtn', 'listAddBucketBtn'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.style.display = bucketOn ? '' : 'none';
-  });
+  const listBucket = document.getElementById('listAddBucketBtn');
+  if (listBucket) listBucket.style.display = bucketOn ? '' : 'none';
+  if (!bucketOn) {
+    const bookBucket = document.getElementById('bookBucketBtn');
+    const bookSlot = document.getElementById('bookBucketSlot');
+    if (bookSlot) bookSlot.hidden = true;
+    if (bookBucket) {
+      bookBucket.disabled = true;
+      bookBucket.classList.remove('is-ready');
+    }
+  } else {
+    syncBookSaveState();
+  }
   const unsCard = document.querySelector('.stat-card[onclick*="unscheduled"]');
   if (unsCard) unsCard.style.display = bucketOn ? '' : 'none';
   document.querySelectorAll('[onclick="copyInstagramPack()"], [data-feature="instagram"]').forEach((el) => {
@@ -4202,6 +4223,8 @@ const bookClock = {
   picker: 'bookTimePicker',
   hint: 'bookTimeHint',
   toggle: 'bookOutsideToggle',
+  toggleLabelOff: 'Ξεκλείδωσε ώρες εκτός ωραρίου',
+  toggleLabelOn: 'Μόνο ώρες εντός ωραρίου',
   hour: 'bookHour',
   minute: 'bookMinute',
   date: 'bookDate',
@@ -4393,11 +4416,25 @@ function canScheduleBooking() {
   return !!(name && optionalBookDate() && currentBookTimeValue());
 }
 
+/** Βασικά για Bucket: όνομα + υπηρεσία (η υπηρεσία έχει σχεδόν πάντα default). */
+function canBucketBooking() {
+  if (!featureOn('bucket')) return false;
+  const name = document.getElementById('custName')?.value.trim();
+  const service = document.getElementById('bookingService')?.value;
+  return !!(name && service);
+}
+
 function syncBookSaveState() {
   const btn = document.getElementById('bookSaveBtn');
   if (btn) btn.disabled = !canScheduleBooking();
   const bucketBtn = document.getElementById('bookBucketBtn');
-  if (bucketBtn) bucketBtn.disabled = !document.getElementById('custName')?.value.trim();
+  const bucketSlot = document.getElementById('bookBucketSlot');
+  const ready = canBucketBooking();
+  if (bucketSlot) bucketSlot.hidden = !ready;
+  if (bucketBtn) {
+    bucketBtn.disabled = !ready;
+    bucketBtn.classList.toggle('is-ready', ready);
+  }
 }
 
 let bookWheelLock = 0;
@@ -4523,9 +4560,15 @@ function renderClockPicker(spec, opts) {
   if (toggle) {
     toggle.hidden = !!spec.anyTime;
     toggle.classList.toggle('is-on', !!spec.outside);
+    if (spec.toggleLabelOff || spec.toggleLabelOn) {
+      toggle.textContent = spec.outside
+        ? (spec.toggleLabelOn || 'Μόνο ώρες εντός ωραρίου')
+        : (spec.toggleLabelOff || 'Ξεκλείδωσε ώρες εκτός ωραρίου');
+    }
   }
   if (dated && !working.length && !spec.outside && !spec.anyTime) {
-    picker.innerHTML = '<p class="muted" style="margin:0;">Κλειστή μέρα. Πάτα «Εκτός ωραρίου» για να διαλέξεις ώρα.</p>';
+    const unlockLabel = spec.toggleLabelOff || 'Ξεκλείδωσε ώρες εκτός ωραρίου';
+    picker.innerHTML = `<p class="muted" style="margin:0;">Κλειστή μέρα. Πάτα «${escapeHtml(unlockLabel)}» για να διαλέξεις ώρα.</p>`;
     if (hint) hint.textContent = 'Αυτή η μέρα είναι κλειστή στο ωράριο.';
     if (spec.hour === 'bookHour') {
       syncBookPastWarning();
@@ -5173,6 +5216,47 @@ function schedulePaintCalendarToolbarTitle() {
   window.setTimeout(paintCalendarToolbarTitle, 60);
 }
 
+/** Κλικ «Σήμερα»: τονισμός στήλης + scroll ώστε να φαίνεται το πρόγραμμα. */
+function focusCalendarToday() {
+  const todayBtn = document.querySelector('#calendarControls [data-cal-action="today"]');
+  if (todayBtn) {
+    todayBtn.classList.remove('is-today-flash');
+    void todayBtn.offsetWidth;
+    todayBtn.classList.add('is-today-flash');
+    window.setTimeout(() => todayBtn.classList.remove('is-today-flash'), 950);
+  }
+  const root = document.getElementById('calendar');
+  if (root) {
+    root.classList.remove('is-today-pulse');
+    void root.offsetWidth;
+    root.classList.add('is-today-pulse');
+    window.setTimeout(() => root.classList.remove('is-today-pulse'), 1100);
+  }
+  scheduleFitTimedGrid({ forceReveal: true });
+  try {
+    if (calendar && typeof calendar.scrollToTime === 'function') {
+      calendar.scrollToTime(calendarScrollTime());
+    }
+  } catch (err) {}
+  window.setTimeout(() => {
+    const board = document.getElementById('phoneWeekBoard');
+    const todayLine = board && !board.hidden ? board.querySelector('.week-line.is-today') : null;
+    if (todayLine) {
+      todayLine.classList.remove('is-today-pulse');
+      void todayLine.offsetWidth;
+      todayLine.classList.add('is-today-pulse');
+      todayLine.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      window.setTimeout(() => todayLine.classList.remove('is-today-pulse'), 1100);
+      return;
+    }
+    // Desktop εβδομάδα: φέρε τη στήλη σήμερα στο οπτικό πεδίο αν χρειάζεται.
+    const todayCol = root && root.querySelector('.fc-timegrid-col.fc-day-today, .fc-daygrid-day.fc-day-today');
+    if (todayCol) {
+      todayCol.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    }
+  }, 80);
+}
+
 function bindCalendarControls() {
   const bar = document.getElementById('calendarControls');
   if (!bar || bar.dataset.bound === '1') return;
@@ -5184,6 +5268,8 @@ function bindCalendarControls() {
     if (action === 'today') {
       calendar.today();
       syncCalendarControls();
+      syncPhoneWeekBoard();
+      focusCalendarToday();
       return;
     }
     const view = btn.getAttribute('data-cal-view');
@@ -8923,7 +9009,7 @@ async function saveBookingToBucket() {
 async function handleManualBooking(e) {
   e.preventDefault();
   if (!canScheduleBooking()) {
-    showToast('Για να μπει στο πρόγραμμα χρειάζονται όνομα, ημερομηνία και ώρα. Αλλιώς πάτα «προσθήκη στο bucket».', true);
+    showToast('Για να μπει στο πρόγραμμα χρειάζονται όνομα, ημερομηνία και ώρα. Αλλιώς πάτα «Στο Bucket».', true);
     syncBookSaveState();
     return;
   }
