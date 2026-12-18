@@ -5070,6 +5070,18 @@ function timeHitsMiddayGap(dateStr, startMins, endMins) {
   return middayGapsForDate(dateStr).some((gap) => startMins < gap.end && endMins > gap.start);
 }
 
+/** Πάνω από τόσα ραντεβού/μέρα στο κινητό «Εβδ.» → σύνοψη αντί για όλα τα chips. */
+const PHONE_WEEK_CHIP_MAX = 5;
+
+function openPhoneWeekDay(dateStr) {
+  if (!calendar || !/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return;
+  calendar.changeView('timeGridDay', dateStr);
+  syncCalendarControls();
+  syncPhoneWeekBoard();
+  schedulePaintCalendarToolbarTitle();
+  scheduleFitTimedGrid({ forceReveal: true });
+}
+
 function syncPhoneWeekBoard() {
   const board = document.getElementById('phoneWeekBoard');
   if (!board || !calendar) return;
@@ -5094,16 +5106,26 @@ function syncPhoneWeekBoard() {
       .filter((item) => item.start_time)
       .filter((item) => item.status !== 'REJECTED' && item.status !== 'CANCELLED' && item.status !== 'NO_SHOW')
       .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
-    const aptHtml = apts.length
-      ? apts.map((item) => {
-        const time = String(item.start_time || '').slice(0, 5);
-        const name = item.status === 'BLOCKED' ? 'Κλειστό' : (item.status === 'REMINDER' ? reminderTitle(item) : customerFirstName(item.customer_name));
-        const ink = item.status === 'REMINDER' ? '#334155' : '#fff';
-        return `<button type="button" class="week-chip" data-id="${escapeHtml(item.id)}" data-date="${escapeHtml(dateStr)}" style="background-color:${monthDotColor(item.status)};color:${ink}">${escapeHtml(name)} ${escapeHtml(time)}</button>`;
-      }).join('')
-      : '<span class="week-empty">—</span>';
+    let aptHtml = '<span class="week-empty">—</span>';
+    let dense = false;
+    if (apts.length) {
+      dense = apts.length > PHONE_WEEK_CHIP_MAX;
+      if (dense) {
+        const first = String(apts[0].start_time || '').slice(0, 5);
+        const last = String(apts[apts.length - 1].start_time || '').slice(0, 5);
+        const range = first && last ? ` · ${first}–${last}` : '';
+        aptHtml = `<button type="button" class="week-day-summary" data-date="${escapeHtml(dateStr)}" title="Άνοιγμα ημέρας">${apts.length} ραντ.${escapeHtml(range)}</button>`;
+      } else {
+        aptHtml = apts.map((item) => {
+          const time = String(item.start_time || '').slice(0, 5);
+          const name = item.status === 'BLOCKED' ? 'Κλειστό' : (item.status === 'REMINDER' ? reminderTitle(item) : customerFirstName(item.customer_name));
+          const ink = item.status === 'REMINDER' ? '#334155' : '#fff';
+          return `<button type="button" class="week-chip" data-id="${escapeHtml(item.id)}" data-date="${escapeHtml(dateStr)}" style="background-color:${monthDotColor(item.status)};color:${ink}">${escapeHtml(name)} ${escapeHtml(time)}</button>`;
+        }).join('');
+      }
+    }
     rows.push(`
-      <div class="week-line${dateStr === today ? ' is-today' : ''}">
+      <div class="week-line${dateStr === today ? ' is-today' : ''}${dense ? ' is-dense' : ''}">
         <button type="button" class="week-line-label" data-date="${dateStr}">${outside ? '<span class="outside-mark">εκτός</span>' : ''}<span>${escapeHtml(label)}</span><strong>${day.getDate()}</strong></button>
         <div class="week-day-apts">${aptHtml}</div>
       </div>
@@ -5114,10 +5136,23 @@ function syncPhoneWeekBoard() {
     line.addEventListener('click', (event) => {
       if (calendarClickIgnored()) return;
       if (event.target.closest('.week-chip')) return;
+      if (event.target.closest('.week-day-summary')) return;
       const btn = line.querySelector('.week-line-label');
-      const [y, m, d] = String(btn && btn.getAttribute('data-date') || '').split('-').map(Number);
+      const dateStr = btn && btn.getAttribute('data-date');
+      const [y, m, d] = String(dateStr || '').split('-').map(Number);
       if (!y || !m || !d) return;
+      if (line.classList.contains('is-dense')) {
+        openPhoneWeekDay(dateStr);
+        return;
+      }
       openSlotChoice({ date: new Date(y, m - 1, d, 12, 0, 0), view: { type: 'dayGridWeek' } });
+    });
+  });
+  board.querySelectorAll('.week-day-summary').forEach((btn) => {
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (calendarClickIgnored()) return;
+      openPhoneWeekDay(btn.getAttribute('data-date'));
     });
   });
   board.querySelectorAll('.week-chip').forEach((btn) => {

@@ -3246,6 +3246,26 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   text-align: left;
   cursor: pointer;
 }
+.week-day-summary {
+  border: 1px solid var(--border-color);
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--field-bg) 70%, var(--card-bg));
+  color: var(--text-color);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 0.4rem 0.55rem;
+  max-width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.week-line.is-dense .week-day-summary:hover,
+.week-line.is-dense .week-day-summary:focus-visible {
+  border-color: #4f46e5;
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #4f46e5 22%, transparent);
+}
 .week-empty { color: var(--text-muted); font-size: 0.8rem; padding-left: 0.15rem; }
 .week-hour {
   border: 0;
@@ -4316,6 +4336,7 @@ body:has(#toast.show):has(#newToast:not([hidden])) .feedback-toast { bottom: 10r
   #calendar .fc-scroller,
   #calendar .fc-event,
   #phoneWeekBoard .week-chip,
+  #phoneWeekBoard .week-day-summary,
   #phoneWeekBoard .week-line-label {
     touch-action: manipulation;
   }
