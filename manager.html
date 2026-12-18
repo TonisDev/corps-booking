@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js" integrity="sha384-5JIwZN3kuxX2zKsavvNmbZ3zhZZMUtu/eQiK3BbXukpSXp0Cd2ZP4OAYKx7mrPgI" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" integrity="sha384-uTYyvsSSUZeaPhb5RbKlQa0zY/WpX/QHfvg2mczXyBQOpkWPEDy9lczyp+w7SKXu" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
-    <link rel="stylesheet" href="manager_style.css?v=20261218e">
+    <link rel="stylesheet" href="manager_style.css?v=20261218f">
 </head>
 <body data-theme="light">
 
@@ -640,31 +640,28 @@
             <h3 class="settings-panel-title">Εμφάνιση</h3>
             <div class="appearance-layout">
               <div>
-                <div class="settings-two-columns" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                  <div class="form-group">
-                    <label for="setLogoFile">Λογότυπο</label>
-                    <input class="field paused-lock" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
-                    <p id="setLogoError" class="logo-file-error" hidden role="alert"></p>
-                    <button type="button" class="logo-link-toggle" id="setLogoLinkToggle" onclick="toggleLogoLinkField()" aria-expanded="false">Πρόσθεσε σύνδεσμο</button>
-                    <input class="field" type="url" id="setLogoLink" placeholder="https://…" hidden autocomplete="off">
-                    <input type="hidden" id="setLogo">
-                    <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
+                <div class="form-group">
+                  <label for="setLogoFile">Λογότυπο</label>
+                  <input class="field paused-lock" type="file" id="setLogoFile" accept="image/png,image/jpeg,image/webp">
+                  <p id="setLogoError" class="logo-file-error" hidden role="alert"></p>
+                  <button type="button" class="logo-link-toggle" id="setLogoLinkToggle" onclick="toggleLogoLinkField()" aria-expanded="false">Πρόσθεσε σύνδεσμο</button>
+                  <input class="field" type="url" id="setLogoLink" placeholder="https://…" hidden autocomplete="off">
+                  <input type="hidden" id="setLogo">
+                  <span class="with-tip" style="display:inline-flex; margin-top:0.35rem;">
+                    <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
+                    <span class="info-tip-pop" hidden>Ανέβασε PNG, JPG ή WEBP έως 1,5 MB, ή επικόλλησε έναν σύνδεσμο https.</span>
+                  </span>
+                  <div class="logo-bg-row">
+                    <label class="remember-me" for="setLogoBgOn">
+                      <input type="checkbox" id="setLogoBgOn" class="appearance-input">
+                      Φόντο λογότυπου
+                    </label>
+                    <input class="logo-bg-swatch appearance-input" type="color" id="setLogoBg" value="#ffffff" aria-label="Χρώμα φόντου λογότυπου">
+                    <span class="with-tip">
                       <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                      <span class="info-tip-pop" hidden>Ανέβασε PNG, JPG ή WEBP έως 1,5 MB, ή επικόλλησε έναν σύνδεσμο https.</span>
+                      <span class="info-tip-pop" hidden>Για διάφανα λογότυπα. Το χρώμα φαίνεται πίσω από την εικόνα, στη σελίδα του πελάτη και στα email.</span>
                     </span>
-                    <div class="logo-bg-row">
-                      <label class="remember-me" for="setLogoBgOn">
-                        <input type="checkbox" id="setLogoBgOn" class="appearance-input">
-                        Φόντο λογότυπου
-                      </label>
-                      <input class="logo-bg-swatch appearance-input" type="color" id="setLogoBg" value="#ffffff" aria-label="Χρώμα φόντου λογότυπου">
-                      <span class="with-tip">
-                        <button type="button" class="info-tip" aria-label="Επεξήγηση" onclick="toggleInfoTip(event, this)">!</button>
-                        <span class="info-tip-pop" hidden>Για διάφανα λογότυπα. Το χρώμα φαίνεται πίσω από την εικόνα, στη σελίδα του πελάτη και στα email.</span>
-                      </span>
-                    </div>
                   </div>
-                  <div class="form-group"><label>Κύριο Χρώμα Φόρμας</label><input class="field appearance-input" type="color" id="setColor" style="height: 38px; padding: 0.25rem;"></div>
                 </div>
                 <div class="form-group">
                   <label>Υπότιτλος Σελίδας</label>
@@ -735,6 +732,10 @@
                     <label>Πεδία<input class="appearance-input" type="color" data-tone="field" value="#f1f5f9" aria-label="Πεδία"></label>
                     <label>Γραμμές<input class="appearance-input" type="color" data-tone="border" value="#e2e8f0" aria-label="Γραμμές"></label>
                   </div>
+                  <label class="theme-brand-color">
+                    <span>Χρώμα κουμπιών</span>
+                    <input class="appearance-input" type="color" id="setColor" value="#4f46e5" aria-label="Χρώμα κουμπιών">
+                  </label>
                 </div>
               </div>
               <aside class="client-preview" id="clientAppearancePreview" data-preview-theme="light" style="--preview-brand:#4f46e5;">

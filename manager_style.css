@@ -2406,7 +2406,7 @@ body[data-theme="dark"] .block-day-chip.is-on {
   color: var(--text-color);
 }
 .theme-custom .qb-color,
-.form-group:has(#setColor) .qb-color,
+.theme-brand-color .qb-color,
 .my-qr-color .qb-color,
 .logo-bg-row .qb-color {
   box-sizing: border-box;
@@ -2419,20 +2419,35 @@ body[data-theme="dark"] .block-day-chip.is-on {
   min-width: 0;
 }
 .theme-custom .qb-color-swatch,
-.form-group:has(#setColor) .qb-color-swatch,
+.theme-brand-color .qb-color-swatch,
 .my-qr-color .qb-color-swatch {
   width: 2rem;
   height: 2rem;
   flex: 0 0 auto;
 }
 .theme-custom .qb-color-hexchip,
-.form-group:has(#setColor) .qb-color-hexchip,
+.theme-brand-color .qb-color-hexchip,
 .my-qr-color .qb-color-hexchip,
 .logo-bg-row .qb-color-hexchip {
   flex: 1 1 auto;
   min-width: 0;
   max-width: none;
   width: auto;
+}
+.theme-brand-color {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin: 0.85rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+.theme-brand-color .qb-color {
+  width: auto;
+  max-width: 14rem;
+  flex: 1 1 9rem;
 }
 .logo-bg-row {
   align-items: center;
@@ -2459,9 +2474,6 @@ body[data-theme="dark"] .block-day-chip.is-on {
   width: auto;
   max-width: 12rem;
   flex: 1 1 9rem;
-}
-.form-group:has(#setColor) .qb-color {
-  max-width: 14rem;
 }
 @media (max-width: 520px) {
   .theme-custom {
