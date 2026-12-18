@@ -303,8 +303,10 @@ const CLIENT_THEME_TONES = {
 const CLIENT_THEME_PRESETS = Object.fromEntries(
   Object.entries(CLIENT_THEME_TONES).map(([id, tones]) => [id, tones.brand])
 );
-/** Τελευταίο μη-custom θέμα · από εκεί γεμίζει το «Δικό σου». */
+/** Τελευταίο μη-custom θέμα · βάση μόνο την πρώτη φορά που ανοίγει το «Δικό σου». */
 let lastNonCustomTheme = 'blush';
+/** Αποθηκευμένο custom (tones + brand) όσο αλλάζεις άλλα θέματα — να μην χάνεται. */
+let savedCustomTheme = null;
 
 function readCustomThemeTones() {
   const tones = {};
@@ -312,6 +314,30 @@ function readCustomThemeTones() {
     if (/^#[0-9a-fA-F]{6}$/.test(input.value)) tones[input.dataset.tone] = input.value;
   });
   return tones;
+}
+
+function snapshotCustomTheme() {
+  const tones = readCustomThemeTones();
+  const brand = document.getElementById('setColor')?.value || '';
+  if (!Object.keys(tones).length) return;
+  savedCustomTheme = {
+    tones: Object.assign({}, tones),
+    brand: /^#[0-9a-fA-F]{6}$/.test(brand) ? brand : (savedCustomTheme && savedCustomTheme.brand) || ''
+  };
+}
+
+function applySavedCustomTheme() {
+  if (!savedCustomTheme || !savedCustomTheme.tones) return false;
+  document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
+    const value = savedCustomTheme.tones[input.dataset.tone];
+    if (/^#[0-9a-fA-F]{6}$/.test(String(value || ''))) input.value = value;
+  });
+  const color = document.getElementById('setColor');
+  if (color && /^#[0-9a-fA-F]{6}$/.test(String(savedCustomTheme.brand || ''))) {
+    color.value = savedCustomTheme.brand;
+  }
+  paintCustomThemeSwatch(savedCustomTheme.tones);
+  return true;
 }
 
 function seedThemeCustomFrom(themeId) {
@@ -324,6 +350,7 @@ function seedThemeCustomFrom(themeId) {
   const color = document.getElementById('setColor');
   if (color && /^#[0-9a-fA-F]{6}$/.test(tones.brand)) color.value = tones.brand;
   paintCustomThemeSwatch(tones);
+  snapshotCustomTheme();
 }
 
 function paintCustomThemeSwatch(tones) {
@@ -355,7 +382,14 @@ function applyAppearancePreviewTones(preview, theme, brandColor) {
   preview.style.setProperty('--preview-muted', tones.muted || '#64748b');
   preview.style.setProperty('--preview-border', tones.border || '#e2e8f0');
   preview.style.setProperty('--preview-field', tones.field || '#f1f5f9');
-  paintCustomThemeSwatch(theme === 'custom' ? tones : { ...tones, brand: brandColor });
+  if (theme === 'custom') {
+    paintCustomThemeSwatch(tones);
+  } else if (savedCustomTheme && savedCustomTheme.tones) {
+    // Το swatch «Δικό σου» δείχνει το αποθηκευμένο custom, όχι το τρέχον preset.
+    paintCustomThemeSwatch(Object.assign({}, savedCustomTheme.tones, { brand: savedCustomTheme.brand || brandColor }));
+  } else {
+    paintCustomThemeSwatch(Object.assign({}, tones, { brand: brandColor }));
+  }
 }
 
 function brandInk(hex) {
@@ -10021,9 +10055,17 @@ function openSettingsModal() {
   if (savedTheme && savedTheme !== 'custom' && CLIENT_THEME_TONES[savedTheme]) {
     lastNonCustomTheme = savedTheme;
   } else if (savedTheme === 'custom') {
-    // Κράτα lastNonCustom αν υπάρχει· αλλιώς blush ως βάση για μελλοντική παραλλαγή.
     lastNonCustomTheme = lastNonCustomTheme || 'blush';
-    paintCustomThemeSwatch();
+  }
+  // Αν υπάρχουν αποθηκευμένα custom tones (από DB), κράτα τα για επαναφορά.
+  if (Object.keys(savedColors).length) {
+    savedCustomTheme = {
+      tones: Object.assign({}, readCustomThemeTones()),
+      brand: /^#[0-9a-fA-F]{6}$/.test(String(currentTenantData.brand_color || ''))
+        ? currentTenantData.brand_color
+        : (document.getElementById('setColor')?.value || '')
+    };
+    paintCustomThemeSwatch(savedCustomTheme.tones);
   }
   document.querySelectorAll('input[name="clientTheme"]').forEach(r => {
     r.checked = r.value === savedTheme;
@@ -10194,20 +10236,28 @@ function updateAppearancePreview(event) {
   if (!preview) return;
 
   const picked = event && event.target && event.target.name === 'clientTheme' ? event.target.value : '';
+  const customBox = document.getElementById('setThemeCustom');
+  const leavingCustom = !!(picked && picked !== 'custom' && customBox && !customBox.hidden);
+  const enteringCustom = !!(picked === 'custom' && customBox && customBox.hidden);
+
+  if (leavingCustom) snapshotCustomTheme();
+
   if (picked && picked !== 'custom' && CLIENT_THEME_TONES[picked]) {
     lastNonCustomTheme = picked;
     const color = document.getElementById('setColor');
     if (color) color.value = CLIENT_THEME_TONES[picked].brand;
   }
 
+  if (enteringCustom) {
+    // Αν υπάρχει ήδη δικό σου θέμα, επαναφορά · αλλιώς seed από το τελευταίο preset.
+    if (!applySavedCustomTheme()) seedThemeCustomFrom(lastNonCustomTheme);
+  }
+
   const checked = (document.querySelector('input[name="clientTheme"]:checked') || {}).value;
   const theme = checked || (currentTenantData && currentTenantData.client_theme) || 'light';
-  const customBox = document.getElementById('setThemeCustom');
-  // Μόνο όταν ανοίγει το custom (όχι σε κάθε κλικ αν ήδη είναι ανοιχτό).
-  if (picked === 'custom' && customBox && customBox.hidden) {
-    seedThemeCustomFrom(lastNonCustomTheme);
-  }
   if (customBox) customBox.hidden = theme !== 'custom';
+  if (theme === 'custom') snapshotCustomTheme();
+
   const rawBrand = document.getElementById('setColor').value || '#4f46e5';
   const brandColor = /^#[0-9a-fA-F]{6}$/.test(rawBrand) ? rawBrand : '#4f46e5';
   const remoteLogo = displayLogoUrl(document.getElementById('setLogo').value.trim());

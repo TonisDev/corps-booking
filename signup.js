@@ -49,6 +49,8 @@ const CLIENT_THEMES = [
   { id: 'custom', label: 'Δικό σου', brand: '#4f46e5', bg: '#eef1f6', card: '#ffffff', text: '#1e293b', muted: '#64748b', border: '#e2e8f0', field: '#f1f5f9', fieldBorder: '#e2e8f0' }
 ];
 let clientTheme = 'light';
+/** Κρατάει το «Δικό σου» όταν επιλέγεις άλλο θέμα — να μην χάνεται. */
+let savedCustomDraft = null;
 const GREEK = {
   α: 'a', ά: 'a', β: 'b', γ: 'g', δ: 'd', ε: 'e', έ: 'e', ζ: 'z', η: 'i', ή: 'i',
   θ: 'th', ι: 'i', ί: 'i', ϊ: 'i', ΐ: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x',
@@ -154,25 +156,54 @@ function customColors() {
   return colors;
 }
 
-function seedCustomFromTheme(source) {
-  const tones = source && source.id === 'custom' ? customColors() : (source || CLIENT_THEMES[0]);
-  document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
-    const value = tones[input.dataset.tone];
-    if (/^#[0-9a-fA-F]{6}$/.test(String(value || ''))) input.value = value;
+function paintSignupCustomSwatch(tones, brand) {
+  const swatch = document.querySelector('.signup-theme[data-theme="custom"] .signup-theme-swatch');
+  if (!swatch || !tones) return;
+  if (tones.bg) swatch.style.setProperty('--swatch-bg', tones.bg);
+  if (tones.card) swatch.style.setProperty('--swatch-card', tones.card);
+  const ink = /^#[0-9a-fA-F]{6}$/.test(String(brand || ''))
+    ? brand
+    : (tones.brand || colorInput.value);
+  if (/^#[0-9a-fA-F]{6}$/.test(String(ink || ''))) swatch.style.setProperty('--swatch-brand', ink);
+}
+
+function snapshotSignupCustom() {
+  const tones = customColors();
+  savedCustomDraft = Object.assign({}, tones, {
+    brand: /^#[0-9a-fA-F]{6}$/.test(colorInput.value) ? colorInput.value : (savedCustomDraft && savedCustomDraft.brand) || ''
   });
   const customTheme = CLIENT_THEMES.find((item) => item.id === 'custom');
   if (customTheme) {
     ['bg', 'card', 'text', 'muted', 'field', 'border'].forEach((key) => {
       if (/^#[0-9a-fA-F]{6}$/.test(String(tones[key] || ''))) customTheme[key] = tones[key];
     });
+    if (savedCustomDraft.brand) customTheme.brand = savedCustomDraft.brand;
   }
-  const swatch = document.querySelector('.signup-theme[data-theme="custom"] .signup-theme-swatch');
-  if (swatch) {
-    if (tones.bg) swatch.style.setProperty('--swatch-bg', tones.bg);
-    if (tones.card) swatch.style.setProperty('--swatch-card', tones.card);
-    const brand = /^#[0-9a-fA-F]{6}$/.test(colorInput.value) ? colorInput.value : (tones.brand || customTheme?.brand);
-    if (brand) swatch.style.setProperty('--swatch-brand', brand);
+  paintSignupCustomSwatch(savedCustomDraft, savedCustomDraft.brand);
+}
+
+function seedCustomFromTheme(source) {
+  const tones = source && source.id === 'custom' ? customColors() : (source || CLIENT_THEMES[0]);
+  document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
+    const value = tones[input.dataset.tone];
+    if (/^#[0-9a-fA-F]{6}$/.test(String(value || ''))) input.value = value;
+  });
+  if (/^#[0-9a-fA-F]{6}$/.test(String(tones.brand || ''))) colorInput.value = tones.brand;
+  const customTheme = CLIENT_THEMES.find((item) => item.id === 'custom');
+  if (customTheme) {
+    ['bg', 'card', 'text', 'muted', 'field', 'border'].forEach((key) => {
+      if (/^#[0-9a-fA-F]{6}$/.test(String(tones[key] || ''))) customTheme[key] = tones[key];
+    });
+    if (/^#[0-9a-fA-F]{6}$/.test(String(tones.brand || ''))) customTheme.brand = tones.brand;
   }
+  paintSignupCustomSwatch(tones, tones.brand || colorInput.value);
+  snapshotSignupCustom();
+}
+
+function applySignupCustomDraft() {
+  if (!savedCustomDraft) return false;
+  seedCustomFromTheme(savedCustomDraft);
+  return true;
 }
 
 function paintPreview() {
@@ -698,16 +729,18 @@ function buildThemes() {
     button.append(swatch, name);
     button.addEventListener('click', () => {
       const previous = selectedTheme();
+      if (previous.id === 'custom' && theme.id !== 'custom') {
+        snapshotSignupCustom();
+      }
       if (theme.id === 'custom' && previous.id !== 'custom') {
-        seedCustomFromTheme(previous);
+        // Επαναφορά αποθηκευμένου custom · αλλιώς seed από το τελευταίο preset.
+        if (!applySignupCustomDraft()) seedCustomFromTheme(previous);
       } else if (theme.id !== 'custom') {
         colorInput.value = theme.brand;
-        // Live προεπισκόπηση στο swatch «Δικό σου» = βάση για παραλλαγή
-        const customSwatch = document.querySelector('.signup-theme[data-theme="custom"] .signup-theme-swatch');
-        if (customSwatch) {
-          customSwatch.style.setProperty('--swatch-bg', theme.bg);
-          customSwatch.style.setProperty('--swatch-card', theme.card);
-          customSwatch.style.setProperty('--swatch-brand', theme.brand);
+        if (savedCustomDraft) {
+          paintSignupCustomSwatch(savedCustomDraft, savedCustomDraft.brand);
+        } else {
+          paintSignupCustomSwatch(theme, theme.brand);
         }
       }
       clientTheme = theme.id;
@@ -763,9 +796,15 @@ codeInput.addEventListener('input', () => {
   paintRules();
   if (document.getElementById('signupSummary')?.children?.length) fillSummary();
 });
-colorInput.addEventListener('input', paintPreview);
+colorInput.addEventListener('input', () => {
+  if (clientTheme === 'custom') snapshotSignupCustom();
+  paintPreview();
+});
 document.querySelectorAll('#signupCustom [data-tone]').forEach((input) => {
-  input.addEventListener('input', paintPreview);
+  input.addEventListener('input', () => {
+    if (clientTheme === 'custom') snapshotSignupCustom();
+    paintPreview();
+  });
 });
 document.getElementById('signupLogoUrl').addEventListener('input', paintPreview);
 

@@ -312,6 +312,8 @@ body[data-theme="dark"] .qb-color-preset {
   let hsv = { h: 0, s: 100, v: 100 };
   let dragging = null;
   let dragBaseline = null;
+  let hexEditBaseline = null;
+  /** Stack πάντα τελειώνει στο τρέχον committed χρώμα. */
   let undoStack = [];
   let redoStack = [];
   let historyLock = false;
@@ -324,45 +326,38 @@ body[data-theme="dark"] .qb-color-preset {
     undoStack = [normalizeHex(seedHex)];
     redoStack = [];
     dragBaseline = null;
+    hexEditBaseline = null;
   }
 
-  function trimHistory() {
-    if (undoStack.length > 60) undoStack.splice(0, undoStack.length - 60);
-  }
-
-  /** Κράτα το χρώμα πριν την αλλαγή (preset / hex). */
-  function rememberBeforeChange() {
+  /** Νέο committed χρώμα (μετά drag / preset / hex commit). */
+  function pushHistory(hex) {
     if (historyLock || !panel || panel.hidden) return;
-    const cur = currentHex();
-    if (undoStack[undoStack.length - 1] !== cur) undoStack.push(cur);
-    trimHistory();
-    redoStack = [];
-  }
-
-  /** Μετά την αλλαγή, βάλε και το νέο χρώμα στο stack. */
-  function commitHistoryPoint() {
-    if (historyLock || !panel || panel.hidden) return;
-    const cur = currentHex();
-    if (undoStack[undoStack.length - 1] !== cur) undoStack.push(cur);
-    trimHistory();
+    const next = normalizeHex(hex);
+    if (undoStack[undoStack.length - 1] === next) return;
+    undoStack.push(next);
+    if (undoStack.length > 60) undoStack.shift();
     redoStack = [];
   }
 
   function applyHistoryHex(hex) {
+    const target = normalizeHex(hex);
     historyLock = true;
-    loadFromHex(hex);
+    loadFromHex(target);
+    // Σταθερό hex στο UI (αποφυγή HSV roundtrip drift στο stack).
+    if (hexField) hexField.value = target.toUpperCase();
+    if (hexPreview) hexPreview.style.background = target;
+    if (activeInput) setInputValue(activeInput, target, 'input');
     historyLock = false;
   }
 
   function undoColor() {
     if (!panel || panel.hidden) return false;
-    const current = currentHex();
-    while (undoStack.length && undoStack[undoStack.length - 1] === current) undoStack.pop();
-    if (!undoStack.length) return false;
-    const prev = undoStack.pop();
+    if (undoStack.length < 2) return false;
+    const current = undoStack.pop();
     redoStack.push(current);
+    const prev = undoStack[undoStack.length - 1];
     applyHistoryHex(prev);
-    if (undoStack[undoStack.length - 1] !== prev) undoStack.push(prev);
+    hexEditBaseline = prev;
     return true;
   }
 
@@ -370,23 +365,20 @@ body[data-theme="dark"] .qb-color-preset {
     if (!panel || panel.hidden) return false;
     if (!redoStack.length) return false;
     const next = redoStack.pop();
-    if (!next) return false;
-    const current = currentHex();
-    if (undoStack[undoStack.length - 1] !== current) undoStack.push(current);
     undoStack.push(next);
-    trimHistory();
+    if (undoStack.length > 60) undoStack.shift();
     applyHistoryHex(next);
+    hexEditBaseline = next;
     return true;
   }
 
   function isUndoKey(event) {
-    return (event.ctrlKey || event.metaKey) && !event.altKey && String(event.key || '').toLowerCase() === 'z' && !event.shiftKey;
+    return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.code === 'KeyZ';
   }
 
   function isRedoKey(event) {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
-    const key = String(event.key || '').toLowerCase();
-    return key === 'y' || (key === 'z' && event.shiftKey);
+    return event.code === 'KeyY' || (event.code === 'KeyZ' && event.shiftKey);
   }
 
   function ensureStyle() {
@@ -640,10 +632,10 @@ body[data-theme="dark"] .qb-color-preset {
       btn.title = hex.toUpperCase();
       btn.setAttribute('aria-label', hex);
       btn.addEventListener('click', () => {
-        if (normalizeHex(hex) === currentHex()) return;
-        rememberBeforeChange();
-        loadFromHex(hex);
-        commitHistoryPoint();
+        const next = normalizeHex(hex);
+        if (next === normalizeHex(undoStack[undoStack.length - 1] || currentHex())) return;
+        loadFromHex(next);
+        pushHistory(next);
       });
       presetsEl.appendChild(btn);
     });
@@ -653,7 +645,7 @@ body[data-theme="dark"] .qb-color-preset {
     const bindDrag = (el, kind) => {
       el.addEventListener('pointerdown', (event) => {
         event.preventDefault();
-        dragBaseline = currentHex();
+        dragBaseline = normalizeHex(undoStack[undoStack.length - 1] || currentHex());
         dragging = kind;
         el.setPointerCapture?.(event.pointerId);
         if (kind === 'sv') onSvPointer(event.clientX, event.clientY);
@@ -672,8 +664,7 @@ body[data-theme="dark"] .qb-color-preset {
       if (!dragging) return;
       dragging = null;
       if (dragBaseline && dragBaseline !== currentHex()) {
-        if (undoStack[undoStack.length - 1] !== dragBaseline) undoStack.push(dragBaseline);
-        commitHistoryPoint();
+        pushHistory(currentHex());
       }
       dragBaseline = null;
     };
@@ -681,41 +672,43 @@ body[data-theme="dark"] .qb-color-preset {
     window.addEventListener('pointercancel', endDrag);
 
     const commitHexField = () => {
-      const parsed = parseColorCode(hexField.value);
-      if (parsed) {
-        if (parsed !== currentHex()) {
-          rememberBeforeChange();
-          loadFromHex(parsed);
-          commitHistoryPoint();
-        }
-        hexField.value = currentHex().toUpperCase();
-      } else {
-        hexField.value = currentHex().toUpperCase();
-      }
+      const parsed = parseColorCode(hexField.value) || currentHex();
+      const baseline = hexEditBaseline || normalizeHex(undoStack[undoStack.length - 1] || currentHex());
+      loadFromHex(parsed);
+      hexField.value = normalizeHex(parsed).toUpperCase();
+      if (normalizeHex(parsed) !== baseline) pushHistory(parsed);
+      hexEditBaseline = normalizeHex(parsed);
     };
+    hexField.addEventListener('focus', () => {
+      hexEditBaseline = normalizeHex(undoStack[undoStack.length - 1] || currentHex());
+    });
     hexField.addEventListener('input', () => {
+      // Live preview χωρίς ιστορικό σε κάθε πλήκτρο — commit στο blur/Enter/paste.
       const parsed = parseColorCode(hexField.value);
-      if (parsed && parsed !== currentHex()) {
-        rememberBeforeChange();
-        loadFromHex(parsed);
-        commitHistoryPoint();
-      }
+      if (!parsed) return;
+      historyLock = true;
+      loadFromHex(parsed);
+      historyLock = false;
     });
     hexField.addEventListener('change', commitHexField);
+    hexField.addEventListener('blur', commitHexField);
     hexField.addEventListener('keydown', (event) => {
       if (isUndoKey(event)) {
         event.preventDefault();
+        event.stopPropagation();
         undoColor();
         return;
       }
       if (isRedoKey(event)) {
         event.preventDefault();
+        event.stopPropagation();
         redoColor();
         return;
       }
       if (event.key === 'Enter') {
         event.preventDefault();
         commitHexField();
+        hexField.blur();
       }
     });
     hexField.addEventListener('paste', (event) => {
@@ -723,12 +716,11 @@ body[data-theme="dark"] .qb-color-preset {
       const parsed = parseColorCode(text);
       if (!parsed) return;
       event.preventDefault();
-      if (parsed !== currentHex()) {
-        rememberBeforeChange();
-        loadFromHex(parsed);
-        commitHistoryPoint();
-      }
-      hexField.value = currentHex().toUpperCase();
+      const baseline = hexEditBaseline || normalizeHex(undoStack[undoStack.length - 1] || currentHex());
+      loadFromHex(parsed);
+      hexField.value = normalizeHex(parsed).toUpperCase();
+      if (normalizeHex(parsed) !== baseline) pushHistory(parsed);
+      hexEditBaseline = normalizeHex(parsed);
     });
 
     document.body.append(backdrop, panel);
@@ -888,14 +880,16 @@ body[data-theme="dark"] .qb-color-preset {
       }
       if (isUndoKey(event)) {
         event.preventDefault();
+        event.stopPropagation();
         undoColor();
         return;
       }
       if (isRedoKey(event)) {
         event.preventDefault();
+        event.stopPropagation();
         redoColor();
       }
-    });
+    }, true);
     window.addEventListener('resize', () => {
       if (panel && !panel.hidden && activeSwatch) placePanel(activeSwatch);
     });
