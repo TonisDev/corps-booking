@@ -2382,10 +2382,13 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .theme-swatch-ember { background: #140e0c; --swatch-card: #2c1b14; --swatch-brand: #f97316; border-color: #3f2a22; }
 .theme-swatch-ember .theme-swatch-card { border-color: #3f2a22; }
 .theme-swatch-custom {
-  background: conic-gradient(from 210deg, #e2e8f0, #4f46e5, #0f172a, #fb7185, #fbbf24, #e2e8f0);
+  background: var(--swatch-live-bg, conic-gradient(from 210deg, #e2e8f0, #4f46e5, #0f172a, #fb7185, #fbbf24, #e2e8f0));
   --swatch-card: #fff;
   --swatch-brand: #4f46e5;
+  transition: background 0.2s ease;
 }
+.theme-swatch-custom .theme-swatch-card,
+.theme-swatch-custom .theme-swatch-bar { transition: background 0.2s ease; }
 .theme-custom {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2519,14 +2522,14 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .client-preview[data-preview-theme="dark"] { --preview-bg:#0b1220; --preview-card:#151c2c; --preview-text:#f8fafc; --preview-muted:#94a3b8; --preview-border:#475569; }
 .client-preview[data-preview-theme="warm"] { --preview-bg:#f6efe6; --preview-card:#fffaf4; --preview-text:#3f2a1d; --preview-muted:#8a6d57; --preview-border:#dcc4ab; }
 .client-preview[data-preview-theme="ocean"] { --preview-bg:#e8f4f4; --preview-card:#f7fcfc; --preview-text:#134e4a; --preview-muted:#5b7c7b; --preview-border:#b6d4d3; }
-.client-preview[data-preview-theme="blush"] { --preview-bg:#fce7f3; --preview-card:#fff; --preview-text:#1f2937; --preview-muted:#9d6b7e; --preview-border:#f5d0e5; }
-.client-preview[data-preview-theme="medical"] { --preview-bg:#e0f2fe; --preview-card:#fff; --preview-text:#0f172a; --preview-muted:#64748b; --preview-border:#bae6fd; }
-.client-preview[data-preview-theme="botanical"] { --preview-bg:#e4ede7; --preview-card:#fff; --preview-text:#1c2b22; --preview-muted:#5f6f66; --preview-border:#d3e0d8; }
-.client-preview[data-preview-theme="terracotta"] { --preview-bg:#f3ebe2; --preview-card:#fff; --preview-text:#292524; --preview-muted:#8a6d57; --preview-border:#ead9c6; }
-.client-preview[data-preview-theme="lavender"] { --preview-bg:#ede9fe; --preview-card:#fff; --preview-text:#1e1b4b; --preview-muted:#6b6590; --preview-border:#ddd6fe; }
-.client-preview[data-preview-theme="noir"] { --preview-bg:#121212; --preview-card:#1e1e1e; --preview-text:#f3f4f6; --preview-muted:#a1a1aa; --preview-border:#3f3f46; }
-.client-preview[data-preview-theme="midnight"] { --preview-bg:#0b1220; --preview-card:#162033; --preview-text:#f8fafc; --preview-muted:#94a3b8; --preview-border:#2a3a52; }
-.client-preview[data-preview-theme="ember"] { --preview-bg:#140e0c; --preview-card:#2c1b14; --preview-text:#fafafa; --preview-muted:#a8a29e; --preview-border:#3f2a22; }
+.client-preview[data-preview-theme="blush"] { --preview-bg:#fce7f3; --preview-card:#fff; --preview-text:#1f2937; --preview-muted:#9d6b7e; --preview-border:#f5d0e5; --preview-field:#fdf2f8; }
+.client-preview[data-preview-theme="medical"] { --preview-bg:#e0f2fe; --preview-card:#fff; --preview-text:#0f172a; --preview-muted:#64748b; --preview-border:#bae6fd; --preview-field:#f0f9ff; }
+.client-preview[data-preview-theme="botanical"] { --preview-bg:#e4ede7; --preview-card:#fff; --preview-text:#1c2b22; --preview-muted:#5f6f66; --preview-border:#d3e0d8; --preview-field:#f2f5f3; }
+.client-preview[data-preview-theme="terracotta"] { --preview-bg:#f3ebe2; --preview-card:#fff; --preview-text:#292524; --preview-muted:#8a6d57; --preview-border:#ead9c6; --preview-field:#faf6f2; }
+.client-preview[data-preview-theme="lavender"] { --preview-bg:#ede9fe; --preview-card:#fff; --preview-text:#1e1b4b; --preview-muted:#6b6590; --preview-border:#ddd6fe; --preview-field:#f5f3ff; }
+.client-preview[data-preview-theme="noir"] { --preview-bg:#121212; --preview-card:#1e1e1e; --preview-text:#f3f4f6; --preview-muted:#a1a1aa; --preview-border:#3f3f46; --preview-field:#171717; }
+.client-preview[data-preview-theme="midnight"] { --preview-bg:#0b1220; --preview-card:#162033; --preview-text:#f8fafc; --preview-muted:#94a3b8; --preview-border:#2a3a52; --preview-field:#0f172a; }
+.client-preview[data-preview-theme="ember"] { --preview-bg:#140e0c; --preview-card:#2c1b14; --preview-text:#fafafa; --preview-muted:#a8a29e; --preview-border:#3f2a22; --preview-field:#1c1410; }
 .preview-title { margin: 0 0 0.65rem; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .preview-phone { background: var(--preview-card); color: var(--preview-text); border: 1px solid color-mix(in srgb, var(--preview-text) 8%, transparent); border-radius: 1.2rem; padding: 1.15rem 0.95rem 1rem; text-align: center; }
 .preview-logo { width: 64px; height: 64px; border-radius: 1rem; object-fit: cover; border: 1px solid var(--preview-border); box-shadow: 0 0 0 4px color-mix(in srgb, var(--preview-brand) 16%, transparent); }

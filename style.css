@@ -3556,7 +3556,12 @@ body.shop-info-open { overflow: hidden; }
   background: var(--swatch-brand, #4f46e5);
 }
 .signup-theme.is-custom .signup-theme-swatch {
-  background: conic-gradient(from 210deg, #e2e8f0, #4f46e5, #0f172a, #fb7185, #fbbf24, #e2e8f0);
+  background: var(--swatch-bg, conic-gradient(from 210deg, #e2e8f0, #4f46e5, #0f172a, #fb7185, #fbbf24, #e2e8f0));
+  transition: background 0.2s ease;
+}
+.signup-theme.is-custom .signup-theme-swatch i,
+.signup-theme.is-custom .signup-theme-swatch b {
+  transition: background 0.2s ease;
 }
 .signup-theme.is-on .signup-theme-swatch {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;

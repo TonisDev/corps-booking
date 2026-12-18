@@ -306,6 +306,14 @@ const CLIENT_THEME_PRESETS = Object.fromEntries(
 /** Τελευταίο μη-custom θέμα · από εκεί γεμίζει το «Δικό σου». */
 let lastNonCustomTheme = 'blush';
 
+function readCustomThemeTones() {
+  const tones = {};
+  document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
+    if (/^#[0-9a-fA-F]{6}$/.test(input.value)) tones[input.dataset.tone] = input.value;
+  });
+  return tones;
+}
+
 function seedThemeCustomFrom(themeId) {
   const tones = CLIENT_THEME_TONES[themeId];
   if (!tones) return;
@@ -321,24 +329,33 @@ function seedThemeCustomFrom(themeId) {
 function paintCustomThemeSwatch(tones) {
   const swatch = document.querySelector('.theme-swatch-custom');
   if (!swatch) return;
-  const colors = tones || {};
-  if (!tones) {
-    document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
-      if (/^#[0-9a-fA-F]{6}$/.test(input.value)) colors[input.dataset.tone] = input.value;
-    });
-  }
-  const brand = document.getElementById('setColor')?.value;
-  if (colors.bg) {
-    swatch.style.background = colors.bg;
-  } else {
-    swatch.style.removeProperty('background');
-  }
+  const colors = tones && Object.keys(tones).length ? tones : readCustomThemeTones();
+  const brand = document.getElementById('setColor')?.value || colors.brand;
+  if (colors.bg) swatch.style.setProperty('--swatch-live-bg', colors.bg);
+  else swatch.style.removeProperty('--swatch-live-bg');
   if (colors.card) swatch.style.setProperty('--swatch-card', colors.card);
   if (/^#[0-9a-fA-F]{6}$/.test(String(brand || ''))) {
     swatch.style.setProperty('--swatch-brand', brand);
-  } else if (colors.brand) {
-    swatch.style.setProperty('--swatch-brand', colors.brand);
   }
+}
+
+/** Live preview tones — preset ή custom, πάντα μέσω CSS vars (όπως signup). */
+function applyAppearancePreviewTones(preview, theme, brandColor) {
+  let tones = null;
+  if (theme === 'custom') tones = readCustomThemeTones();
+  else if (CLIENT_THEME_TONES[theme]) tones = CLIENT_THEME_TONES[theme];
+
+  ['--preview-bg', '--preview-card', '--preview-text', '--preview-muted', '--preview-border', '--preview-field'].forEach((name) => {
+    preview.style.removeProperty(name);
+  });
+  if (!tones) return;
+  preview.style.setProperty('--preview-bg', tones.bg || '#eef1f6');
+  preview.style.setProperty('--preview-card', tones.card || '#ffffff');
+  preview.style.setProperty('--preview-text', tones.text || '#1e293b');
+  preview.style.setProperty('--preview-muted', tones.muted || '#64748b');
+  preview.style.setProperty('--preview-border', tones.border || '#e2e8f0');
+  preview.style.setProperty('--preview-field', tones.field || '#f1f5f9');
+  paintCustomThemeSwatch(theme === 'custom' ? tones : { ...tones, brand: brandColor });
 }
 
 function brandInk(hex) {
@@ -10201,22 +10218,7 @@ function updateAppearancePreview(event) {
   preview.dataset.previewTheme = theme;
   preview.style.setProperty('--preview-brand', brandColor);
   preview.style.setProperty('--preview-on', brandInk(brandColor));
-  ['--preview-bg', '--preview-card', '--preview-text', '--preview-muted', '--preview-border', '--preview-field'].forEach((name) => {
-    preview.style.removeProperty(name);
-  });
-  if (theme === 'custom') {
-    const tones = {};
-    document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
-      if (/^#[0-9a-fA-F]{6}$/.test(input.value)) tones[input.dataset.tone] = input.value;
-    });
-    preview.style.setProperty('--preview-bg', tones.bg || '#eef1f6');
-    preview.style.setProperty('--preview-card', tones.card || '#ffffff');
-    preview.style.setProperty('--preview-text', tones.text || '#1e293b');
-    preview.style.setProperty('--preview-muted', tones.muted || '#64748b');
-    preview.style.setProperty('--preview-border', tones.border || '#e2e8f0');
-    preview.style.setProperty('--preview-field', tones.field || '#f1f5f9');
-    paintCustomThemeSwatch(tones);
-  }
+  applyAppearancePreviewTones(preview, theme, brandColor);
   document.getElementById('previewName').textContent =
     document.getElementById('setName').value.trim() || 'Η επιχείρησή σας';
   document.getElementById('previewSubtitle').textContent =

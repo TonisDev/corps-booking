@@ -702,6 +702,13 @@ function buildThemes() {
         seedCustomFromTheme(previous);
       } else if (theme.id !== 'custom') {
         colorInput.value = theme.brand;
+        // Live προεπισκόπηση στο swatch «Δικό σου» = βάση για παραλλαγή
+        const customSwatch = document.querySelector('.signup-theme[data-theme="custom"] .signup-theme-swatch');
+        if (customSwatch) {
+          customSwatch.style.setProperty('--swatch-bg', theme.bg);
+          customSwatch.style.setProperty('--swatch-card', theme.card);
+          customSwatch.style.setProperty('--swatch-brand', theme.brand);
+        }
       }
       clientTheme = theme.id;
       paintPreview();
