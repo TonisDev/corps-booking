@@ -311,9 +311,82 @@ body[data-theme="dark"] .qb-color-preset {
   let doneBtn;
   let hsv = { h: 0, s: 100, v: 100 };
   let dragging = null;
+  let dragBaseline = null;
+  let undoStack = [];
+  let redoStack = [];
+  let historyLock = false;
 
   function mobileUi() {
     return window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+  }
+
+  function resetHistory(seedHex) {
+    undoStack = [normalizeHex(seedHex)];
+    redoStack = [];
+    dragBaseline = null;
+  }
+
+  function trimHistory() {
+    if (undoStack.length > 60) undoStack.splice(0, undoStack.length - 60);
+  }
+
+  /** Κράτα το χρώμα πριν την αλλαγή (preset / hex). */
+  function rememberBeforeChange() {
+    if (historyLock || !panel || panel.hidden) return;
+    const cur = currentHex();
+    if (undoStack[undoStack.length - 1] !== cur) undoStack.push(cur);
+    trimHistory();
+    redoStack = [];
+  }
+
+  /** Μετά την αλλαγή, βάλε και το νέο χρώμα στο stack. */
+  function commitHistoryPoint() {
+    if (historyLock || !panel || panel.hidden) return;
+    const cur = currentHex();
+    if (undoStack[undoStack.length - 1] !== cur) undoStack.push(cur);
+    trimHistory();
+    redoStack = [];
+  }
+
+  function applyHistoryHex(hex) {
+    historyLock = true;
+    loadFromHex(hex);
+    historyLock = false;
+  }
+
+  function undoColor() {
+    if (!panel || panel.hidden) return false;
+    const current = currentHex();
+    while (undoStack.length && undoStack[undoStack.length - 1] === current) undoStack.pop();
+    if (!undoStack.length) return false;
+    const prev = undoStack.pop();
+    redoStack.push(current);
+    applyHistoryHex(prev);
+    if (undoStack[undoStack.length - 1] !== prev) undoStack.push(prev);
+    return true;
+  }
+
+  function redoColor() {
+    if (!panel || panel.hidden) return false;
+    if (!redoStack.length) return false;
+    const next = redoStack.pop();
+    if (!next) return false;
+    const current = currentHex();
+    if (undoStack[undoStack.length - 1] !== current) undoStack.push(current);
+    undoStack.push(next);
+    trimHistory();
+    applyHistoryHex(next);
+    return true;
+  }
+
+  function isUndoKey(event) {
+    return (event.ctrlKey || event.metaKey) && !event.altKey && String(event.key || '').toLowerCase() === 'z' && !event.shiftKey;
+  }
+
+  function isRedoKey(event) {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+    const key = String(event.key || '').toLowerCase();
+    return key === 'y' || (key === 'z' && event.shiftKey);
   }
 
   function ensureStyle() {
@@ -566,7 +639,12 @@ body[data-theme="dark"] .qb-color-preset {
       btn.style.background = hex;
       btn.title = hex.toUpperCase();
       btn.setAttribute('aria-label', hex);
-      btn.addEventListener('click', () => loadFromHex(hex));
+      btn.addEventListener('click', () => {
+        if (normalizeHex(hex) === currentHex()) return;
+        rememberBeforeChange();
+        loadFromHex(hex);
+        commitHistoryPoint();
+      });
       presetsEl.appendChild(btn);
     });
 
@@ -575,6 +653,7 @@ body[data-theme="dark"] .qb-color-preset {
     const bindDrag = (el, kind) => {
       el.addEventListener('pointerdown', (event) => {
         event.preventDefault();
+        dragBaseline = currentHex();
         dragging = kind;
         el.setPointerCapture?.(event.pointerId);
         if (kind === 'sv') onSvPointer(event.clientX, event.clientY);
@@ -589,13 +668,26 @@ body[data-theme="dark"] .qb-color-preset {
       if (dragging === 'sv') onSvPointer(event.clientX, event.clientY);
       else onHuePointer(event.clientX);
     });
-    window.addEventListener('pointerup', () => { dragging = null; });
-    window.addEventListener('pointercancel', () => { dragging = null; });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = null;
+      if (dragBaseline && dragBaseline !== currentHex()) {
+        if (undoStack[undoStack.length - 1] !== dragBaseline) undoStack.push(dragBaseline);
+        commitHistoryPoint();
+      }
+      dragBaseline = null;
+    };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
 
     const commitHexField = () => {
       const parsed = parseColorCode(hexField.value);
       if (parsed) {
-        loadFromHex(parsed);
+        if (parsed !== currentHex()) {
+          rememberBeforeChange();
+          loadFromHex(parsed);
+          commitHistoryPoint();
+        }
         hexField.value = currentHex().toUpperCase();
       } else {
         hexField.value = currentHex().toUpperCase();
@@ -603,10 +695,24 @@ body[data-theme="dark"] .qb-color-preset {
     };
     hexField.addEventListener('input', () => {
       const parsed = parseColorCode(hexField.value);
-      if (parsed) loadFromHex(parsed);
+      if (parsed && parsed !== currentHex()) {
+        rememberBeforeChange();
+        loadFromHex(parsed);
+        commitHistoryPoint();
+      }
     });
     hexField.addEventListener('change', commitHexField);
     hexField.addEventListener('keydown', (event) => {
+      if (isUndoKey(event)) {
+        event.preventDefault();
+        undoColor();
+        return;
+      }
+      if (isRedoKey(event)) {
+        event.preventDefault();
+        redoColor();
+        return;
+      }
       if (event.key === 'Enter') {
         event.preventDefault();
         commitHexField();
@@ -617,7 +723,11 @@ body[data-theme="dark"] .qb-color-preset {
       const parsed = parseColorCode(text);
       if (!parsed) return;
       event.preventDefault();
-      loadFromHex(parsed);
+      if (parsed !== currentHex()) {
+        rememberBeforeChange();
+        loadFromHex(parsed);
+        commitHistoryPoint();
+      }
       hexField.value = currentHex().toUpperCase();
     });
 
@@ -630,7 +740,10 @@ body[data-theme="dark"] .qb-color-preset {
     activeInput = input;
     activeSwatch = swatch;
     titleEl.textContent = labelFor(input);
+    historyLock = true;
     loadFromHex(input.value);
+    historyLock = false;
+    resetHistory(currentHex());
     backdrop.hidden = false;
     panel.hidden = false;
     if (swatch) swatch.classList.add('is-open');
@@ -650,6 +763,9 @@ body[data-theme="dark"] .qb-color-preset {
     activeInput = null;
     activeSwatch = null;
     dragging = null;
+    dragBaseline = null;
+    undoStack = [];
+    redoStack = [];
     if (backdrop) backdrop.hidden = true;
     if (panel) panel.hidden = true;
   }
@@ -764,9 +880,20 @@ body[data-theme="dark"] .qb-color-preset {
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && panel && !panel.hidden) {
+      if (!panel || panel.hidden) return;
+      if (event.key === 'Escape') {
         event.preventDefault();
         closePanel();
+        return;
+      }
+      if (isUndoKey(event)) {
+        event.preventDefault();
+        undoColor();
+        return;
+      }
+      if (isRedoKey(event)) {
+        event.preventDefault();
+        redoColor();
       }
     });
     window.addEventListener('resize', () => {

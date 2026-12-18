@@ -70,16 +70,12 @@ button, input, select, textarea { font-family: inherit; }
   width: 2.65rem;
   height: 2.65rem;
   border-radius: 0.7rem;
-  object-fit: cover;
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: 0.2rem;
   flex: none;
   border: 1px solid var(--border-color);
   background: var(--bg-color);
-}
-.header-logo.has-logo-bg,
-.preview-logo.has-logo-bg {
-  object-fit: contain;
-  padding: 0.2rem;
-  box-sizing: border-box;
 }
 .header-brand h2 { margin: 0; font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .header-brand span { font-size: 0.75rem; color: var(--text-muted); }
@@ -2544,7 +2540,16 @@ body[data-theme="dark"] .block-day-chip.is-on {
 .client-preview[data-preview-theme="ember"] { --preview-bg:#140e0c; --preview-card:#2c1b14; --preview-text:#fafafa; --preview-muted:#a8a29e; --preview-border:#3f2a22; --preview-field:#1c1410; }
 .preview-title { margin: 0 0 0.65rem; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .preview-phone { background: var(--preview-card); color: var(--preview-text); border: 1px solid color-mix(in srgb, var(--preview-text) 8%, transparent); border-radius: 1.2rem; padding: 1.15rem 0.95rem 1rem; text-align: center; }
-.preview-logo { width: 64px; height: 64px; border-radius: 1rem; object-fit: cover; border: 1px solid var(--preview-border); box-shadow: 0 0 0 4px color-mix(in srgb, var(--preview-brand) 16%, transparent); }
+.preview-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 1rem;
+  object-fit: contain;
+  box-sizing: border-box;
+  padding: 0.35rem;
+  border: 1px solid var(--preview-border);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--preview-brand) 16%, transparent);
+}
 .preview-business-name { margin: 0.55rem 0 0; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--preview-text); }
 .preview-copy { margin: 0.35rem 0 0; font-size: 0.72rem; color: var(--preview-muted); line-height: 1.45; }
 .preview-info { display: inline-flex; margin-top: 0.7rem; padding: 0.32rem 0.75rem; border-radius: 999px; background: var(--preview-brand); color: var(--preview-on, #fff); font-size: 0.68rem; font-weight: 700; }
