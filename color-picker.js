@@ -63,8 +63,10 @@
 }
 .qb-color-hexchip {
   box-sizing: border-box;
-  min-width: 5.6rem;
-  max-width: 7.5rem;
+  flex: 1 1 auto;
+  min-width: 4.75rem;
+  max-width: 8rem;
+  width: auto;
   height: 2rem;
   padding: 0 0.5rem;
   border: 1px solid #cbd5e1;

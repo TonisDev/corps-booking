@@ -3464,40 +3464,50 @@ body.shop-info-open { overflow: hidden; }
 }
 .signup-brand-color {
   display: flex;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.45rem 0.55rem;
   max-width: none;
   margin: 0;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 650;
   color: #0f172a;
+  min-width: 0;
 }
 .signup-brand-sep {
   color: #64748b;
   font-weight: 600;
 }
-.signup-theme-extra input[type="color"],
-.signup-brand-color input[type="color"] {
-  width: 3.1rem;
-  height: 2.2rem;
-  padding: 0.15rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.65rem;
-  background: #fff;
-  cursor: pointer;
-  flex: none;
-}
 .signup-theme-extra .qb-color,
 .signup-brand-color .qb-color {
-  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  max-width: 14rem;
+}
+.signup-brand-color .qb-color {
+  flex: 1 1 9rem;
+  width: auto;
 }
 .signup-custom .qb-color {
   width: 100%;
+  max-width: 100%;
 }
-.signup-custom .qb-color-swatch {
-  width: 100%;
+.signup-custom .qb-color-swatch,
+.signup-brand-color .qb-color-swatch {
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+}
+.signup-custom .qb-color-hexchip,
+.signup-brand-color .qb-color-hexchip {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 .signup-theme {
   display: flex;
@@ -3553,18 +3563,18 @@ body.shop-info-open { overflow: hidden; }
 }
 .signup-custom {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem 0.45rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
 }
 .signup-custom[hidden] { display: none !important; }
-.signup-custom input[type="color"] {
-  width: 100%;
-  height: 2.2rem;
-  padding: 0.15rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 0.65rem;
-  background: #fff;
-  cursor: pointer;
+.signup-custom label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #0f172a;
 }
 .signup-theme:focus-visible .signup-theme-swatch {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
@@ -3786,7 +3796,8 @@ body.shop-info-open { overflow: hidden; }
     width: 100%;
   }
   .signup-custom {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
   }
   .signup-brand-color {
     max-width: none;

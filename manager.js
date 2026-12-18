@@ -289,16 +289,57 @@ function formatServiceLabel(service) {
 let currentBusinessCode = localStorage.getItem('biz_code') || sessionStorage.getItem('biz_code') || '';
 let currentSessionToken = localStorage.getItem('session_token') || sessionStorage.getItem('session_token') || '';
 let currentTenantData = null;
-const CLIENT_THEME_PRESETS = {
-  blush: '#db2777',
-  medical: '#0284c7',
-  botanical: '#2e5a44',
-  terracotta: '#c2410c',
-  lavender: '#7c3aed',
-  noir: '#d4af37',
-  midnight: '#2563eb',
-  ember: '#f97316'
+/** Πλήρη tones ανά θέμα (όπως signup) · brand για το κύριο χρώμα φόρμας. */
+const CLIENT_THEME_TONES = {
+  blush: { brand: '#db2777', bg: '#fce7f3', card: '#ffffff', text: '#1f2937', muted: '#9d6b7e', border: '#f5d0e5', field: '#fdf2f8' },
+  medical: { brand: '#0284c7', bg: '#e0f2fe', card: '#ffffff', text: '#0f172a', muted: '#64748b', border: '#bae6fd', field: '#f0f9ff' },
+  botanical: { brand: '#2e5a44', bg: '#e4ede7', card: '#ffffff', text: '#1c2b22', muted: '#5f6f66', border: '#d3e0d8', field: '#f2f5f3' },
+  terracotta: { brand: '#c2410c', bg: '#f3ebe2', card: '#ffffff', text: '#292524', muted: '#8a6d57', border: '#ead9c6', field: '#faf6f2' },
+  lavender: { brand: '#7c3aed', bg: '#ede9fe', card: '#ffffff', text: '#1e1b4b', muted: '#6b6590', border: '#ddd6fe', field: '#f5f3ff' },
+  noir: { brand: '#d4af37', bg: '#121212', card: '#1e1e1e', text: '#f3f4f6', muted: '#a1a1aa', border: '#3f3f46', field: '#171717' },
+  midnight: { brand: '#2563eb', bg: '#0b1220', card: '#162033', text: '#f8fafc', muted: '#94a3b8', border: '#2a3a52', field: '#0f172a' },
+  ember: { brand: '#f97316', bg: '#140e0c', card: '#2c1b14', text: '#fafafa', muted: '#a8a29e', border: '#3f2a22', field: '#1c1410' }
 };
+const CLIENT_THEME_PRESETS = Object.fromEntries(
+  Object.entries(CLIENT_THEME_TONES).map(([id, tones]) => [id, tones.brand])
+);
+/** Τελευταίο μη-custom θέμα · από εκεί γεμίζει το «Δικό σου». */
+let lastNonCustomTheme = 'blush';
+
+function seedThemeCustomFrom(themeId) {
+  const tones = CLIENT_THEME_TONES[themeId];
+  if (!tones) return;
+  document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
+    const value = tones[input.dataset.tone];
+    if (/^#[0-9a-fA-F]{6}$/.test(String(value || ''))) input.value = value;
+  });
+  const color = document.getElementById('setColor');
+  if (color && /^#[0-9a-fA-F]{6}$/.test(tones.brand)) color.value = tones.brand;
+  paintCustomThemeSwatch(tones);
+}
+
+function paintCustomThemeSwatch(tones) {
+  const swatch = document.querySelector('.theme-swatch-custom');
+  if (!swatch) return;
+  const colors = tones || {};
+  if (!tones) {
+    document.querySelectorAll('#setThemeCustom [data-tone]').forEach((input) => {
+      if (/^#[0-9a-fA-F]{6}$/.test(input.value)) colors[input.dataset.tone] = input.value;
+    });
+  }
+  const brand = document.getElementById('setColor')?.value;
+  if (colors.bg) {
+    swatch.style.background = colors.bg;
+  } else {
+    swatch.style.removeProperty('background');
+  }
+  if (colors.card) swatch.style.setProperty('--swatch-card', colors.card);
+  if (/^#[0-9a-fA-F]{6}$/.test(String(brand || ''))) {
+    swatch.style.setProperty('--swatch-brand', brand);
+  } else if (colors.brand) {
+    swatch.style.setProperty('--swatch-brand', colors.brand);
+  }
+}
 
 function brandInk(hex) {
   const raw = String(hex || '').replace('#', '');
@@ -9957,9 +9998,16 @@ function openSettingsModal() {
     const color = String(savedColors[input.dataset.tone] || '');
     if (/^#[0-9a-fA-F]{6}$/.test(color)) input.value = color;
   });
-  const savedTheme = currentTenantData.client_theme === 'custom' || Object.prototype.hasOwnProperty.call(CLIENT_THEME_PRESETS, currentTenantData.client_theme)
+  const savedTheme = currentTenantData.client_theme === 'custom' || Object.prototype.hasOwnProperty.call(CLIENT_THEME_TONES, currentTenantData.client_theme)
     ? currentTenantData.client_theme
     : '';
+  if (savedTheme && savedTheme !== 'custom' && CLIENT_THEME_TONES[savedTheme]) {
+    lastNonCustomTheme = savedTheme;
+  } else if (savedTheme === 'custom') {
+    // Κράτα lastNonCustom αν υπάρχει· αλλιώς blush ως βάση για μελλοντική παραλλαγή.
+    lastNonCustomTheme = lastNonCustomTheme || 'blush';
+    paintCustomThemeSwatch();
+  }
   document.querySelectorAll('input[name="clientTheme"]').forEach(r => {
     r.checked = r.value === savedTheme;
   });
@@ -10129,14 +10177,19 @@ function updateAppearancePreview(event) {
   if (!preview) return;
 
   const picked = event && event.target && event.target.name === 'clientTheme' ? event.target.value : '';
-  if (picked && picked !== 'custom' && CLIENT_THEME_PRESETS[picked]) {
+  if (picked && picked !== 'custom' && CLIENT_THEME_TONES[picked]) {
+    lastNonCustomTheme = picked;
     const color = document.getElementById('setColor');
-    if (color) color.value = CLIENT_THEME_PRESETS[picked];
+    if (color) color.value = CLIENT_THEME_TONES[picked].brand;
   }
 
   const checked = (document.querySelector('input[name="clientTheme"]:checked') || {}).value;
   const theme = checked || (currentTenantData && currentTenantData.client_theme) || 'light';
   const customBox = document.getElementById('setThemeCustom');
+  // Μόνο όταν ανοίγει το custom (όχι σε κάθε κλικ αν ήδη είναι ανοιχτό).
+  if (picked === 'custom' && customBox && customBox.hidden) {
+    seedThemeCustomFrom(lastNonCustomTheme);
+  }
   if (customBox) customBox.hidden = theme !== 'custom';
   const rawBrand = document.getElementById('setColor').value || '#4f46e5';
   const brandColor = /^#[0-9a-fA-F]{6}$/.test(rawBrand) ? rawBrand : '#4f46e5';
@@ -10162,6 +10215,7 @@ function updateAppearancePreview(event) {
     preview.style.setProperty('--preview-muted', tones.muted || '#64748b');
     preview.style.setProperty('--preview-border', tones.border || '#e2e8f0');
     preview.style.setProperty('--preview-field', tones.field || '#f1f5f9');
+    paintCustomThemeSwatch(tones);
   }
   document.getElementById('previewName').textContent =
     document.getElementById('setName').value.trim() || 'Η επιχείρησή σας';
